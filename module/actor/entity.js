@@ -8,7 +8,7 @@ import Item5e from "../item/entity.js";
  * Extend the base Actor class to implement additional system-specific logic.
  * @extends {Actor}
  */
-export default class Actor5e extends Actor {
+export default class Actor5e extends foundry.documents.Actor {
 	/**
 	 * The data source for Actor5e.classes allowing it to be lazily computed.
 	 * @type {Object<string, Item5e>}
@@ -87,12 +87,6 @@ export default class Actor5e extends Actor {
 	/* --------------------------------------------- */
 
 	/** @override */
-	applyActiveEffects() {
-		// The Active Effects do not have access to their parent at preparation time so we wait until this stage to
-		// determine whether they are suppressed or not.
-		this.effects.forEach((e) => e.determineSuppression());
-		return super.applyActiveEffects();
-	}
 
 	/* -------------------------------------------- */
 
@@ -262,7 +256,10 @@ export default class Actor5e extends Actor {
 		// Load item data for all identified features
 		const features = [];
 		for (let id of ids) {
-			features.push(await fromUuid(id));
+			const [, packageId, packName] = id.split(".");
+			if (!game.packs.has(`${packageId}.${packName}`)) continue;
+			const feature = await foundry.utils.fromUuid(id);
+			if (feature) features.push(feature);
 		}
 
 		// Class spells should always be prepared
@@ -493,12 +490,12 @@ export default class Actor5e extends Actor {
 				let formula = ac.calc === "custom" ? ac.formula : cfg.formula;
 				const rollData = this.getRollData();
 				try {
-					const replaced = Roll.replaceFormulaData(formula, rollData);
-					ac.base = Roll.safeEval(replaced);
+					const replaced = foundry.dice.Roll.replaceFormulaData(formula, rollData);
+					ac.base = foundry.dice.Roll.safeEval(replaced);
 				} catch (err) {
 					ac.warnings.push("TRPG.WarnBadACFormula");
-					const replaced = Roll.replaceFormulaData(CONFIG.TRPG.armorClasses.default.formula, rollData);
-					ac.base = Roll.safeEval(replaced);
+					const replaced = foundry.dice.Roll.replaceFormulaData(CONFIG.TRPG.armorClasses.default.formula, rollData);
+					ac.base = foundry.dice.Roll.safeEval(replaced);
 				}
 				break;
 		}
@@ -762,7 +759,7 @@ export default class Actor5e extends Actor {
 			halflingLucky: this.getFlag("trpg", "halflingLucky"),
 			reliableTalent: reliableTalent,
 			messageData: {
-				speaker: options.speaker || ChatMessage.getSpeaker({ actor: this }),
+				speaker: options.speaker || foundry.documents.ChatMessage.getSpeaker({ actor: this }),
 				"flags.trpg.roll": { type: "skill", skillId },
 			},
 		});
@@ -828,7 +825,7 @@ export default class Actor5e extends Actor {
 			title: game.i18n.format("TRPG.AbilityPromptTitle", { ability: label }),
 			halflingLucky: feats.halflingLucky,
 			messageData: {
-				speaker: options.speaker || ChatMessage.getSpeaker({ actor: this }),
+				speaker: options.speaker || foundry.documents.ChatMessage.getSpeaker({ actor: this }),
 				"flags.trpg.roll": { type: "ability", abilityId },
 			},
 		});
@@ -884,7 +881,7 @@ export default class Actor5e extends Actor {
 			title: game.i18n.format("TRPG.SavePromptTitle", { ability: label }),
 			halflingLucky: this.getFlag("trpg", "halflingLucky"),
 			messageData: {
-				speaker: options.speaker || ChatMessage.getSpeaker({ actor: this }),
+				speaker: options.speaker || foundry.documents.ChatMessage.getSpeaker({ actor: this }),
 				"flags.trpg.roll": { type: "save", abilityId },
 			},
 		});
@@ -909,7 +906,7 @@ export default class Actor5e extends Actor {
 		// Evaluate a global saving throw bonus
 		const parts = [];
 		const data = {};
-		const speaker = options.speaker || ChatMessage.getSpeaker({ actor: this });
+		const speaker = options.speaker || foundry.documents.ChatMessage.getSpeaker({ actor: this });
 
 		// Diamond Soul adds proficiency
 		if (this.getFlag("trpg", "diamondSoul")) {
@@ -985,8 +982,8 @@ export default class Actor5e extends Actor {
 		// Display success/failure chat message
 		if (chatString) {
 			let chatData = { content: game.i18n.format(chatString, { name: this.name }), speaker };
-			ChatMessage.applyRollMode(chatData, roll.options.rollMode);
-			await ChatMessage.create(chatData);
+			foundry.documents.ChatMessage.applyMode(chatData, roll.options.rollMode);
+			await foundry.documents.ChatMessage.create(chatData);
 		}
 
 		// Return the rolled result
@@ -1040,7 +1037,7 @@ export default class Actor5e extends Actor {
 			fastForward: !dialog,
 			dialogOptions: { width: 350 },
 			messageData: {
-				speaker: ChatMessage.getSpeaker({ actor: this }),
+				speaker: foundry.documents.ChatMessage.getSpeaker({ actor: this }),
 				"flags.trpg.roll": { type: "hitDie" },
 			},
 		});
@@ -1196,8 +1193,8 @@ export default class Actor5e extends Actor {
 				magic: dmp,
 			}),
 		};
-		ChatMessage.applyRollMode(chatData, game.settings.get("core", "rollMode"));
-		return ChatMessage.create(chatData);
+		foundry.documents.ChatMessage.applyMode(chatData, game.settings.get("core", "messageMode"));
+		return foundry.documents.ChatMessage.create(chatData);
 	}
 
 	/* -------------------------------------------- */

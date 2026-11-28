@@ -233,7 +233,7 @@
 				<input named="system.details.flaw" type="text" value="" placeholder="{{ localize 'TRPG.Flaws' }}" />
 				<textarea name="system.details.flaw">{{system.details.flaw}}</textarea>
 			</div>
-			<div class="biography">{{editor biographyHTML target="system.details.biography.value" button=true owner=owner editable=editable rollData=rollData}}</div>
+			<div class="biography">{{editor biographyHTML engine="prosemirror" target="system.details.biography.value" button=true owner=owner editable=editable rollData=rollData}}</div>
 		</div>
 	</section>
 </form>

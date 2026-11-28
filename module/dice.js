@@ -12,7 +12,7 @@ export { default as DamageRoll } from "./dice/damage-roll.js";
  * @return {string}                        The resulting simplified formula
  */
 export function simplifyRollFormula(formula, data, { constantFirst = false } = {}) {
-	const roll = new Roll(formula, data); // Parses the formula and replaces any @properties
+	const roll = new foundry.dice.Roll(formula, data); // Parses the formula and replaces any @properties
 	const terms = roll.terms;
 
 	// Some terms are "too complicated" for this algorithm to simplify
@@ -42,14 +42,14 @@ export function simplifyRollFormula(formula, data, { constantFirst = false } = {
 		}
 	}
 
-	const constantFormula = Roll.getFormula(constantTerms); // Cleans up the constant terms and produces a new formula string
-	const rollableFormula = Roll.getFormula(rollableTerms); // Cleans up the non-constant terms and produces a new formula string
+	const constantFormula = foundry.dice.Roll.getFormula(constantTerms); // Cleans up the constant terms and produces a new formula string
+	const rollableFormula = foundry.dice.Roll.getFormula(rollableTerms); // Cleans up the non-constant terms and produces a new formula string
 
 	// Mathematically evaluate the constant formula to produce a single constant term
 	let constantPart = undefined;
 	if (constantFormula) {
 		try {
-			constantPart = Roll.safeEval(constantFormula);
+			constantPart = foundry.dice.Roll.safeEval(constantFormula);
 		} catch (err) {
 			console.warn(`Unable to evaluate constant term ${constantFormula} in simplifyRollFormula`);
 		}
@@ -59,7 +59,7 @@ export function simplifyRollFormula(formula, data, { constantFirst = false } = {
 	const parts = constantFirst ? [constantPart, rollableFormula] : [rollableFormula, constantPart];
 
 	// Join the parts with a + sign, pass them to `Roll` once again to clean up the formula
-	return new Roll(parts.filterJoin(" + ")).formula;
+	return new foundry.dice.Roll(parts.filterJoin(" + ")).formula;
 }
 
 /* -------------------------------------------- */
@@ -140,14 +140,14 @@ export async function d20Roll({
 	// Handle input arguments
 	const formula = ["1d20"].concat(parts).join(" + ");
 	const { advantageMode, isFF } = _determineAdvantageMode({ advantage, disadvantage, fastForward, event });
-	const defaultRollMode = rollMode || game.settings.get("core", "rollMode");
+	const defaultRollMode = rollMode || game.settings.get("core", "messageMode");
 	if (chooseModifier && !isFF) data["mod"] = "@mod";
 
 	// Construct the D20Roll instance
 	const roll = new CONFIG.Dice.D20Roll(formula, data, {
 		flavor: flavor || title,
 		advantageMode,
-		defaultRollMode,
+		rollMode: defaultRollMode,
 		critical,
 		fumble,
 		targetValue,
@@ -173,7 +173,7 @@ export async function d20Roll({
 	}
 
 	// Evaluate the configured roll
-	await roll.evaluate({ async: true });
+	await roll.evaluate();
 
 	// Create a Chat Message
 	if (speaker) {
@@ -252,13 +252,14 @@ export async function damageRoll({
 	flavor, // Chat Message customization
 } = {}) {
 	// Handle input arguments
-	const defaultRollMode = rollMode || game.settings.get("core", "rollMode");
+	const defaultRollMode = rollMode || game.settings.get("core", "messageMode");
 
 	// Construct the DamageRoll instance
 	const formula = parts.join(" + ");
 	const { isCritical, isFF } = _determineCriticalMode({ critical, fastForward, event });
 	const roll = new CONFIG.Dice.DamageRoll(formula, data, {
 		flavor: flavor || title,
+		rollMode: defaultRollMode,
 		critical: isCritical,
 		criticalBonusDice,
 		criticalMultiplier,
@@ -282,7 +283,7 @@ export async function damageRoll({
 	}
 
 	// Evaluate the configured roll
-	await roll.evaluate({ async: true });
+	await roll.evaluate();
 
 	// Create a Chat Message
 	if (roll && chatMessage) await roll.toMessage(messageData);

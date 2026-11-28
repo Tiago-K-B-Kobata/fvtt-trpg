@@ -2,7 +2,7 @@
  * A specialized form used to select from a checklist of attributes, traits, or properties
  * @extends {DocumentSheet}
  */
-export default class TraitSelector extends DocumentSheet {
+export default class TraitSelector extends foundry.appv1.api.DocumentSheet {
 	/** @inheritdoc */
 	static get defaultOptions() {
 		return foundry.utils.mergeObject(super.defaultOptions, {

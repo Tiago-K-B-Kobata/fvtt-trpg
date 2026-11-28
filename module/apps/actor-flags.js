@@ -2,7 +2,7 @@
  * An application class which provides advanced configuration for special character flags which modify an Actor
  * @implements {DocumentSheet}
  */
-export default class ActorSheetFlags extends DocumentSheet {
+export default class ActorSheetFlags extends foundry.appv1.api.DocumentSheet {
 	static get defaultOptions() {
 		return foundry.utils.mergeObject(super.defaultOptions, {
 			id: "actor-flags",
@@ -111,7 +111,7 @@ export default class ActorSheetFlags extends DocumentSheet {
 	/** @override */
 	async _updateObject(event, formData) {
 		const actor = this.object;
-		let updateData = expandObject(formData);
+		let updateData = foundry.utils.expandObject(formData);
 
 		// Unset any flags which are "false"
 		let unset = false;

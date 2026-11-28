@@ -163,8 +163,8 @@ export default class ActorSheet5eNPC extends ActorSheet5e {
 		event.preventDefault();
 		const formula = this.actor.system.attributes.hp.formula;
 		if (!formula) return;
-		const hp = new Roll(formula).roll({ async: false }).total;
-		AudioHelper.play({ src: CONFIG.sounds.dice });
+		const hp = new foundry.dice.Roll(formula).roll({ async: false }).total;
+		foundry.audio.AudioHelper.play({ src: CONFIG.sounds.dice });
 		this.actor.update({ "system.attributes.hp.value": hp, "system.attributes.hp.max": hp });
 	}
 }

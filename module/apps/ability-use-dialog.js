@@ -2,7 +2,7 @@
  * A specialized Dialog subclass for ability usage
  * @type {Dialog}
  */
-export default class AbilityUseDialog extends Dialog {
+export default class AbilityUseDialog extends foundry.appv1.api.Dialog {
 	constructor(item, dialogData = {}, options = {}) {
 		super(dialogData, options);
 		this.options.classes = ["dnd5e", "dialog"];
@@ -52,7 +52,7 @@ export default class AbilityUseDialog extends Dialog {
 		if (item.type === "spell") this._getSpellData(actorData, itemData, data);
 
 		// Render the ability usage template
-		const html = await renderTemplate("systems/trpg/templates/apps/ability-use.html", data);
+		const html = await foundry.applications.handlebars.renderTemplate("systems/trpg/templates/apps/ability-use.html", data);
 
 		// Create the Dialog and return data as a Promise
 		const icon = data.isSpell ? "fa-magic" : "fa-fist-raised";

@@ -12,7 +12,7 @@
 export async function create5eMacro(dropData, slot) {
 	const macroData = { type: "script", scope: "actor" };
 	if (dropData.type !== "Item") return;
-	const itemData = await Item.implementation.fromDropData(dropData);
+	const itemData = await foundry.documents.Item.implementation.fromDropData(dropData);
 	if ( !itemData ) {
 		ui.notifications.warn("MACRO.5eUnownedWarn", {localize: true});
 		return null;
@@ -20,15 +20,15 @@ export async function create5eMacro(dropData, slot) {
 	foundry.utils.mergeObject(macroData, {
 		name: itemData.name,
 		img: itemData.img,
-		command: `game.trpg.rollItemMacro("${itemData.name}");`,
+		command: `game.trpg.rollItemMacro(${JSON.stringify(itemData.name)});`,
 		flags: {"trpg.itemMacro": true}
 	});
 
 	// Assign the macro to the hotbar
 	const macro = game.macros.find(m => {
 		return (m.name === macroData.name) && (m.command === macroData.command) && m.isAuthor;
-	}) || await Macro.create(macroData);
-	game.user.assignHotbarMacro(macro, slot);
+	}) || await foundry.documents.Macro.create(macroData);
+	return game.user.assignHotbarMacro(macro, slot);
 }
 
 /* -------------------------------------------- */
@@ -40,7 +40,7 @@ export async function create5eMacro(dropData, slot) {
  * @return {Promise}
  */
 export function rollItemMacro(itemName) {
-	const speaker = ChatMessage.getSpeaker();
+	const speaker = foundry.documents.ChatMessage.getSpeaker();
 	let actor;
 	if (speaker.token) actor = game.actors.tokens[speaker.token];
 	if (!actor) actor = game.actors.get(speaker.actor);

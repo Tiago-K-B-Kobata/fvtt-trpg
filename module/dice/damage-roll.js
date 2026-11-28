@@ -9,7 +9,7 @@
  * @param {boolean} [options.powerfulCritical=false]  Apply the "powerful criticals" house rule to critical hits
  *
  */
-export default class DamageRoll extends Roll {
+export default class DamageRoll extends foundry.dice.Roll {
 	constructor(formula, data, options) {
 		super(formula, data, options);
 		// For backwards compatibility, skip rolls which do not have the "critical" option defined
@@ -93,7 +93,7 @@ export default class DamageRoll extends Roll {
 			const label = game.i18n.localize("TRPG.CriticalHit");
 			messageData.flavor = messageData.flavor ? `${messageData.flavor} (${label})` : label;
 		}
-		options.rollMode = options.rollMode ?? this.options.rollMode;
+		options.messageMode ??= options.rollMode ?? this.options.rollMode;
 		return super.toMessage(messageData, options);
 	}
 
@@ -114,15 +114,15 @@ export default class DamageRoll extends Roll {
 	 */
 	async configureDialog({ title, defaultRollMode, defaultCritical = false, template, allowCritical = true } = {}, options = {}) {
 		// Render the Dialog inner HTML
-		const content = await renderTemplate(template ?? this.constructor.EVALUATION_TEMPLATE, {
+		const content = await foundry.applications.handlebars.renderTemplate(template ?? this.constructor.EVALUATION_TEMPLATE, {
 			formula: `${this.formula} + @bonus`,
 			defaultRollMode,
-			rollModes: CONFIG.Dice.rollModes,
+			rollModes: Object.fromEntries(Object.entries(CONFIG.ChatMessage.modes).map(([mode, { label }]) => [mode, label])),
 		});
 
 		// Create the Dialog window and await submission of the form
 		return new Promise((resolve) => {
-			new Dialog(
+			new foundry.appv1.api.Dialog(
 				{
 					title,
 					content,
@@ -158,7 +158,7 @@ export default class DamageRoll extends Roll {
 
 		// Append a situational bonus term
 		if (form.bonus.value) {
-			const bonus = new Roll(form.bonus.value, this.data);
+			const bonus = new foundry.dice.Roll(form.bonus.value, this.data);
 			if (!(bonus.terms[0] instanceof foundry.dice.terms.OperatorTerm)) this.terms.push(new foundry.dice.terms.OperatorTerm({ operator: "+" }));
 			this.terms = this.terms.concat(bonus.terms);
 		}

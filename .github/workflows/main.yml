@@ -1,11 +1,17 @@
 name: Release Creation
 
 on:
+    push:
+        tags: ["*-preview.*"]
     release:
         types: [published]
 
+permissions:
+    contents: write
+
 jobs:
     build:
+        if: github.event_name == 'push' || !github.event.release.prerelease
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v3
@@ -17,13 +23,13 @@ jobs:
               with:
                   files: "system.json"
               env:
-                  version: ${{github.event.release.tag_name}}
+                  version: ${{github.ref_name}}
                   url: https://github.com/${{github.repository}}
-                  manifest: https://github.com/${{github.repository}}/releases/latest/download/system.json
-                  download: https://github.com/${{github.repository}}/releases/download/${{github.event.release.tag_name}}/trpg.zip
+                  manifest: https://github.com/${{github.repository}}/releases/${{ github.event_name == 'push' && format('download/{0}', github.ref_name) || 'latest/download' }}/system.json
+                  download: https://github.com/${{github.repository}}/releases/download/${{github.ref_name}}/trpg.zip
 
             # Create a zip file with all files required by the system to add to the release
-            - run: zip -r ./trpg.zip system.json trpg.js LICENSE.txt OGL.txt README.md template.json css/ icons/ json/ lang/ module/ packs/ templates/ ui/
+            - run: zip -r ./trpg.zip system.json trpg.js LICENSE.txt OGL.txt README.md template.json css/ tokens/ json/ lang/ module/ packs/ templates/ ui/ -x 'packs/*.db' 'packs/*/LOCK' 'packs/*/LOG*'
 
             # Create a release for this specific version
             - name: Update Release with Files
@@ -31,10 +37,10 @@ jobs:
               uses: ncipollo/release-action@v1
               with:
                   allowUpdates: true # Set this to false if you want to prevent updating existing releases
-                  name: ${{ github.event.release.name }}
+                  name: ${{ github.event.release.name || github.ref_name }}
                   draft: false
-                  prerelease: false
+                  prerelease: ${{ github.event_name == 'push' }}
                   token: ${{ secrets.GITHUB_TOKEN }}
                   artifacts: "./system.json, ./trpg.zip"
-                  tag: ${{ github.event.release.tag_name }}
+                  tag: ${{ github.ref_name }}
                   body: ${{ github.event.release.body }}

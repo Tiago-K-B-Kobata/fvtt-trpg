@@ -11,10 +11,10 @@
  * @param {boolean} [options.halflingLucky=false]      Allow Halfling Luck to modify this roll?
  * @param {boolean} [options.reliableTalent=false]     Allow Reliable Talent to modify this roll?
  */
-export default class D20Roll extends Roll {
+export default class D20Roll extends foundry.dice.Roll {
 	constructor(formula, data, options) {
 		super(formula, data, options);
-		if (!(this.terms[0] instanceof Die && this.terms[0].faces === 20)) {
+		if (!(this.terms[0] instanceof foundry.dice.terms.Die && this.terms[0].faces === 20)) {
 			throw new Error(`Invalid D20Roll formula provided ${this._formula}`);
 		}
 		this.configureModifiers();
@@ -99,7 +99,7 @@ export default class D20Roll extends Roll {
 	/** @inheritdoc */
 	async toMessage(messageData = {}, options = {}) {
 		// Evaluate the roll now so we have the results available to determine whether reliable talent came into play
-		if (!this._evaluated) await this.evaluate({ async: true });
+		if (!this._evaluated) await this.evaluate();
 
 		// Add appropriate advantage mode message flavor and dnd5e roll flags
 		messageData.flavor = messageData.flavor || this.options.flavor;
@@ -115,7 +115,7 @@ export default class D20Roll extends Roll {
 		}
 
 		// Record the preferred rollMode
-		options.rollMode = options.rollMode ?? this.options.rollMode;
+		options.messageMode ??= options.rollMode ?? this.options.rollMode;
 		return super.toMessage(messageData, options);
 	}
 
@@ -137,10 +137,10 @@ export default class D20Roll extends Roll {
 	 */
 	async configureDialog({ title, defaultRollMode, defaultAction = D20Roll.ADV_MODE.NORMAL, chooseModifier = false, defaultAbility, template } = {}, options = {}) {
 		// Render the Dialog inner HTML
-		const content = await renderTemplate(template ?? this.constructor.EVALUATION_TEMPLATE, {
+		const content = await foundry.applications.handlebars.renderTemplate(template ?? this.constructor.EVALUATION_TEMPLATE, {
 			formula: `${this.formula} + @bonus`,
 			defaultRollMode,
-			rollModes: CONFIG.Dice.rollModes,
+			rollModes: Object.fromEntries(Object.entries(CONFIG.ChatMessage.modes).map(([mode, { label }]) => [mode, label])),
 			chooseModifier,
 			defaultAbility,
 			abilities: CONFIG.TRPG.abilities,
@@ -158,7 +158,7 @@ export default class D20Roll extends Roll {
 
 		// Create the Dialog window and await submission of the form
 		return new Promise((resolve) => {
-			new Dialog(
+			new foundry.appv1.api.Dialog(
 				{
 					title,
 					content,
@@ -197,7 +197,7 @@ export default class D20Roll extends Roll {
 
 		// Append a situational bonus term
 		if (form.bonus.value) {
-			const bonus = new Roll(form.bonus.value, this.data);
+			const bonus = new foundry.dice.Roll(form.bonus.value, this.data);
 			if (!(bonus.terms[0] instanceof foundry.dice.terms.OperatorTerm)) this.terms.push(new foundry.dice.terms.OperatorTerm({ operator: "+" }));
 			this.terms = this.terms.concat(bonus.terms);
 		}

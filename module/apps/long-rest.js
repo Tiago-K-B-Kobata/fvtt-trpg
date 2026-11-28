@@ -2,7 +2,7 @@
  * A helper Dialog subclass for completing a long rest
  * @extends {Dialog}
  */
-export default class LongRestDialog extends Dialog {
+export default class LongRestDialog extends foundry.appv1.api.Dialog {
 	constructor(actor, dialogData = {}, options = {}) {
 		super(dialogData, options);
 		this.actor = actor;

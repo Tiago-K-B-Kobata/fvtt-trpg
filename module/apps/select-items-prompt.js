@@ -2,7 +2,7 @@
  * A Dialog to prompt the user to select from a list of items.
  * @type {Dialog}
  */
-export default class SelectItemsPrompt extends Dialog {
+export default class SelectItemsPrompt extends foundry.appv1.api.Dialog {
 	constructor(items, dialogData = {}, options = {}) {
 		super(dialogData, options);
 		this.options.classes = ["dnd5e", "dialog", "select-items-prompt", "sheet"];
@@ -35,7 +35,7 @@ export default class SelectItemsPrompt extends Dialog {
 	 */
 	static async create(items, { hint }) {
 		// Render the ability usage template
-		const html = await renderTemplate("systems/trpg/templates/apps/select-items-prompt.html", { items, hint });
+		const html = await foundry.applications.handlebars.renderTemplate("systems/trpg/templates/apps/select-items-prompt.html", { items, hint });
 
 		return new Promise((resolve) => {
 			const dlg = new this(items, {

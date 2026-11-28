@@ -1,7 +1,7 @@
 /**
  * Highlight critical success or failure on d20 rolls
  */
-export const highlightCriticalSuccessFailure = function (message, html, data) {
+export const highlightCriticalSuccessFailure = function (message, html) {
 	if (!message.isRoll || !message.isContentVisible) return;
 
 	// Highlight rolls where the first part is a d20 roll
@@ -21,11 +21,11 @@ export const highlightCriticalSuccessFailure = function (message, html, data) {
 	// Highlight successes and failures
 	const critical = d.options.critical || 20;
 	const fumble = d.options.fumble || 1;
-	if (d.total >= critical) html.find(".dice-total").addClass("critical");
-	else if (d.total <= fumble) html.find(".dice-total").addClass("fumble");
+	if (d.total >= critical) html.querySelector(".dice-total")?.classList.add("critical");
+	else if (d.total <= fumble) html.querySelector(".dice-total")?.classList.add("fumble");
 	else if (d.options.target) {
-		if (roll.total >= d.options.target) html.find(".dice-total").addClass("success");
-		else html.find(".dice-total").addClass("failure");
+		if (roll.total >= d.options.target) html.querySelector(".dice-total")?.classList.add("success");
+		else html.querySelector(".dice-total")?.classList.add("failure");
 	}
 };
 
@@ -34,20 +34,20 @@ export const highlightCriticalSuccessFailure = function (message, html, data) {
 /**
  * Optionally hide the display of chat card action buttons which cannot be performed by the user
  */
-export const displayChatActionButtons = function (message, html, data) {
-	const chatCard = html.find(".dnd5e.chat-card");
-	if (chatCard.length > 0) {
-		const flavor = html.find(".flavor-text");
-		if (flavor.text() === html.find(".item-name").text()) flavor.remove();
+export const displayChatActionButtons = function (message, html) {
+	const chatCard = html.querySelector(".dnd5e.chat-card");
+	if (chatCard) {
+		const flavor = html.querySelector(".flavor-text");
+		if (flavor && flavor.textContent === html.querySelector(".item-name")?.textContent) flavor.remove();
 
 		// If the user is the message author or the actor owner, proceed
-		let actor = game.actors.get(data.message.speaker.actor);
+		let actor = message.speakerActor;
 		if (actor && actor.isOwner) return;
-		else if (game.user.isGM || data.author.id === game.user.id) return;
+		else if (game.user.isGM || message.isAuthor) return;
 
 		// Otherwise conceal action buttons except for saving throw
-		const buttons = chatCard.find("button[data-action]");
-		buttons.each((i, btn) => {
+		const buttons = chatCard.querySelectorAll("button[data-action]");
+		buttons.forEach((btn) => {
 			if (btn.dataset.action === "save") return;
 			btn.style.display = "none";
 		});
@@ -67,8 +67,8 @@ export const displayChatActionButtons = function (message, html, data) {
  */
 export const addChatMessageContextOptions = function (html, options) {
 	let canApply = (li) => {
-		const message = game.messages.get(li.data("messageId"));
-		return message?.isRoll && message?.isContentVisible && canvas.tokens?.controlled.length;
+		const message = game.messages.get(li.dataset.messageId);
+		return message?.isRoll && message?.isContentVisible && canvas?.tokens?.controlled.length;
 	};
 	options.push(
 		{
@@ -110,12 +110,13 @@ export const addChatMessageContextOptions = function (html, options) {
  * @return {Promise}
  */
 function applyChatCardDamage(li, multiplier) {
-	const message = game.messages.get(li.data("messageId"));
+	const message = game.messages.get(li.dataset.messageId);
+	if (!message?.isRoll || !message.isContentVisible) return;
 	const roll = message.rolls[0];
 	return Promise.all(
 		canvas.tokens.controlled.map((t) => {
 			const a = t.actor;
-			return a.applyDamage(roll.total, multiplier);
+			return a?.isOwner ? a.applyDamage(roll.total, multiplier) : undefined;
 		})
 	);
 }

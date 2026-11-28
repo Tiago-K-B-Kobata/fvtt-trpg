@@ -6,7 +6,7 @@ import { d20Roll, damageRoll, simplifyRollFormula } from "../dice.js";
  * Override and extend the basic Item implementation
  * @extends {Item}
  */
-export default class Item5e extends Item {
+export default class Item5e extends foundry.documents.Item {
 	/* -------------------------------------------- */
 	/*  Item Properties                             */
 	/* -------------------------------------------- */
@@ -570,8 +570,8 @@ export default class Item5e extends Item {
 		if (this.isOwned && !Number.isNumeric(max)) {
 			if (this.actor.system === undefined) return;
 			try {
-				max = Roll.replaceFormulaData(max, this.actor.getRollData(), { missing: 0, warn: true });
-				max = Roll.safeEval(max);
+				max = foundry.dice.Roll.replaceFormulaData(max, this.actor.getRollData(), { missing: 0, warn: true });
+				max = foundry.dice.Roll.safeEval(max);
 			} catch (e) {
 				console.error("Problem preparing Max uses for", this.name, e);
 				return;
@@ -656,14 +656,13 @@ export default class Item5e extends Item {
 		if (consumeQuantity && item.system.quantity === 0) await item.delete();
 		if (!foundry.utils.isEmpty(actorUpdates)) await actor.update(actorUpdates);
 		if (!foundry.utils.isEmpty(resourceUpdates)) {
-			const resource = actor.items.get(id.consume?.target);
+			const resource = actor.items.get(item.system.consume?.target);
 			if (resource) await resource.update(resourceUpdates);
 		}
 
 		// Initiate measured template creation
 		if (createMeasuredTemplate) {
-			const template = game.trpg.canvas.AbilityTemplate.fromItem(item);
-			if (template) template.drawPreview();
+			void game.trpg.canvas.AbilityTemplate.place(item);
 		}
 
 		// Create or return the Chat Message data
@@ -860,27 +859,27 @@ export default class Item5e extends Item {
 			hasAreaTarget: this.hasAreaTarget,
 			isTool: this.type === "tool",
 		};
-		const html = await renderTemplate("systems/trpg/templates/chat/item-card.html", templateData);
+		const html = await foundry.applications.handlebars.renderTemplate("systems/trpg/templates/chat/item-card.html", templateData);
 
 		// Create the ChatMessage data object
 		const chatData = {
 			user: game.user.id,
 			content: html,
 			flavor: this.system.chatFlavor || this.name,
-			speaker: ChatMessage.getSpeaker({ actor: this.actor, token }),
-			flags: { "core.canPopout": true },
+			speaker: foundry.documents.ChatMessage.getSpeaker({ actor: this.actor, token }),
+			flags: { core: { canPopout: true } },
 		};
 
 		// If the Item was destroyed in the process of displaying its card - embed the item data in the chat message
-		if (this.type === "consumable" && !this.actor.items.has(this.id)) {
-			chatData.flags["trpg.itemData"] = this.data;
+		if (this.type === "consumable" && this.actor && !this.actor.items.has(this.id)) {
+			chatData.flags.trpg = { itemData: this.toObject() };
 		}
 
 		// Apply the roll mode to adjust message visibility
-		ChatMessage.applyRollMode(chatData, rollMode || game.settings.get("core", "rollMode"));
+		foundry.documents.ChatMessage.applyMode(chatData, rollMode || game.settings.get("core", "messageMode"));
 
 		// Create the Chat Message or return its data
-		return createMessage ? ChatMessage.create(chatData) : chatData;
+		return createMessage ? foundry.documents.ChatMessage.create(chatData) : chatData;
 	}
 
 	/* -------------------------------------------- */
@@ -897,7 +896,7 @@ export default class Item5e extends Item {
 		const labels = this.labels;
 
 		// Rich text description
-		data.description.value = await TextEditor.enrichHTML(data.description.value, {
+		data.description.value = await foundry.applications.ux.TextEditor.enrichHTML(data.description.value, {
 			async: true,
 			relativeTo: this,
 			...htmlOptions,
@@ -1025,7 +1024,7 @@ export default class Item5e extends Item {
 		const consume = itemData.consume;
 		if (consume?.type === "ammo") {
 			ammo = this.actor.items.get(consume.target);
-			if (ammo?.data) {
+			if (ammo?.system) {
 				const q = ammo.system.quantity;
 				const consumeAmount = consume.amount ?? 0;
 				if (q && q - consumeAmount >= 0) {
@@ -1054,7 +1053,7 @@ export default class Item5e extends Item {
 			},
 			messageData: {
 				"flags.trpg.roll": { type: "attack", itemId: this.id },
-				speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+				speaker: foundry.documents.ChatMessage.getSpeaker({ actor: this.actor }),
 			},
 		};
 
@@ -1118,7 +1117,7 @@ export default class Item5e extends Item {
 			parts: parts,
 			title: title,
 			flavor: this.labels.damageTypes.length ? `${title} (${this.labels.damageTypes})` : title,
-			speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+			speaker: foundry.documents.ChatMessage.getSpeaker({ actor: this.actor }),
 			dialogOptions: {
 				width: 400,
 				top: event ? event.clientY - 80 : null,
@@ -1215,8 +1214,8 @@ export default class Item5e extends Item {
 	 */
 	_scaleDamage(parts, scaling, times, rollData) {
 		if (times <= 0) return parts;
-		const p0 = new Roll(parts[0], rollData);
-		const s = new Roll(scaling, rollData).alter(times);
+		const p0 = new foundry.dice.Roll(parts[0], rollData);
+		const s = new foundry.dice.Roll(scaling, rollData).alter(times);
 
 		// Attempt to simplify by combining like dice terms
 		let simplified = false;
@@ -1256,11 +1255,11 @@ export default class Item5e extends Item {
 		const title = `${this.name} - ${game.i18n.localize("TRPG.OtherFormula")}`;
 
 		// Invoke the roll and submit it to chat
-		const roll = await new Roll(rollData.item.formula, rollData).roll({ async: true });
+		const roll = await new foundry.dice.Roll(rollData.item.formula, rollData).roll({ async: true });
 		roll.toMessage({
-			speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+			speaker: foundry.documents.ChatMessage.getSpeaker({ actor: this.actor }),
 			flavor: title,
-			rollMode: game.settings.get("core", "rollMode"),
+			rollMode: game.settings.get("core", "messageMode"),
 			messageData: { "flags.trpg.roll": { type: "other", itemId: this.id } },
 		});
 		return roll;
@@ -1277,7 +1276,7 @@ export default class Item5e extends Item {
 		if (!data.recharge.value) return;
 
 		// Roll the check
-		const roll = new Roll("1d6").roll({ async: true });
+		const roll = new foundry.dice.Roll("1d6").roll({ async: true });
 		const success = roll.total >= parseInt(data.recharge.value);
 
 		// Display a Chat Message
@@ -1286,7 +1285,7 @@ export default class Item5e extends Item {
 				flavor: `${game.i18n.format("TRPG.ItemRechargeCheck", { name: this.name })} - ${game.i18n.localize(
 					success ? "TRPG.ItemRechargeSuccess" : "TRPG.ItemRechargeFailure"
 				)}`,
-				speaker: ChatMessage.getSpeaker({ actor: this.actor, token: this.actor.token }),
+				speaker: foundry.documents.ChatMessage.getSpeaker({ actor: this.actor, token: this.actor.token }),
 			}),
 		];
 
@@ -1323,7 +1322,7 @@ export default class Item5e extends Item {
 				parts: parts,
 				data: rollData,
 				title: title,
-				speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+				speaker: foundry.documents.ChatMessage.getSpeaker({ actor: this.actor }),
 				flavor: title,
 				dialogOptions: {
 					width: 400,
@@ -1375,8 +1374,12 @@ export default class Item5e extends Item {
 	/* -------------------------------------------- */
 
 	static chatListeners(html) {
-		html.on("click", ".card-buttons button", this._onChatCardAction.bind(this));
-		html.on("click", ".item-name", this._onChatCardToggleContent.bind(this));
+		html.querySelectorAll(".card-buttons button").forEach((button) => {
+			button.addEventListener("click", this._onChatCardAction.bind(this));
+		});
+		html.querySelectorAll(".chat-card .item-name").forEach((name) => {
+			name.addEventListener("click", this._onChatCardToggleContent.bind(this));
+		});
 	}
 
 	/* -------------------------------------------- */
@@ -1392,18 +1395,19 @@ export default class Item5e extends Item {
 
 		// Extract card data
 		const button = event.currentTarget;
-		button.disabled = true;
 		const card = button.closest(".chat-card");
-		const messageId = card.closest(".message").dataset.messageId;
+		const messageId = card.closest("[data-message-id]")?.dataset.messageId;
 		const message = game.messages.get(messageId);
 		const action = button.dataset.action;
 
 		// Validate permission to proceed with the roll
 		const isTargetted = action === "save";
-		if (!(isTargetted || game.user.isGM || message.isAuthor)) return;
+		if (!message?.isContentVisible) return;
+		const speakerActor = await this._getChatCardActor(card);
+		if (!(isTargetted || game.user.isGM || message.isAuthor || speakerActor?.isOwner)) return;
 
 		// Recover the actor for the chat card
-		const actor = await this._getChatCardActor(card);
+		const actor = speakerActor;
 		if (!actor) return;
 
 		// Get the Item from stored flag data or by the item ID on the Actor
@@ -1415,40 +1419,41 @@ export default class Item5e extends Item {
 		const spellLevel = parseInt(card.dataset.spellLevel) || null;
 
 		// Handle different actions
-		switch (action) {
-			case "attack":
-				await item.rollAttack({ event });
-				break;
-			case "damage":
-			case "versatile":
-				await item.rollDamage({
-					critical: event.altKey,
-					event: event,
-					spellLevel: spellLevel,
-					versatile: action === "versatile",
-				});
-				break;
-			case "formula":
-				await item.rollFormula({ event, spellLevel });
-				break;
-			case "save":
-				const targets = this._getChatCardTargets(card);
-				for (let token of targets) {
-					const speaker = ChatMessage.getSpeaker({ scene: canvas.scene, token: token });
-					await token.actor.rollAbilitySave(button.dataset.ability, { event, speaker });
-				}
-				break;
-			case "toolCheck":
-				await item.rollToolCheck({ event });
-				break;
-			case "placeTemplate":
-				const template = game.trpg.canvas.AbilityTemplate.fromItem(item);
-				if (template) template.drawPreview();
-				break;
+		button.disabled = true;
+		try {
+			switch (action) {
+				case "attack":
+					await item.rollAttack({ event });
+					break;
+				case "damage":
+				case "versatile":
+					await item.rollDamage({
+						critical: event.altKey,
+						event: event,
+						spellLevel: spellLevel,
+						versatile: action === "versatile",
+					});
+					break;
+				case "formula":
+					await item.rollFormula({ event, spellLevel });
+					break;
+				case "save":
+					const targets = this._getChatCardTargets(card);
+					for (let token of targets) {
+						const speaker = foundry.documents.ChatMessage.getSpeaker({ scene: canvas.scene, token: token });
+						await token.actor.rollAbilitySave(button.dataset.ability, { event, speaker });
+					}
+					break;
+				case "toolCheck":
+					await item.rollToolCheck({ event });
+					break;
+				case "placeTemplate":
+					await game.trpg.canvas.AbilityTemplate.place(item);
+					break;
+			}
+		} finally {
+			button.disabled = false;
 		}
-
-		// Re-enable the button
-		button.disabled = false;
 	}
 
 	/* -------------------------------------------- */
@@ -1463,7 +1468,7 @@ export default class Item5e extends Item {
 		const header = event.currentTarget;
 		const card = header.closest(".chat-card");
 		const content = card.querySelector(".card-content");
-		content.style.display = content.style.display === "none" ? "block" : "none";
+		if (content) content.hidden = !content.hidden;
 	}
 
 	/* -------------------------------------------- */
@@ -1477,7 +1482,7 @@ export default class Item5e extends Item {
 	static async _getChatCardActor(card) {
 		// Case 1 - a synthetic actor from a Token
 		if (card.dataset.tokenId) {
-			const token = await fromUuid(card.dataset.tokenId);
+			const token = await foundry.utils.fromUuid(card.dataset.tokenId);
 			if (!token) return null;
 			return token.actor;
 		}
@@ -1567,13 +1572,13 @@ export default class Item5e extends Item {
 		if (!isCharacterClass) return;
 
 		// Prompt to add new class features
-		const addFeatures = changed["name"] || (changed.data && ["subclass", "levels"].some((k) => k in changed.data));
+		const addFeatures = changed["name"] || (changed.system && ["subclass", "levels"].some((k) => k in changed.system));
 		if (!addFeatures || options.addFeatures === false) return;
 		this.parent
 			.getClassFeatures({
 				className: changed.name || this.name,
-				subclassName: changed.data?.subclass || this.system.subclass,
-				level: changed.data?.levels || this.system.levels,
+				subclassName: changed.system?.subclass || this.system.subclass,
+				level: changed.system?.levels || this.system.levels,
 			})
 			.then((features) => {
 				return this.parent.addEmbeddedItems(features, options.promptAddFeatures);
@@ -1673,7 +1678,7 @@ export default class Item5e extends Item {
 
 		// Get scroll data
 		const scrollUuid = `Compendium.${CONFIG.TRPG.sourcePacks.ITEMS}.${CONFIG.TRPG.spellScrollIds[level]}`;
-		const scrollItem = await fromUuid(scrollUuid);
+		const scrollItem = await foundry.utils.fromUuid(scrollUuid);
 		const scrollData = scrollItem.system;
 		delete scrollData._id;
 

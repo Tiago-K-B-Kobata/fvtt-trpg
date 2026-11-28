@@ -3,9 +3,8 @@
 	"title": "Tormenta RPG e Império de Jade",
 	"description": "Um sistema para jogar Tormenta RPG e Império de Jade no FoundryVTT.",
 	"compatibility": {
-		"minimum": "12",
-		"verified": "12",
-		"maximum": "12"
+		"minimum": "14",
+		"maximum": "14"
 	},
 	"esmodules": ["trpg.js"],
 	"styles": ["css/trpg.css", "css/extras.css"],
@@ -20,7 +19,7 @@
 		{
 			"name": "classes",
 			"label": "Classes",
-			"path": "packs/classes.db",
+			"path": "packs/classes",
 			"private": false,
 			"system": "trpg",
 			"type": "Item"
@@ -28,7 +27,7 @@
 		{
 			"name": "habilidades-de-classe",
 			"label": "Habilidades de Classe",
-			"path": "packs/habilidades-de-classe.db",
+			"path": "packs/habilidades-de-classe",
 			"private": false,
 			"system": "trpg",
 			"type": "Item"
@@ -36,7 +35,7 @@
 		{
 			"label": "Talentos",
 			"name": "talentos",
-			"path": "packs/talentos.db",
+			"path": "packs/talentos",
 			"private": false,
 			"system": "trpg",
 			"type": "Item"
@@ -44,7 +43,7 @@
 		{
 			"name": "classes-idj",
 			"label": "Classes (Império de Jade)",
-			"path": "packs/classes-idj.db",
+			"path": "packs/classes-idj",
 			"private": false,
 			"system": "trpg",
 			"type": "Item"
@@ -52,7 +51,7 @@
 		{
 			"name": "habilidades-de-classe-idj",
 			"label": "Habilidades de Classe (Império de Jade)",
-			"path": "packs/habilidades-de-classe-idj.db",
+			"path": "packs/habilidades-de-classe-idj",
 			"private": false,
 			"system": "trpg",
 			"type": "Item"
@@ -60,7 +59,7 @@
 		{
 			"label": "Talentos (Império de Jade)",
 			"name": "talentos-idj",
-			"path": "packs/talentos-idj.db",
+			"path": "packs/talentos-idj",
 			"private": false,
 			"system": "trpg",
 			"type": "Item"
@@ -68,7 +67,7 @@
 		{
 			"label": "Mercadorias (Império de Jade)",
 			"name": "mercadorias-idj",
-			"path": "packs/mercadorias-idj.db",
+			"path": "packs/mercadorias-idj",
 			"private": false,
 			"system": "trpg",
 			"type": "Item"
@@ -76,6 +75,7 @@
 	],
 	"socket": true,
 	"grid": {
+		"diagonals": 3,
 		"distance": 1.5,
 		"units": "m"
 	},

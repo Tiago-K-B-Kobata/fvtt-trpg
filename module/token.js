@@ -2,16 +2,16 @@
  * Extend the base TokenDocument class to implement system-specific HP bar logic.
  * @extends {TokenDocument}
  */
-export class TokenDocument5e extends TokenDocument {
+export class TokenDocument5e extends foundry.documents.TokenDocument {
 	/** @inheritdoc */
 	getBarAttribute(barName, options={}) {
 		const data = super.getBarAttribute(barName, options);
 		if (data && data.attribute === "attributes.hp") {
-			const hp = this.actor.system.attributes.hp || {};
+			const hp = this.actor?.system.attributes.hp || {};
 			data.value += hp.temp || 0;
 			data.max += hp.tempmax || 0;
 		} else if (data && data.attribute === "attributes.mp") {
-			const mp = this.actor.system.attributes.mp || {};
+			const mp = this.actor?.system.attributes.mp || {};
 			data.value += mp.temp || 0;
 			data.max += mp.tempmax || 0;
 		}
@@ -25,7 +25,7 @@ export class TokenDocument5e extends TokenDocument {
  * Extend the base Token class to implement additional system-specific logic.
  * @extends {Token}
  */
-export class Token5e extends Token {
+export class Token5e extends foundry.canvas.placeables.Token {
 	/** @inheritdoc */
 	_drawBar(number, bar, data) {
 		if (data.attribute === "attributes.hp") return this._drawHPBar(number, bar, data);
@@ -49,7 +49,7 @@ export class Token5e extends Token {
 
 		// Differentiate between effective maximum and displayed maximum
 		const effectiveMax = Math.max(0, max + tempmax);
-		let displayMax = max + (tempmax > 0 ? tempmax : 0);
+		const displayMax = Math.max(1, max + Math.max(tempmax, 0));
 
 		// Allocate percentages of the total
 		const tempPct = Math.clamp(temp, 0, displayMax) / displayMax;
@@ -58,7 +58,7 @@ export class Token5e extends Token {
 
 		// Determine colors to use
 		const blk = 0x000000;
-		const hpColor = PIXI.utils.rgb2hex([1 - colorPct / 2, colorPct, 0]);
+		const hpColor = (Math.round(255 * (1 - colorPct / 2)) << 16) | (Math.round(255 * colorPct) << 8);
 		const c = CONFIG.TRPG.tokenHPColors;
 
 		// Determine the container size (logic borrowed from core)
@@ -82,7 +82,7 @@ export class Token5e extends Token {
 
 		// Maximum HP penalty
 		else if (tempmax < 0) {
-			const pct = (max + tempmax) / max;
+			const pct = effectiveMax / displayMax;
 			bar.beginFill(c.negmax, 1.0)
 				.lineStyle(1, blk, 1.0)
 				.drawRoundedRect(pct * w, 0, (1 - pct) * w, h, 2);
@@ -97,7 +97,7 @@ export class Token5e extends Token {
 		if (temp > 0) {
 			bar.beginFill(c.temp, 1.0)
 				.lineStyle(0)
-				.drawRoundedRect(bs1, bs1, tempPct * w - 2 * bs1, h - 2 * bs1, 1);
+				.drawRoundedRect(bs1, bs1, Math.max(0, tempPct * w - 2 * bs1), h - 2 * bs1, 1);
 		}
 
 		// Set position

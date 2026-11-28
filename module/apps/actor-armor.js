@@ -2,7 +2,7 @@
  * Interface for managing a character's armor calculation.
  * @extends {DocumentSheet}
  */
-export default class ActorArmorConfig extends DocumentSheet {
+export default class ActorArmorConfig extends foundry.appv1.api.DocumentSheet {
 	/** @inheritdoc */
 	static get defaultOptions() {
 		return foundry.utils.mergeObject(super.defaultOptions, {

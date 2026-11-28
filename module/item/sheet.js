@@ -5,7 +5,7 @@ import TraitSelector from "../apps/trait-selector.js";
  * Override and extend the core ItemSheet implementation to handle specific item types
  * @extends {ItemSheet}
  */
-export default class ItemSheet5e extends ItemSheet {
+export default class ItemSheet5e extends foundry.appv1.sheets.ItemSheet {
 	constructor(...args) {
 		super(...args);
 
@@ -74,7 +74,7 @@ export default class ItemSheet5e extends ItemSheet {
 		// Prepare Active Effects
 		context.effects = ActiveEffect5e.prepareActiveEffectCategories(this.item.effects);
 
-		context.descriptionHTML = await TextEditor.enrichHTML(context.system.description.value, {
+		context.descriptionHTML = await foundry.applications.ux.TextEditor.enrichHTML(context.system.description.value, {
 			secrets: this.item.isOwner,
 			async: true,
 		});
@@ -235,7 +235,7 @@ export default class ItemSheet5e extends ItemSheet {
 		// Check max uses formula
 		const uses = formData.system?.uses;
 		if (uses?.max) {
-			const maxRoll = new Roll(uses.max);
+			const maxRoll = new foundry.dice.Roll(uses.max);
 			if (!maxRoll.isDeterministic) {
 				uses.max = this.item._source.system.uses.max;
 				this.form.querySelector("input[name='system.uses.max']").value = uses.max;
@@ -259,7 +259,7 @@ export default class ItemSheet5e extends ItemSheet {
 		// }
 
 		// Return the flattened submission data
-		return flattenObject(formData);
+		return foundry.utils.flattenObject(formData);
 	}
 
 	/* -------------------------------------------- */

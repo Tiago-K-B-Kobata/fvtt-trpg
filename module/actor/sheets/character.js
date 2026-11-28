@@ -231,7 +231,7 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 		const button = event.currentTarget;
 		switch (button.dataset.action) {
 			case "convertCurrency":
-				return Dialog.confirm({
+				return foundry.appv1.api.Dialog.confirm({
 					title: `${game.i18n.localize("TRPG.CurrencyConvert")}`,
 					content: `<p>${game.i18n.localize("TRPG.CurrencyConvertHint")}</p>`,
 					yes: () => this.actor.convertCurrency(),

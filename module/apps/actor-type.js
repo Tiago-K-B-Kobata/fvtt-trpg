@@ -4,7 +4,7 @@ import Actor5e from "../actor/entity.js";
  * A specialized form used to select from a checklist of attributes, traits, or properties
  * @extends {FormApplication}
  */
-export default class ActorTypeConfig extends FormApplication {
+export default class ActorTypeConfig extends foundry.appv1.api.FormApplication {
 	/** @inheritdoc */
 	static get defaultOptions() {
 		return foundry.utils.mergeObject(super.defaultOptions, {

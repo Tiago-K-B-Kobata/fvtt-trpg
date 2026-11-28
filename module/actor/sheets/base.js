@@ -15,7 +15,7 @@ import Actor5e from "../entity.js";
  * This sheet is an Abstract layer which is not used.
  * @extends {ActorSheet}
  */
-export default class ActorSheet5e extends ActorSheet {
+export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 	constructor(...args) {
 		super(...args);
 
@@ -143,7 +143,7 @@ export default class ActorSheet5e extends ActorSheet {
 		context.effects = ActiveEffect5e.prepareActiveEffectCategories(this.actor.effects);
 
 		// Biography HTML enrichment
-		context.biographyHTML = await TextEditor.enrichHTML(context.system.details.biography.value, {
+		context.biographyHTML = await foundry.applications.ux.TextEditor.enrichHTML(context.system.details.biography.value, {
 			secrets: this.actor.isOwner,
 			rollData,
 			async: true,
@@ -1072,7 +1072,7 @@ export function injectActorSheet(app, html, data) {
 				textBoxElement.val("-");
 			} else {
 				try {
-					const rollResult = await new Roll(`1d20 + ${bonusValue}`).roll({ async: false });
+					const rollResult = await new foundry.dice.Roll(`1d20 + ${bonusValue}`).roll({ async: false });
 					const valid = !isNaN(rollResult._total);
 
 					if (valid) {
@@ -1112,7 +1112,7 @@ export function injectActorSheet(app, html, data) {
 				textBoxElement.val("-");
 			} else {
 				try {
-					const rollResult = await new Roll(`1d20 + ${bonusValue}`).roll({ async: false });
+					const rollResult = await new foundry.dice.Roll(`1d20 + ${bonusValue}`).roll({ async: false });
 					const valid = !isNaN(rollResult._total);
 
 					if (valid) {

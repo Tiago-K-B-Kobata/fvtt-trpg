@@ -14,7 +14,7 @@
  *
  * @extends {DocumentSheet}
  */
-export default class PropertyAttribution extends Application {
+export default class PropertyAttribution extends foundry.appv1.api.Application {
 	/**
 	 * @param {Document} object  The Document that owns the property being attributed.
 	 * @param {AttributionDescription[]} attributions  An array of all the attribution data.
@@ -64,7 +64,7 @@ export default class PropertyAttribution extends Application {
 			total = property.value;
 		}
 
-		const sources = foundry.utils.duplicate(this.attributions);
+		const sources = foundry.utils.deepClone(this.attributions);
 		return {
 			sources: sources.map((entry) => {
 				if (entry.label.startsWith("@")) {

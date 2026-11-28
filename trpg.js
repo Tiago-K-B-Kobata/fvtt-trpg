@@ -9,7 +9,6 @@
  */
 
 // Import Modules
-import { measureDistances } from "./module/canvas.js";
 import { _getInitiativeFormula } from "./module/combat.js";
 import { TRPG } from "./module/config.js";
 import { registerSystemSettings } from "./module/settings.js";
@@ -86,34 +85,30 @@ Hooks.once("init", function () {
 	CONFIG.Dice.DamageRoll = dice.DamageRoll;
 	CONFIG.Dice.D20Roll = dice.D20Roll;
 
-	// 5e cone RAW should be 53.13 degrees
-	CONFIG.MeasuredTemplate.defaults.angle = 53.13;
-
 	// Register System Settings
 	registerSystemSettings();
 
 	// Patch Core Functions
 	CONFIG.Combat.initiative.formula = "1d20 + @skills.init.mod + @skills.init.prof + @bonus";
-	Combatant.prototype._getInitiativeFormula = _getInitiativeFormula;
+	foundry.documents.Combatant.prototype._getInitiativeFormula = _getInitiativeFormula;
 
 	// Register Roll Extensions
 	CONFIG.Dice.rolls.push(dice.D20Roll);
 	CONFIG.Dice.rolls.push(dice.DamageRoll);
 
 	// Register sheet application classes
-	Actors.unregisterSheet("core", ActorSheet);
-	Actors.registerSheet("trpg", ActorSheet5eCharacter, {
+	const { DocumentSheetConfig } = foundry.applications.apps;
+	DocumentSheetConfig.registerSheet(foundry.documents.Actor, "trpg", ActorSheet5eCharacter, {
 		types: ["character"],
 		makeDefault: true,
 		label: "TRPG.SheetClassCharacter",
 	});
-	Actors.registerSheet("trpg", ActorSheet5eNPC, {
+	DocumentSheetConfig.registerSheet(foundry.documents.Actor, "trpg", ActorSheet5eNPC, {
 		types: ["npc"],
 		makeDefault: true,
 		label: "TRPG.SheetClassNPC",
 	});
-	Items.unregisterSheet("core", ItemSheet);
-	Items.registerSheet("trpg", ItemSheet5e, {
+	DocumentSheetConfig.registerSheet(foundry.documents.Item, "trpg", ItemSheet5e, {
 		makeDefault: true,
 		label: "TRPG.SheetClassItem",
 	});
@@ -211,66 +206,40 @@ Hooks.once("i18nInit", function () {
 /* -------------------------------------------- */
 
 /**
- * Once the entire VTT framework is initialized, check to see if we should perform a data migration
+ * Initialize hotbar handling and record the system version for a fresh world.
  */
 Hooks.once("ready", function () {
 	// Wait to register hotbar drop hook on ready so that modules could register earlier if they want to
 	Hooks.on("hotbarDrop", (bar, data, slot) => {
-		if ( ["Item", "ActiveEffect"].includes(data.type) ) {
-			macros.create5eMacro(data, slot);
+		if (data.type === "Item" && data.uuid) {
+			void macros.create5eMacro(data, slot).catch((error) => ui.notifications.error(error.message));
 			return false;
 		}
 	});
 
-	// Determine whether a system migration is required and feasible
-	if (!game.user.isGM) return;
-	const cv = game.settings.get("trpg", "systemMigrationVersion");
-	const totalDocuments = game.actors.size + game.scenes.size + game.items.size;
-	if (!cv && totalDocuments === 0) return game.settings.set("trpg", "systemMigrationVersion", game.system.version);
-	if (cv && !foundry.utils.isNewerVersion(game.system.flags.needsMigrationVersion, cv)) return;
-
-	// Perform the migration
-	migrations.migrateWorld();
-});
-
-/* -------------------------------------------- */
-/*  Canvas Initialization                       */
-/* -------------------------------------------- */
-
-Hooks.on("canvasInit", function () {
-	// Extend Diagonal Measurement
-	// canvas.grid.diagonalRule = game.settings.get("trpg", "diagonalMovement");
-	foundry.grid.SquareGrid.prototype.measureDistances = measureDistances;
-});
-
-/* -------------------------------------------- */
-/*  Other Hooks                                 */
-/* -------------------------------------------- */
-
-Hooks.on("renderChatMessage", (app, html, data) => {
-	// Display action buttons
-	chat.displayChatActionButtons(app, html, data);
-
-	// Highlight critical success or failure die
-	chat.highlightCriticalSuccessFailure(app, html, data);
-
-	// Optionally collapse the content
-	if (game.settings.get("trpg", "autoCollapseItemCards")) html.find(".card-content").hide();
-});
-Hooks.on("getChatLogEntryContext", chat.addChatMessageContextOptions);
-Hooks.on("renderChatLog", (app, html, data) => Item5e.chatListeners(html));
-Hooks.on("renderChatPopout", (app, html, data) => Item5e.chatListeners(html));
-// Render Sidebar
-Hooks.on("renderSidebarTab", (app, html) => {
-	if (app instanceof Settings) {
-		// Add Butons
-		// JamboEditora
-		let jambo = $(`<button>Jambô Editora</button>`);
-		html.find("#game-details").append(jambo);
-		jambo.click(() => {
-			window.open("https://jamboeditora.com.br/");
-		});
+	if (game.user.isGM && !game.settings.get("trpg", "systemMigrationVersion")) {
+		return game.settings.set("trpg", "systemMigrationVersion", game.system.version);
 	}
+});
+
+Hooks.on("renderChatMessageHTML", (message, html) => {
+	chat.displayChatActionButtons(message, html);
+	chat.highlightCriticalSuccessFailure(message, html);
+	if (game.settings.get("trpg", "autoCollapseItemCards")) {
+		html.querySelectorAll(".card-content").forEach((content) => { content.hidden = true; });
+	}
+	Item5e.chatListeners(html);
+});
+Hooks.on("getChatMessageContextOptions", chat.addChatMessageContextOptions);
+Hooks.on("renderSettings", (app, html) => {
+	const details = html.querySelector("#game-details");
+	if (!details || details.querySelector("[data-trpg-publisher]")) return;
+	const button = document.createElement("button");
+	button.type = "button";
+	button.dataset.trpgPublisher = "";
+	button.textContent = "Jambô Editora";
+	button.addEventListener("click", () => window.open("https://jamboeditora.com.br/"));
+	details.append(button);
 });
 //Skill Bonus
 Hooks.on("renderActorSheet", (app, html, data) => injectActorSheet(app, html, data));

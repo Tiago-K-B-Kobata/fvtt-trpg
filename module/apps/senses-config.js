@@ -2,7 +2,7 @@
  * A simple form to set Actor movement speeds.
  * @extends {DocumentSheet}
  */
-export default class ActorSensesConfig extends DocumentSheet {
+export default class ActorSensesConfig extends foundry.appv1.api.DocumentSheet {
 	/** @inheritdoc */
 	static get defaultOptions() {
 		return foundry.utils.mergeObject(super.defaultOptions, {

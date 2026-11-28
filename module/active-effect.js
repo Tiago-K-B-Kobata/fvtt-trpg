@@ -2,40 +2,20 @@
  * Extend the base ActiveEffect class to implement system-specific logic.
  * @extends {ActiveEffect}
  */
-export default class ActiveEffect5e extends ActiveEffect {
-	/**
-	 * Is this active effect currently suppressed?
-	 * @type {boolean}
-	 */
-	isSuppressed = false;
+export default class ActiveEffect5e extends foundry.documents.ActiveEffect {
+	get isSuppressed() {
+		if (super.isSuppressed) return true;
 
-	/* --------------------------------------------- */
-
-	/** @inheritdoc */
-	apply(actor, change) {
-		if (this.isSuppressed) return null;
-		return super.apply(actor, change);
+		let item = this.parent?.documentName === "Item" ? this.parent : null;
+		const actor = this.parent?.documentName === "Actor" ? this.parent : null;
+		if (actor && this.origin) {
+			item = actor.items.find((ownedItem) => ownedItem.uuid === this.origin);
+			if (!item && this.origin.startsWith(`Actor.${actor.id}.Item.`)) {
+				item = actor.items.get(this.origin.split(".").at(-1));
+			}
+		}
+		return item?.system.equipped === false || item?.system.attunement === CONFIG.TRPG.attunementTypes.REQUIRED;
 	}
-
-	/* --------------------------------------------- */
-
-	/**
-	 * Determine whether this Active Effect is suppressed or not.
-	 */
-	determineSuppression() {
-		this.isSuppressed = false;
-		if (this.disabled || this.parent.documentName !== "Actor") return;
-		const [parentType, parentId, documentType, documentId] = this.origin?.split(".") ?? [];
-		if (parentType !== "Actor" || parentId !== this.parent.id || documentType !== "Item") return;
-		const item = this.parent.items.get(documentId);
-		if (!item) return;
-		const itemData = item.system;
-		// If an item is not equipped, or it is equipped but it requires attunement and is not attuned, then disable any
-		// Active Effects that might have originated from it.
-		this.isSuppressed = itemData.equipped === false || itemData.attunement === CONFIG.TRPG.attunementTypes.REQUIRED;
-	}
-
-	/* --------------------------------------------- */
 
 	/**
 	 * Manage Active Effect instances through the Actor Sheet via effect control buttons.
@@ -51,10 +31,10 @@ export default class ActiveEffect5e extends ActiveEffect {
 			case "create":
 				return owner.createEmbeddedDocuments("ActiveEffect", [
 					{
-						label: game.i18n.localize("TRPG.EffectNew"),
-						icon: "icons/svg/aura.svg",
+						name: game.i18n.localize("TRPG.EffectNew"),
+						img: "icons/svg/aura.svg",
 						origin: owner.uuid,
-						"duration.rounds": li.dataset.effectType === "temporary" ? 1 : undefined,
+						duration: li.dataset.effectType === "temporary" ? { value: 1, units: "rounds" } : undefined,
 						disabled: li.dataset.effectType === "inactive",
 					},
 				]);
@@ -102,7 +82,6 @@ export default class ActiveEffect5e extends ActiveEffect {
 
 		// Iterate over active effects, classifying them into categories
 		for (let e of effects) {
-			e._getSourceName(); // Trigger a lookup for the source name
 			if (e.isSuppressed) categories.suppressed.effects.push(e);
 			else if (e.disabled) categories.inactive.effects.push(e);
 			else if (e.isTemporary) categories.temporary.effects.push(e);
