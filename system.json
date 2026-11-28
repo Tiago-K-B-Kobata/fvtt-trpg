@@ -1,0 +1,96 @@
+{
+  "id": "trpg",
+  "title": "Tormenta RPG e Imp\u00e9rio de Jade",
+  "description": "Um sistema para jogar Tormenta RPG e Imp\u00e9rio de Jade no FoundryVTT.",
+  "compatibility": {
+    "minimum": "14",
+    "maximum": "14"
+  },
+  "esmodules": [
+    "trpg.js"
+  ],
+  "styles": [
+    "css/trpg.css",
+    "css/extras.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "packs": [
+    {
+      "name": "classes",
+      "label": "Classes",
+      "path": "packs/classes",
+      "private": false,
+      "system": "trpg",
+      "type": "Item"
+    },
+    {
+      "name": "habilidades-de-classe",
+      "label": "Habilidades de Classe",
+      "path": "packs/habilidades-de-classe",
+      "private": false,
+      "system": "trpg",
+      "type": "Item"
+    },
+    {
+      "label": "Talentos",
+      "name": "talentos",
+      "path": "packs/talentos",
+      "private": false,
+      "system": "trpg",
+      "type": "Item"
+    },
+    {
+      "name": "classes-idj",
+      "label": "Classes (Imp\u00e9rio de Jade)",
+      "path": "packs/classes-idj",
+      "private": false,
+      "system": "trpg",
+      "type": "Item"
+    },
+    {
+      "name": "habilidades-de-classe-idj",
+      "label": "Habilidades de Classe (Imp\u00e9rio de Jade)",
+      "path": "packs/habilidades-de-classe-idj",
+      "private": false,
+      "system": "trpg",
+      "type": "Item"
+    },
+    {
+      "label": "Talentos (Imp\u00e9rio de Jade)",
+      "name": "talentos-idj",
+      "path": "packs/talentos-idj",
+      "private": false,
+      "system": "trpg",
+      "type": "Item"
+    },
+    {
+      "label": "Mercadorias (Imp\u00e9rio de Jade)",
+      "name": "mercadorias-idj",
+      "path": "packs/mercadorias-idj",
+      "private": false,
+      "system": "trpg",
+      "type": "Item"
+    }
+  ],
+  "socket": true,
+  "grid": {
+    "diagonals": 3,
+    "distance": 1.5,
+    "units": "m"
+  },
+  "primaryTokenAttribute": "attributes.hp",
+  "secondaryTokenAttribute": "attributes.mp",
+  "flags": {
+    "needsMigrationVersion": "1.2.2"
+  },
+  "url": "https://github.com/Tiago-K-B-Kobata/fvtt-trpg",
+  "version": "1.2.11-preview.1",
+  "manifest": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/system.json",
+  "download": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/trpg.zip"
+}
