@@ -287,21 +287,22 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 	/* -------------------------------------------- */
 
 	/** @override */
-	async _onDropItemCreate(itemData) {
-		// Increment the number of class levels a character instead of creating a new item
-		if (itemData.type === "class") {
-			const cls = this.actor.itemTypes.class.find((c) => c.name === itemData.name);
-			let priorLevel = cls?.system.levels ?? 0;
-			if (!!cls) {
-				const next = Math.min(priorLevel + 1, CONFIG.TRPG.maxLevel + priorLevel - this.actor.system.details.level);
-				if (next > priorLevel) {
-					itemData.levels = next;
-					return cls.update({ "system.levels": next });
-				}
-			}
+	async _onDropItemCreate(itemData, event) {
+		if (itemData.type !== "class") return super._onDropItemCreate(itemData, event);
+
+		const remaining = CONFIG.TRPG.maxLevel - this.actor.system.details.level;
+		if (remaining <= 0) {
+			ui.notifications.warn(game.i18n.format("TRPG.ClassLevelLimit", { max: CONFIG.TRPG.maxLevel }));
+			return [];
 		}
 
-		// Default drop handling if levels were not added
-		return super._onDropItemCreate(itemData);
+		const existing = this.actor.itemTypes.class.find((item) => item.name === itemData.name);
+		if (existing) {
+			const updated = await existing.update({ "system.levels": (Number(existing.system.levels) || 1) + 1 });
+			return updated ? [updated] : [];
+		}
+
+		itemData.system.levels = Math.min(Math.max(1, Math.trunc(Number(itemData.system.levels)) || 1), remaining);
+		return super._onDropItemCreate(itemData, event);
 	}
 }

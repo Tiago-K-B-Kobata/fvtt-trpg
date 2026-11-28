@@ -141,6 +141,7 @@
 		"ChatContextHalfDamage": "Aplicar metade do Dano",
 		"ChatFlavor": "Descrição para Mensagem de Chat",
 		"ClassLevels": "Níveis de Classe",
+		"ClassLevelLimit": "Escolha um nível de classe inteiro e positivo. O nível total do personagem não pode exceder {max}.",
 		"ClassMakeOriginal": "Classe Original",
 		"ClassMakeOriginalHint": "A primeira classe do personagem é usada para determinar certos atributos quando fizer multiclasse.",
 		"ClassName": "Nome da Classe",

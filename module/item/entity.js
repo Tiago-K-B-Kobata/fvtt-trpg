@@ -1563,6 +1563,20 @@ export default class Item5e extends foundry.documents.Item {
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
+	async _preUpdate(changed, options, user) {
+		if (await super._preUpdate(changed, options, user) === false) return false;
+		if (this.type !== "class" || this.actor?.type !== "character" || changed.system?.levels === undefined) return;
+
+		const current = Number(this.system.levels) || 1;
+		const next = Number(changed.system.levels);
+		const otherLevels = this.actor.system.details.level - current;
+		if (!Number.isInteger(next) || next < 1 || (next > current && otherLevels + next > CONFIG.TRPG.maxLevel)) {
+			ui.notifications.warn(game.i18n.format("TRPG.ClassLevelLimit", { max: CONFIG.TRPG.maxLevel }));
+			return false;
+		}
+	}
+
+	/** @inheritdoc */
 	_onUpdate(changed, options, userId) {
 		super._onUpdate(changed, options, userId);
 

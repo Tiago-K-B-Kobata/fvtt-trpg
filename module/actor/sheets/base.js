@@ -706,19 +706,27 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 	/* -------------------------------------------- */
 
 	/** @override */
-	async _onDropItemCreate(itemData) {
+	async _onDropItemCreate(itemData, event) {
+		if (Array.isArray(itemData)) {
+			const items = [];
+			for (const data of itemData) {
+				items.push(...await this._onDropItemCreate(data, event));
+			}
+			return items;
+		}
 		// Check to make sure items of this type are allowed on this actor
 		if (this.constructor.unsupportedItemTypes.has(itemData.type)) {
-			return ui.notifications.warn(
+			ui.notifications.warn(
 				game.i18n.format("TRPG.ActorWarningInvalidItem", {
 					itemType: game.i18n.localize(CONFIG.Item.typeLabels[itemData.type]),
 					actorType: game.i18n.localize(CONFIG.Actor.typeLabels[this.actor.type]),
 				})
 			);
+			return [];
 		}
 
 		// Create a Consumable spell scroll on the Inventory tab
-		if (itemData.type === "spell" && this._tabs[0].active === "inventory") {
+		if (itemData.type === "spell" && this._tabs[0]?.active === "inventory") {
 			const scroll = await Item5e.createScrollFromSpell(itemData);
 			itemData = scroll;
 		}
@@ -728,24 +736,28 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 			["equipped", "proficient", "prepared"].forEach((k) => delete itemData.system[k]);
 
 			// Downgrade ATTUNED to REQUIRED
-			itemData.system.attunement = Math.min(itemData.system.attunement, CONFIG.TRPG.attunementTypes.REQUIRED);
+			if (itemData.system.attunement === CONFIG.TRPG.attunementTypes.ATTUNED) {
+				itemData.system.attunement = CONFIG.TRPG.attunementTypes.REQUIRED;
+			}
 		}
 
 		// Stack identical consumables
-		if (itemData.type === "consumable" && itemData.flags.core?.sourceId) {
+		const droppedSource = itemData._stats?.compendiumSource ?? itemData.flags?.core?.sourceId;
+		if (itemData.type === "consumable" && droppedSource) {
 			const similarItem = this.actor.items.find((i) => {
-				const sourceId = i.getFlag("core", "sourceId");
-				return sourceId && sourceId === itemData.flags.core?.sourceId && i.type === "consumable" && i.name === itemData.name;
+				const sourceId = i._stats?.compendiumSource ?? i.getFlag("core", "sourceId");
+				return sourceId && sourceId === droppedSource && i.type === "consumable" && i.name === itemData.name;
 			});
 			if (similarItem) {
-				return similarItem.update({
+				const updated = await similarItem.update({
 					"system.quantity": similarItem.system.quantity + Math.max(itemData.system.quantity, 1),
 				});
+				return updated ? [updated] : [];
 			}
 		}
 
 		// Create the owned item as normal
-		return super._onDropItemCreate(itemData);
+		return super._onDropItemCreate(itemData, event);
 	}
 
 	/* -------------------------------------------- */
