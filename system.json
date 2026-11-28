@@ -91,7 +91,7 @@
     "needsMigrationVersion": "1.2.2"
   },
   "url": "https://github.com/Tiago-K-B-Kobata/fvtt-trpg",
-  "version": "1.2.11-preview.3",
+  "version": "1.2.11-preview.4",
   "manifest": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/system.json",
-  "download": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/trpg-preview.3.zip"
+  "download": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/trpg-preview.4.zip"
 }
