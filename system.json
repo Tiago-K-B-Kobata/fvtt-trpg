@@ -1,10 +1,11 @@
 {
   "id": "trpg",
+  "type": "system",
   "title": "Tormenta RPG e Imp\u00e9rio de Jade",
   "description": "Um sistema para jogar Tormenta RPG e Imp\u00e9rio de Jade no FoundryVTT.",
   "compatibility": {
     "minimum": "14",
-    "maximum": "14"
+    "verified": "14"
   },
   "esmodules": [
     "trpg.js"
@@ -90,7 +91,7 @@
     "needsMigrationVersion": "1.2.2"
   },
   "url": "https://github.com/Tiago-K-B-Kobata/fvtt-trpg",
-  "version": "1.2.11-preview.1",
+  "version": "1.2.11-preview.2",
   "manifest": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/system.json",
-  "download": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/trpg.zip"
+  "download": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/trpg-preview.2.zip"
 }
