@@ -2,22 +2,16 @@
 <div class="form-group select">
 	<label>{{ localize "TRPG.ItemActionType" }}</label>
 	<select name="system.actionType">
-		{{#select system.actionType}}
 		<option value=""></option>
-		{{#each config.itemActionTypes as |name type|}}
-		<option value="{{type}}">{{name}}</option>
-		{{/each}} {{/select}}
+		{{selectOptions config.itemActionTypes selected=system.actionType}}
 	</select>
 </div>
 {{#if system.actionType}} {{!-- Ability Modifier --}}
 <div class="form-group select">
 	<label>{{ localize "TRPG.AbilityModifier" }}</label>
 	<select name="system.ability">
-		{{#select system.ability}}
 		<option value="">{{ localize "TRPG.Default" }}</option>
-		{{#each config.abilities as |ability a|}}
-		<option value="{{a}}">{{ability}}</option>
-		{{/each}} {{/select}}
+		{{selectOptions config.abilities selected=system.ability}}
 	</select>
 </div>
 
@@ -38,13 +32,8 @@
 	<li class="damage-part flexrow" data-damage-part="{{i}}">
 		<input type="text" name="system.damage.parts.{{i}}.0" value="{{lookup this "0"}}"/>
 		<select name="system.damage.parts.{{i}}.1">
-			{{#select (lookup this "1") }}
 			<option value="">{{ localize "TRPG.None" }}</option>
-			{{#each ../config.damageTypes as |name type|}}
-			<option value="{{type}}">{{name}}</option>
-			{{/each}} {{#each ../config.healingTypes as |name type|}}
-			<option value="{{type}}">{{name}}</option>
-			{{/each}} {{/select}}
+			{{selectOptions ../config.damageTypes selected=(lookup this "1")}} {{selectOptions ../config.healingTypes selected=(lookup this "1")}}
 		</select>
 		<a class="damage-control delete-damage"><i class="fas fa-minus"></i></a>
 	</li>
@@ -91,22 +80,15 @@
 	<label>{{ localize "TRPG.ActionSave" }}</label>
 	<div class="form-fields">
 		<select name="system.save.ability">
-			{{#select system.save.ability}}
 			<option value=""></option>
-			{{#each config.saves as |ability a|}}
-			<option value="{{a}}">{{ability}}</option>
-			{{/each}} {{/select}}
+			{{selectOptions config.saves selected=system.save.ability}}
 		</select>
 		<span>{{ localize "TRPG.VsDC" }}</span>
 		<input type="text" name="system.save.dc" value="{{#if system.save.dc}}{{system.save.dc}}{{/if}}" data-dtype="Number" placeholder="{{ localize 'TRPG.AbbreviationDC' }}" />
 		<select name="system.save.scaling">
-			{{#select system.save.scaling}}
-			<option value="spell">Atributo-Chave</option>
-			{{#each config.abilities as |ability a|}}
-			<option value="{{a}}">{{ability}}</option>
-			{{/each}}
-			<option value="flat">{{ localize "TRPG.Flat" }}</option>
-			{{/select}}
+			<option value="spell" {{#if (eq system.save.scaling "spell")}}selected{{/if}}>Atributo-Chave</option>
+			{{selectOptions config.abilities selected=system.save.scaling}}
+			<option value="flat" {{#if (eq system.save.scaling "flat")}}selected{{/if}}>{{ localize "TRPG.Flat" }}</option>
 		</select>
 	</div>
 </div>

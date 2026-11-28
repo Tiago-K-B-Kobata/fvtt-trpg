@@ -8,12 +8,8 @@
                value="{{system.details.spellLevel}}" data-dtype="Number" placeholder="0"/>
         {{/unless}}
         <select name="system.attributes.spellcasting" data-type="String">
-            {{#select system.attributes.spellcasting}}
             <option value="">{{localize "TRPG.None"}}</option>
-            {{#each system.abilities as |abl a|}}
-            <option value="{{a}}">{{abl.label}}</option>
-            {{/each}}
-            {{/select}}
+            {{selectOptions system.abilities selected=system.attributes.spellcasting labelAttr="label"}}
         </select>
         <span>{{localize "TRPG.AbbreviationDC"}} {{system.attributes.spelldc}}</span>
     </div>

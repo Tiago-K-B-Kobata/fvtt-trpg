@@ -57,11 +57,9 @@
                 <label>{{localize "TRPG.HitDice"}}</label>
                 <div class="form-fields">
                     <select name="system.hitDice">
-                        {{#select system.hitDice}}
                         {{#each config.hitDieTypes}}
-                        <option value="{{this}}">{{this}}</option>
+                        <option value="{{this}}" {{#if (eq this ../system.hitDice)}}selected{{/if}}>{{this}}</option>
                         {{/each}}
-                        {{/select}}
                     </select>
                 </div>
             </div> -->

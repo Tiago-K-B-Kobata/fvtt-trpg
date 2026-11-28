@@ -39,9 +39,7 @@
 			<div class="form-group">
 				<label>{{ localize "TRPG.SpellLevel" }}</label>
 				<select name="system.level" data-dtype="Number">
-					{{#select system.level}} {{#each config.spellLevels as |name lvl|}}
-					<option value="{{lvl}}">{{name}}</option>
-					{{/each}} {{/select}}
+					{{selectOptions config.spellLevels selected=system.level}}
 				</select>
 			</div>
 
@@ -49,9 +47,7 @@
 			<div class="form-group">
 				<label>Lista</label>
 				<select name="system.spellList">
-					{{#select system.spellList}} {{#each config.spellLists as |name list|}}
-					<option value="{{list}}">{{name}}</option>
-					{{/each}} {{/select}}
+					{{selectOptions config.spellLists selected=system.spellList}}
 				</select>
 			</div>
 
@@ -59,9 +55,7 @@
 			<div class="form-group">
 				<label>{{ localize "TRPG.SpellSchool" }}</label>
 				<select name="system.school">
-					{{#select system.school}} {{#each config.spellSchools as |name sch|}}
-					<option value="{{sch}}">{{name}}</option>
-					{{/each}} {{/select}}
+					{{selectOptions config.spellSchools selected=system.school}}
 				</select>
 			</div>
 
@@ -125,11 +119,7 @@
                 <label>{{ localize "TRPG.LevelScaling" }}</label>
                 <div class="form-fields">
                     <select name="system.scaling.mode">
-                        {{#select system.scaling.mode}}
-                        {{#each config.spellScalingModes as |name key|}}
-                        <option value="{{key}}">{{name}}</option>
-                        {{/each}}
-                        {{/select}}
+                        {{selectOptions config.spellScalingModes selected=system.scaling.mode}}
                     </select>
                     <input type="text" name="system.scaling.formula" value="{{system.scaling.formula}}" placeholder="{{ localize 'TRPG.ScalingFormula' }}"/>
                 </div>

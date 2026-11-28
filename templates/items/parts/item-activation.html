@@ -4,11 +4,8 @@
 	<div class="form-fields">
 		<input type="text" name="system.activation.cost" value="{{system.activation.cost}}" data-dtype="Number" placeholder="-" />
 		<select name="system.activation.type">
-			{{#select system.activation.type}}
 			<option value=""></option>
-			{{#each config.abilityActivationTypes as |name key|}}
-			<option value="{{key}}">{{name}}</option>
-			{{/each}} {{/select}}
+			{{selectOptions config.abilityActivationTypes selected=system.activation.type}}
 		</select>
 	</div>
 </div>
@@ -25,11 +22,8 @@
 	<label>{{localize 'TRPG.Cover'}}</label>
 	<div class="form-fields">
 		<select name="system.cover" data-dtype="Number">
-			{{#select system.cover}}
 			<option value="">&mdash;</option>
-			{{#each config.cover as |v k|}}
-			<option value="{{k}}">{{v}}</option>
-			{{/each}} {{/select}}
+			{{selectOptions config.cover selected=system.cover}}
 		</select>
 	</div>
 </div>
@@ -39,18 +33,12 @@
 	<div class="form-fields">
 		<input type="text" name="system.target.value" value="{{system.target.value}}" data-dtype="Number" placeholder="-" />
 		<select name="system.target.units">
-			{{#select system.target.units}}
 			<option value=""></option>
-			{{#each config.distanceUnits as |name key|}}
-			<option value="{{key}}">{{name}}</option>
-			{{/each}} {{/select}}
+			{{selectOptions config.distanceUnits selected=system.target.units}}
 		</select>
 		<select name="system.target.type">
-			{{#select system.target.type}}
 			<option value=""></option>
-			{{#each config.targetTypes as |name key|}}
-			<option value="{{key}}">{{name}}</option>
-			{{/each}} {{/select}}
+			{{selectOptions config.targetTypes selected=system.target.type}}
 		</select>
 	</div>
 </div>
@@ -70,11 +58,8 @@
 		<span class="sep">/</span>
 		<input type="text" name="system.range.long" value="{{system.range.long}}" data-dtype="Number" placeholder="{{ localize 'TRPG.Max' }}" />
 		<select name="system.range.units">
-			{{#select system.range.units}}
 			<option value=""></option>
-			{{#each config.distanceUnits as |name key|}}
-			<option value="{{key}}">{{name}}</option>
-			{{/each}} {{/select}}
+			{{selectOptions config.distanceUnits selected=system.range.units}}
 		</select>
 	</div>
 </div>
@@ -85,11 +70,8 @@
 	<div class="form-fields">
 		<input type="text" name="system.duration.value" value="{{system.duration.value}}" data-dtype="Number" placeholder="-" />
 		<select name="system.duration.units">
-			{{#select system.duration.units}}
 			<option value=""></option>
-			{{#each config.timePeriods as |name key|}}
-			<option value="{{key}}">{{name}}</option>
-			{{/each}} {{/select}}
+			{{selectOptions config.timePeriods selected=system.duration.units}}
 		</select>
 	</div>
 </div>
@@ -103,11 +85,8 @@
 		<input type="text" name="system.uses.max" value="{{system.uses.max}}" />
 		<span class="sep">{{ localize "TRPG.per" }}</span>
 		<select name="system.uses.per">
-			{{#select system.uses.per}}
 			<option value=""></option>
-			{{#each config.limitedUsePeriods as |name key|}}
-			<option value="{{key}}">{{name}}</option>
-			{{/each}} {{/select}}
+			{{selectOptions config.limitedUsePeriods selected=system.uses.per}}
 		</select>
 	</div>
 </div>
@@ -117,18 +96,12 @@
 	<label>{{ localize "TRPG.ConsumeTitle" }}</label>
 	<div class="form-fields">
 		<select name="system.consume.type">
-			{{#select system.consume.type}}
 			<option value=""></option>
-			{{#each config.abilityConsumptionTypes as |name key|}}
-			<option value="{{key}}">{{name}}</option>
-			{{/each}} {{/select}}
+			{{selectOptions config.abilityConsumptionTypes selected=system.consume.type}}
 		</select>
 		<select name="system.consume.target">
-			{{#select system.consume.target}}
 			<option value=""></option>
-			{{#each abilityConsumptionTargets as |name key|}}
-			<option value="{{key}}">{{name}}</option>
-			{{/each}} {{/select}}
+			{{selectOptions abilityConsumptionTargets selected=system.consume.target}}
 		</select>
 		<input type="text" name="system.consume.amount" value="{{system.consume.amount}}" data-dtype="Number" />
 	</div>
