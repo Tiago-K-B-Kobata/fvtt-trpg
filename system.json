@@ -1,10 +1,11 @@
 {
 	"id": "trpg",
+	"type": "system",
 	"title": "Tormenta RPG e Império de Jade",
 	"description": "Um sistema para jogar Tormenta RPG e Império de Jade no FoundryVTT.",
 	"compatibility": {
 		"minimum": "14",
-		"maximum": "14"
+		"verified": "14"
 	},
 	"esmodules": ["trpg.js"],
 	"styles": ["css/trpg.css", "css/extras.css"],
