@@ -1,140 +1,134 @@
-<div class="inventory-filters flexrow">
-    {{#unless isNPC}}
-    <ol class="currency flexrow">
-        <h3>
-            {{localize "TRPG.Currency"}}
-            <a class="currency-convert rollable" data-action="convertCurrency" title="Converter Moedas">
-                <i class="fas fa-coins"></i>
-            </a>
-        </h3>
-        {{#each system.currency as |v k|}}
-        <label class="denomination {{k}}">{{ lookup ../config.currencies k }}</label>
-        <input type="text" name="system.currency.{{k}}" value="{{v}}" data-dtype="Number"/>
-        {{/each}}
-    </ol>
-    {{/unless}}
-
-    <ul class="filter-list flexrow" data-filter="inventory">
-        <li class="filter-item" data-filter="full">{{localize "TRPG.FullAction"}}</li>
-        <li class="filter-item" data-filter="action">{{localize "TRPG.Action"}}</li>
-        <li class="filter-item" data-filter="bonus">{{localize "TRPG.BonusAction"}}</li>
-        <li class="filter-item" data-filter="reaction">{{localize "TRPG.Reaction"}}</li>
-        <li class="filter-item" data-filter="equipped">{{localize "TRPG.Equipped"}}</li>
-    </ul>
+{{#unless isNPC}}
+<div class="trpg-currency-bar">
+	<div class="trpg-currency-title">
+		<i class="fas fa-coins"></i>
+		<span>{{localize "TRPG.Currency"}}</span>
+<button type="button" class="trpg-convert-btn trpg-toggle-all" data-trpg-toggle-all title="Abrir ou recolher todas as seções desta aba"><i class="fas fa-up-down" aria-hidden="true"></i> Abrir/recolher tudo</button>
+		<a class="currency-convert trpg-convert-btn" data-action="convertCurrency" role="button" tabindex="0" title="Juntar moedas pequenas em Tibares de ouro (10 T$ = 1 TP, 10 TP = 1 TO). Não cria Tibares de platina.">
+			Converter
+		</a>
+		{{#if owner}}
+		<button type="button" class="trpg-convert-btn trpg-forge-open" data-open-forge title="Calcular preço de armas e armaduras e guardar o que você planeja comprar ou já forjou">
+			<i class="fas fa-hammer"></i> Forja
+		</button>
+		{{/if}}
+	</div>
+	<div class="trpg-coins-grid">
+		{{#each currencyList as |coin|}}
+		<label class="trpg-coin-chip" title="{{coin.title}}">
+			<span class="coin-badge {{coin.key}}">{{coin.abbr}}</span>
+			<input type="text" name="system.currency.{{coin.key}}" value="{{coin.value}}" data-dtype="Number" />
+		</label>
+		{{/each}}
+	</div>
 </div>
+{{/unless}}
 
 <ol class="items-list inventory-list">
-{{#each sections as |section sid|}}
-    <li class="items-header flexrow">
-        <h3 class="item-name flexrow">{{localize section.label}}</h3>
+	{{#each sections as |section sid|}}
+	<li class="trpg-inv-section">
+	<details class="trpg-accordion trpg-inv-accordion" data-trpg-remember="inv-{{sid}}" data-trpg-default="{{#if section.items.length}}open{{/if}}">
+	<summary class="items-header flexrow" title="Abrir ou fechar {{localize section.label}}">
+		<h3 class="item-name flexrow">{{localize section.label}} <small>({{section.items.length}})</small></h3>
 
-        {{#if section.columns}}
-            {{#each section.columns}}
-                <div class="item-detail {{css}}">{{label}}</div>
-            {{/each}}
-        {{else}}
-            {{#if ../isCharacter}}
-                <div class="item-detail item-weight">{{localize "TRPG.Weight"}}</div>
-            {{/if}}
+		{{#if section.columns}}
+			{{#each section.columns}}
+			<div class="item-detail {{css}}">{{label}}</div>
+			{{/each}}
+		{{else}}
+			{{#if ../isCharacter}}
+			<div class="item-detail item-weight">{{localize "TRPG.Weight"}}</div>
+			{{/if}}
+			<div class="item-detail item-uses">{{localize "TRPG.Charges"}}</div>
+			<div class="item-detail item-action">{{localize "TRPG.Usage"}}</div>
+		{{/if}}
 
-            <div class="item-detail item-uses">{{localize "TRPG.Charges"}}</div>
-            <div class="item-detail item-action">{{localize "TRPG.Usage"}}</div>
-        {{/if}}
+		{{#if ../owner}}
+		<div class="item-controls flexrow">
+			<a class="item-control item-create" title="{{localize 'TRPG.ItemCreate'}}" {{#each section.dataset as |v k|}}data-{{k}}="{{v}}"{{/each}}>
+				<i class="fas fa-plus"></i> {{localize "TRPG.Add"}}
+			</a>
+		</div>
+		{{/if}}
+		<i class="fas fa-chevron-down trpg-accordion-chevron" aria-hidden="true"></i>
+	</summary>
 
-        {{#if ../owner}}
-        <div class="item-controls flexrow">
-            <a class="item-control item-create" title='{{localize "TRPG.ItemCreate"}}'
-                {{#each section.dataset as |v k|}}data-{{k}}="{{v}}"{{/each}}>
-                <i class="fas fa-plus"></i> {{localize "TRPG.Add"}}
-            </a>
-        </div>
-        {{/if}}
-    </li>
+	<ol class="item-list">
+		{{#each section.items as |item iid|}}
+		<li class="item flexrow {{section.css}}" data-item-id="{{#if section.editableName}}{{iid}}{{else}}{{item._id}}{{/if}}">
+			<div class="item-name flexrow rollable">
+				{{#if section.editableName}}
+				<input type="text" value="{{item.name}}" />
+				{{else}}
+				<div class="item-image" style="background-image: url('{{item.img}}')"></div>
+				<h4>
+					{{item.name~}}
+					{{~#if item.isStack}} ({{item.system.quantity}}){{/if}}
+				</h4>
+				{{#if item.attunement}}
+				<div class="item-detail attunement">
+					<i class="fas {{item.attunement.icon}} {{item.attunement.cls}}" title="{{localize item.attunement.title}}"></i>
+				</div>
+				{{/if}}
+				{{/if}}
+			</div>
 
-    <ol class="item-list">
-    {{#each section.items as |item iid|}}
-        <li class="item flexrow {{section.css}}"
-            data-item-id="{{#if section.editableName}}{{iid}}{{else}}{{item._id}}{{/if}}">
-            <div class="item-name flexrow rollable">
-                {{#if section.editableName}}
-                <input type="text" value="{{item.name}}">
-                {{else}}
-                <div class="item-image" style="background-image: url('{{item.img}}')"></div>
-                <h4>
-                    {{item.name~}}
-                    {{~#if item.isStack}} ({{item.system.quantity}}){{/if}}
-                </h4>
-                {{#if item.attunement}}
-                <div class="item-detail attunement">
-                    <i class="fas {{item.attunement.icon}} {{item.attunement.cls}}" title="{{localize item.attunement.title}}"></i>
-                </div>
-                {{/if}}
-                {{/if}}
-            </div>
+			{{#if section.columns}}
+				{{#each section.columns}}
+				<div class="item-detail {{css}}">
+					{{#with (getProperty item property)}}
+						{{#if ../editable}}
+						<input type="text" value="{{this}}" placeholder="&mdash;" data-dtype="{{../editable}}" data-property="{{../property}}" />
+						{{else}}
+						{{this}}
+						{{/if}}
+					{{/with}}
+				</div>
+				{{/each}}
+			{{else}}
+				{{#if ../../isCharacter}}
+				<div class="item-detail item-weight">
+					{{#if item.totalWeight}}
+					<div class="item-detail">{{item.totalWeight}} kg</div>
+					{{/if}}
+				</div>
+				{{/if}}
 
-            {{#if section.columns}}
-                {{#each section.columns}}
-                    <div class="item-detail {{css}}">
-                        {{#with (getProperty item property)}}
-                            {{#if ../editable}}
-                                <input type="text" value="{{this}}" placeholder="&mdash;"
-                                       data-dtype="{{../editable}}" data-property="{{../property}}">
-                            {{else}}
-                                {{this}}
-                            {{/if}}
-                        {{/with}}
-                    </div>
-                {{/each}}
-            {{else}}
-                {{#if ../../isCharacter}}
-                <div class="item-detail item-weight">
-                    {{#if item.totalWeight}}
-                        <div class="item-detail">
-                            {{ item.totalWeight }} {{localize "TRPG.AbbreviationLbs"}}
-                        </div>
-                    {{/if}}
-                </div>
-                {{/if}}
+				<div class="item-detail item-uses">
+					{{#if item.hasUses}}
+					<input type="text" value="{{item.system.uses.value}}" placeholder="0" /> / {{item.system.uses.max}}
+					{{/if}}
+				</div>
 
-                <div class="item-detail item-uses">
-                    {{#if item.hasUses }}
-                        <input type="text" value="{{item.system.uses.value}}" placeholder="0"/>
-                        / {{item.system.uses.max}}
-                    {{/if}}
-                </div>
+				<div class="item-detail item-action">
+					{{#if item.system.activation.type}}{{item.labels.activation}}{{/if}}
+				</div>
+			{{/if}}
 
-                <div class="item-detail item-action">
-                    {{#if item.system.activation.type }}
-                        {{item.labels.activation}}
-                    {{/if}}
-                </div>
-            {{/if}}
-
-            {{#if ../../owner}}
-            <div class="item-controls flexrow">
-                <a class="item-control item-toggle {{item.toggleClass}}" title='{{item.toggleTitle}}'><i class="fas fa-shield-alt"></i></a>
-                {{#unless section.editableName}}
-                <a class="item-control item-edit" title='{{localize "TRPG.ItemEdit"}}'><i class="fas fa-edit"></i></a>
-                {{/unless}}
-                <a class="item-control item-delete" title='{{localize "TRPG.ItemDelete"}}'><i class="fas fa-trash"></i></a>
-            </div>
-            {{/if}}
-        </li>
-    {{/each}}
-    </ol>
-{{/each}}
+			{{#if ../../owner}}
+			<div class="item-controls flexrow">
+				<a class="item-control item-toggle {{item.toggleClass}}" title="{{item.toggleTitle}}"><i class="fas fa-shield-alt"></i></a>
+				{{#unless section.editableName}}
+				<a class="item-control item-edit" title="{{localize 'TRPG.ItemEdit'}}"><i class="fas fa-edit"></i></a>
+				{{/unless}}
+				<a class="item-control item-delete" title="{{localize 'TRPG.ItemDelete'}}"><i class="fas fa-trash"></i></a>
+			</div>
+			{{/if}}
+		</li>
+		{{/each}}
+	</ol>
+	</details>
+	</li>
+	{{/each}}
 </ol>
-
 
 {{#unless isNPC}}
 {{#with system.attributes.encumbrance}}
 <div class="encumbrance {{#if encumbered}}encumbered{{/if}}">
-    <span class="encumbrance-bar" style="width:{{pct}}%"></span>
-    <span class="encumbrance-label">{{value}} / {{max}}</span>
-    <i class="encumbrance-breakpoint encumbrance-33 arrow-up"></i>
-    <i class="encumbrance-breakpoint encumbrance-33 arrow-down"></i>
-    <!-- <i class="encumbrance-breakpoint encumbrance-66 arrow-up"></i> -->
-    <!-- <i class="encumbrance-breakpoint encumbrance-66 arrow-down"></i> -->
+	<span class="encumbrance-bar" style="width:{{pct}}%"></span>
+	<span class="encumbrance-label">Carga: {{value}} / {{max}}</span>
+	<i class="encumbrance-breakpoint encumbrance-33 arrow-up"></i>
+	<i class="encumbrance-breakpoint encumbrance-33 arrow-down"></i>
 </div>
 {{/with}}
 {{/unless}}

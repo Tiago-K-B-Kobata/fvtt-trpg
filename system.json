@@ -8,7 +8,7 @@
 		"verified": "14"
 	},
 	"esmodules": ["trpg.js"],
-	"styles": ["css/trpg.css", "css/extras.css"],
+	"styles": ["css/trpg.css", "css/extras.css", "css/tormenta-theme.css"],
 	"languages": [
 		{
 			"lang": "en",

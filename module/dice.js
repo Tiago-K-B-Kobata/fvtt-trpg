@@ -1,3 +1,4 @@
+import { damagePartTotals } from "./combat-rules.js";
 import { getMessageMode } from "./dice/message-mode.js";
 
 export { default as D20Roll } from "./dice/d20-roll.js";
@@ -13,7 +14,30 @@ export { default as DamageRoll } from "./dice/damage-roll.js";
  *
  * @return {string}                        The resulting simplified formula
  */
+/* Cache dos rótulos de dano: a cada atualização do personagem, cada item refaz o rótulo (análise da fórmula pelo
+   Foundry). Com a mesma fórmula já resolvida (variáveis trocadas pelos valores), reaproveita o resultado. */
+const SIMPLIFY_CACHE = new Map();
+const SIMPLIFY_MAX = 2000;
+
 export function simplifyRollFormula(formula, data, { constantFirst = false } = {}) {
+	let key = null;
+	try {
+		const resolved = foundry.dice.Roll.replaceFormulaData(String(formula ?? ""), data ?? {}, { warn: false });
+		key = `${constantFirst ? 1 : 0}|${resolved}`;
+		const hit = SIMPLIFY_CACHE.get(key);
+		if (hit !== undefined) return hit;
+	} catch {
+		key = null; // sem cache: calcula direto
+	}
+	const out = _simplifyRollFormula(formula, data, { constantFirst });
+	if (key) {
+		if (SIMPLIFY_CACHE.size >= SIMPLIFY_MAX) SIMPLIFY_CACHE.clear();
+		SIMPLIFY_CACHE.set(key, out);
+	}
+	return out;
+}
+
+function _simplifyRollFormula(formula, data, { constantFirst = false } = {}) {
 	const roll = new foundry.dice.Roll(formula, data); // Parses the formula and replaces any @properties
 	const terms = roll.terms;
 
@@ -128,6 +152,7 @@ export async function d20Roll({
 	halflingLucky,
 	reliableTalent, // Roll customization
 	chooseModifier = false,
+	conditionals = [], // [{id, name, value, active}] — caixas na janela de rolagem
 	fastForward = false,
 	event,
 	template,
@@ -167,11 +192,15 @@ export async function d20Roll({
 				defaultRollMode: defaultRollMode,
 				defaultAction: advantageMode,
 				defaultAbility: data?.item?.ability,
+				conditionals,
 				template,
 			},
 			dialogOptions
 		);
-		if (configured === null) return null;
+		if (!configured) return null; // janela fechada/cancelada (null ou undefined)
+	} else {
+		// Rolagem direta (Shift): só entram os condicionais marcados como "sempre ativos"
+		roll.applyConditionals(conditionals.filter((c) => c.active));
 	}
 
 	// Evaluate the configured roll
@@ -193,10 +222,12 @@ export async function d20Roll({
  * @returns {{isFF: boolean, advantageMode: number}}  Whether the roll is fast-forward, and its advantage mode
  */
 function _determineAdvantageMode({ event, advantage = false, disadvantage = false, fastForward = false } = {}) {
-	const isFF = fastForward || (event && (!event.shiftKey || event.altKey || event.ctrlKey || event.metaKey));
+	// Mesa: clique abre a janela (condicionais, bônus de situação); Shift+clique rola direto.
+	// Tormenta RPG não tem vantagem/desvantagem: Alt/Ctrl não mudam mais o modo.
+	const isFF = Boolean(fastForward || event?.shiftKey);
 	let advantageMode = CONFIG.Dice.D20Roll.ADV_MODE.NORMAL;
-	if (advantage || event?.altKey) advantageMode = CONFIG.Dice.D20Roll.ADV_MODE.ADVANTAGE;
-	else if (disadvantage || event?.ctrlKey || event?.metaKey) advantageMode = CONFIG.Dice.D20Roll.ADV_MODE.DISADVANTAGE;
+	if (advantage) advantageMode = CONFIG.Dice.D20Roll.ADV_MODE.ADVANTAGE;
+	else if (disadvantage) advantageMode = CONFIG.Dice.D20Roll.ADV_MODE.DISADVANTAGE;
 	return { isFF, advantageMode };
 }
 
@@ -240,6 +271,7 @@ export async function damageRoll({
 	criticalBonusDice,
 	criticalMultiplier,
 	multiplyNumeric,
+	onlyFirstDie,
 	powerfulCritical, // Damage customization
 	fastForward = false,
 	event,
@@ -252,13 +284,17 @@ export async function damageRoll({
 	rollMode,
 	speaker,
 	flavor, // Chat Message customization
+	partTypes = null, // tipos de cada parte do dano (alvo: RD/RE)
+	partCounts = null, // quantos termos cada parte ocupa
 } = {}) {
 	// Handle input arguments
 	const defaultRollMode = getMessageMode(rollMode);
 
 	// Construct the DamageRoll instance
 	const formula = parts.join(" + ");
-	const { isCritical, isFF } = _determineCriticalMode({ critical, fastForward, event });
+	const crit = _determineCriticalMode({ critical, fastForward, event });
+	const isFF = crit.isFF;
+	const isCritical = allowCritical !== false && crit.isCritical; // cura: nem o Alt+clique dá crítico
 	const roll = new CONFIG.Dice.DamageRoll(formula, data, {
 		flavor: flavor || title,
 		messageMode: defaultRollMode,
@@ -266,6 +302,7 @@ export async function damageRoll({
 		criticalBonusDice,
 		criticalMultiplier,
 		multiplyNumeric,
+		onlyFirstDie,
 		powerfulCritical,
 	});
 
@@ -281,11 +318,26 @@ export async function damageRoll({
 			},
 			dialogOptions
 		);
-		if (configured === null) return null;
+		if (!configured) return null; // janela fechada/cancelada (null ou undefined)
 	}
 
 	// Evaluate the configured roll
 	await roll.evaluate();
+
+	// Total de cada parte (com tipo) para "Aplicar dano" descontar RD/RE; o que sobrar (bônus da janela,
+	// dados extras de crítico) vai para a primeira parte
+	if (partTypes?.length) {
+		const totals = partCounts?.every((n) => n > 0) ? damagePartTotals(roll.terms, partCounts) : null;
+		let dmgParts = [{ type: partTypes[0] ?? "", total: roll.total }];
+		if (totals) {
+			dmgParts = partTypes.map((type, i) => ({ type: type ?? "", total: totals[i] }));
+			const rest = roll.total - totals.reduce((s, v) => s + v, 0);
+			if (rest) dmgParts[0].total += rest;
+		}
+		messageData = { ...messageData, "flags.trpg.damageParts": dmgParts };
+		// Não conseguiu separar o dano por tipo: o cartão avisa o mestre em vez de falhar em silêncio
+		if (!totals && new Set(partTypes.map((t) => t ?? "")).size > 1) messageData["flags.trpg.partsUnaligned"] = true;
+	}
 
 	// Create a Chat Message
 	if (roll && chatMessage) await roll.toMessage(messageData);
@@ -299,7 +351,8 @@ export async function damageRoll({
  * @returns {{isFF: boolean, isCritical: boolean}}  Whether the roll is fast-forward, and whether it is a critical hit
  */
 function _determineCriticalMode({ event, critical = false, fastForward = false } = {}) {
-	const isFF = fastForward || (event && (!event.shiftKey || event.altKey || event.ctrlKey || event.metaKey));
+	// Clique abre a janela (normal/crítico); Shift+clique rola direto; Alt+clique rola crítico direto.
+	const isFF = Boolean(fastForward || event?.shiftKey || event?.altKey);
 	if (event?.altKey) critical = true;
 	return { isFF, isCritical: critical };
 }

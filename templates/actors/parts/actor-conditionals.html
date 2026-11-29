@@ -1,0 +1,31 @@
+{{!-- Condicionais: bônus/penalidades de situação (talentos, poderes, itens). Aparecem como caixas na
+      janela de rolagem dos testes do alvo escolhido; "Sempre" já vem marcado. --}}
+<details class="trpg-panel trpg-conditionals-panel trpg-accordion" data-trpg-remember="conditionals">
+	<summary class="trpg-section-bar trpg-bar-with-action" title="Abrir ou fechar os condicionais">
+		<span><i class="fas fa-list-check" aria-hidden="true"></i> Condicionais <small>({{conditionals.length}})</small></span>
+		{{#if owner}}
+		<a class="trpg-bar-link" data-conditional-add role="button" tabindex="0" title="Cadastrar novo condicional"><i class="fas fa-plus"></i> Novo</a>
+		{{/if}}
+		<i class="fas fa-chevron-down trpg-accordion-chevron" aria-hidden="true"></i>
+	</summary>
+	{{#if conditionals.length}}
+	<div class="trpg-cond-head">
+		<span>Nome</span><span>Valor</span><span>Vale para</span><span title="Já vem marcado na janela de rolagem">Sempre</span><span></span>
+	</div>
+	<ol class="trpg-cond-list">
+		{{#each conditionals as |c|}}
+		<li class="trpg-cond-row" data-conditional-id="{{c.id}}">
+			<input type="text" name="flags.trpg.conditionals.{{c.id}}.name" value="{{c.name}}" placeholder="Ex.: contra veneno" aria-label="Nome do condicional" />
+			<input type="text" name="flags.trpg.conditionals.{{c.id}}.value" value="{{c.value}}" placeholder="+2" aria-label="Valor" />
+			<select name="flags.trpg.conditionals.{{c.id}}.target" aria-label="Vale para">
+				{{selectOptions ../conditionalTargets selected=c.target}}
+			</select>
+			{{#if c.isDC}}<span class="trpg-cond-fixed" title="CD não tem janela de rolagem: este condicional vale sempre"><i class="fas fa-check" aria-hidden="true"></i></span>{{else}}<input type="checkbox" name="flags.trpg.conditionals.{{c.id}}.always" {{checked c.always}} aria-label="Sempre marcado" title="Já vem marcado na janela de rolagem" />{{/if}}
+			<a class="trpg-row-delete" data-conditional-delete="{{c.id}}" role="button" tabindex="0" title="Apagar condicional" aria-label="Apagar condicional"><i class="fas fa-trash"></i></a>
+		</li>
+		{{/each}}
+	</ol>
+	{{else}}
+	<p class="trpg-empty-hint">Nenhum condicional. Use <strong>Novo</strong> para bônus de situação — ex.: +2 em Fortitude contra veneno, +4 contra agarrar, +1 na CD de magias arcanas, +2 na CD de magias de fogo.</p>
+	{{/if}}
+</details>

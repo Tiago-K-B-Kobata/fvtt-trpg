@@ -1,3 +1,4 @@
+import { confirmDelete } from "./confirm-delete.js";
 /**
  * Extend the base ActiveEffect class to implement system-specific logic.
  * @extends {ActiveEffect}
@@ -22,7 +23,7 @@ export default class ActiveEffect5e extends foundry.documents.ActiveEffect {
 	 * @param {MouseEvent} event      The left-click event on the effect control
 	 * @param {Actor|Item} owner      The owning entity which manages this effect
 	 */
-	static onManageActiveEffect(event, owner) {
+	static async onManageActiveEffect(event, owner) {
 		event.preventDefault();
 		const a = event.currentTarget;
 		const li = a.closest("li");
@@ -41,7 +42,8 @@ export default class ActiveEffect5e extends foundry.documents.ActiveEffect {
 			case "edit":
 				return effect.sheet.render({ force: true });
 			case "delete":
-				return effect.delete();
+				if (await confirmDelete(effect.name, event, "efeito")) return effect.delete();
+				return;
 			case "toggle":
 				return effect.update({ disabled: !effect.disabled });
 		}

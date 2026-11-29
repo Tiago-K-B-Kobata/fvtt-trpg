@@ -118,7 +118,7 @@ export default class ActorSheetFlags extends ConfigSheet {
 		for (let [k, v] of Object.entries(flags)) {
 			if ([undefined, null, "", false, 0].includes(v)) {
 				delete flags[k];
-				if (hasProperty(actor._source.flags, `trpg.${k}`)) {
+				if (foundry.utils.hasProperty(actor._source.flags, `trpg.${k}`)) {
 					unset = true;
 					flags[`-=${k}`] = null;
 				}

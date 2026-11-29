@@ -1,4 +1,7 @@
+import { flagList, formulaBonusesTyped } from "../rules.js";
+import { enhanceA11y, widenForScale } from "../a11y.js";
 import ActiveEffect5e from "../active-effect.js";
+import { confirmDelete } from "../confirm-delete.js";
 import TraitSelector from "../apps/trait-selector.js";
 
 /**
@@ -50,6 +53,47 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 		context.labels = this.item.labels;
 		context.config = CONFIG.TRPG;
 		context.idj = game.settings.get("trpg", "idjMode");
+		context.featCategories = {
+			class: game.i18n.localize("TRPG.FeatureClass"),
+			talent: game.i18n.localize("TRPG.FeatureTalents"),
+			racial: game.i18n.localize("TRPG.FeatureRacial"),
+		};
+		context.featCategory = context.item.flags?.trpg?.featCategory || "class";
+		context.addHalfLevel = context.item.flags?.trpg?.addHalfLevel ?? (context.system.actionType !== "heal");
+
+		// Tormenta: conjuração por classe (Cap. 8)
+		const tflags = context.item.flags?.trpg ?? {};
+		context.castingModes = { prepared: "Preparada", spontaneous: "Espontânea" };
+		context.castingModesClass = { "": "— não conjura / não definido —", prepared: "Prepara magias", spontaneous: "Espontâneo", mixed: "Misto (cada magia escolhe)" };
+		context.classCastingMode = tflags.castingMode ?? "";
+		if (this.item.type === "spell") {
+			const actorClasses = this.item.actor?.items?.filter((i) => i.type === "class") ?? [];
+			context.spellClassOptions = Object.fromEntries(actorClasses.map((c) => [c.id, `${c.name} (${(CONFIG.TRPG.abilityAbbreviations[c.system.spellcasting?.ability] || "—").toLocaleUpperCase()})`]));
+			context.spellClassId = tflags.classId ?? "";
+			const clsMode = this.item.spellClass?.getFlag("trpg", "castingMode");
+			context.spellModeFromClass = clsMode === "prepared" || clsMode === "spontaneous";
+			context.spellCastingMode = this.item.castingMode;
+			context.spellModeLabel = context.castingModes[this.item.castingMode];
+			context.spellMetamagics = this.item.metamagics; // várias por magia; cada uma soma seus PM
+			context.spellTotalCost = this.item.spellCostPM;
+		}
+		// Arma: dano automático (½ nível + For, p. 223)
+		if (this.item.type === "weapon") {
+			context.weaponAutoDamage = tflags.autoDamage !== false;
+			context.weaponDamageStrChoices = { "": "Automático (corpo a corpo/arremesso sim, disparo não)", true: "Sempre somar Força", false: "Nunca somar Força" };
+			// Aceita booleano ou texto ("true"/"false", como o <select> grava): senão a ficha mostraria "Automático"
+			// e o próximo salvamento apagaria a escolha
+			const ds = tflags.damageStr;
+			context.weaponDamageStr = ds === true || ds === "true" ? "true" : ds === false || ds === "false" ? "false" : "";
+			context.weaponTypedBonuses = formulaBonusesTyped((context.system.damage?.parts ?? []).map((p) => p[0]));
+			context.weaponWorldAuto = (() => {
+				try {
+					return game.settings.get("trpg", "autoWeaponDamage");
+				} catch {
+					return true;
+				}
+			})();
+		}
 
 		// Item Type, Status, and Details
 		context.itemType = game.i18n.localize(`TYPES.Item.${context.item.type}`);
@@ -112,13 +156,23 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 
 		// Attributes
 		else if (consume.type === "attribute") {
-			const attributes = TokenDocument.getTrackedAttributes(actor.system);
+			const attributes = foundry.documents.TokenDocument.getTrackedAttributes(actor.system);
 			attributes.bar.forEach((a) => a.push("value"));
 			return attributes.bar.concat(attributes.value).reduce((obj, a) => {
 				let k = a.join(".");
 				obj[k] = k;
 				return obj;
 			}, {});
+		}
+
+		// Recursos da ficha (os dois do sistema + os extras criados com o botão + da aba Combate)
+		else if (consume.type === "resource") {
+			const out = {};
+			for (const [k, r] of Object.entries(actor.system.resources ?? {})) {
+				if (r?.label || Number(r?.max)) out[k] = `${r.label || k} (${r.value ?? 0}/${r.max ?? 0})`;
+			}
+			for (const r of flagList(actor.flags?.trpg?.extraResources)) out[`extra.${r.id}`] = `${r.name || "Recurso"} (${r.value ?? 0}/${r.max ?? 0})`;
+			return out;
 		}
 
 		// Materials
@@ -161,11 +215,13 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 	 */
 	_getItemStatus(item) {
 		if (item.type === "spell") {
-			return CONFIG.TRPG.spellPreparationModes[item.preparation];
+			// Modo de conjuração do Tormenta (classe/magia), não o campo antigo do dnd5e
+			if (!this.item.isOwned) return "";
+			return this.item.castingMode === "spontaneous" ? "Espontânea" : "Preparada";
 		} else if (["weapon", "equipment"].includes(item.type)) {
-			return game.i18n.localize(item.equipped ? "TRPG.Equipped" : "TRPG.Unequipped");
+			return game.i18n.localize(item.system?.equipped ? "TRPG.Equipped" : "TRPG.Unequipped");
 		} else if (item.type === "tool") {
-			return game.i18n.localize(item.proficient ? "TRPG.Proficient" : "TRPG.NotProficient");
+			return game.i18n.localize(item.system?.proficient ? "TRPG.Proficient" : "TRPG.NotProficient");
 		}
 	}
 
@@ -188,7 +244,9 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 			);
 		} else if (item.type === "spell") {
 			props.push(
-				labels.components,
+				// labels.components é objeto {all, vsm, tags}: mostra as siglas (V, S, M) e as marcas
+				labels.components?.vsm || null,
+				...(labels.components?.tags ?? []),
 				labels.materials,
 				item.system.components.concentration ? game.i18n.localize("TRPG.Concentration") : null,
 				item.system.components.ritual ? game.i18n.localize("TRPG.Ritual") : null
@@ -262,7 +320,14 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
+	/** Texto maior (ajuste deste computador): a janela abre proporcionalmente mais larga. */
+	_onFirstRender(context, options) {
+		super._onFirstRender?.(context, options);
+		widenForScale(this);
+	}
+
 	async _onRender(context, options) {
+		queueMicrotask(() => enhanceA11y(this.element)); // teclado e leitor de tela
 		await super._onRender(context, options);
 		const html = this.element;
 		const active = this.tabGroups.primary;
@@ -276,6 +341,28 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 				if (this.item.isOwned)
 					return ui.notifications.warn("Managing Active Effects within an Owned Item is not currently supported and will be added in a subsequent update.");
 				ActiveEffect5e.onManageActiveEffect(ev, this.item);
+			});
+			// Metamagias da magia (lista): + adiciona uma linha; lixeira apaga (confirma; Shift apaga direto)
+			html.querySelector("[data-metamagic-add]")?.addEventListener("click", async (ev) => {
+				ev.preventDefault();
+				const updates = {};
+				// Magia antiga com um campo só: grava a metamagia antiga na lista antes de acrescentar a nova
+				for (const m of this.item.metamagics) if (m.id === "legado") {
+					updates["flags.trpg.metamagics.legado"] = { name: m.name, pm: m.pm, sort: 0 };
+					updates["flags.trpg.-=metamagic"] = null;
+					updates["flags.trpg.-=metamagicPM"] = null;
+				}
+				updates[`flags.trpg.metamagics.${foundry.utils.randomID()}`] = { name: "", pm: 1, sort: Date.now() };
+				await this.item.update(updates);
+			});
+			for (const btn of html.querySelectorAll("[data-metamagic-delete]")) btn.addEventListener("click", async (ev) => {
+				ev.preventDefault();
+				const id = btn.dataset.metamagicDelete;
+				const m = this.item.metamagics.find((x) => x.id === id);
+				if (!m || !(await confirmDelete(m.name || "esta metamagia", ev, "metamagia"))) return;
+				const updates = { [`flags.trpg.metamagics.-=${id}`]: null };
+				if (id === "legado") Object.assign(updates, { "flags.trpg.-=metamagic": null, "flags.trpg.-=metamagicPM": null });
+				await this.item.update(updates);
 			});
 		}
 	}

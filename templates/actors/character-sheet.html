@@ -1,244 +1,552 @@
-<div class="{{cssClass}} flexcol">
-	{{!-- Sheet Header --}}
-	<header class="sheet-header flexrow">
-		<img data-action="editImage" class="profile" src="{{actor.img}}" title="{{actor.name}}" data-edit="img" />
+<div class="{{cssClass}} trpg-actor-root flexcol">
+	{{!-- Sticky Combat Header: Always Visible Across All Tabs --}}
+	<header class="sheet-header trpg-header flexrow">
+		<div class="trpg-portrait-frame">
+			<img data-action="editImage" class="profile" src="{{actor.img}}" title="{{actor.name}}" data-edit="img" />
+			<span class="trpg-level-badge" title="{{multiclassLabels}}">Nv {{system.details.level}}</span>
+		</div>
 
-		<section class="header-details flexrow">
+		<section class="header-details flexcol">
 			{{> "systems/trpg/templates/actors/parts/actor-warnings.html"}}
 
-			<h1 class="charname">
-				<input name="name" type="text" value="{{actor.name}}" placeholder="{{ localize 'TRPG.Name' }}" />
-			</h1>
+			<div class="trpg-identity-top flexrow">
+				<h1 class="charname">
+					<input name="name" type="text" value="{{actor.name}}" placeholder="{{ localize 'TRPG.Name' }}" />
+				</h1>
 
-			<aside class="header-exp flexcol">
-				<div class="charlevel" title="{{multiclassLabels}}">
-					<label>{{ localize "TRPG.Level" }} {{system.details.level}}</label>
-					<span class="levels">{{classLabels}}</span>
-				</div>
+				<aside class="header-exp flexcol">
+					<div class="charlevel" title="{{multiclassLabels}}">
+						<span class="levels">{{#if classLabels}}{{classLabels}}{{else}}{{ localize "TRPG.Level" }} {{system.details.level}}{{/if}}</span>
+					</div>
 
-				{{#unless disableExperience}}
-				<div class="experience flexrow">
-					<input name="system.details.xp.value" type="text" value="{{system.details.xp.value}}" placeholder="0" data-dtype="Number" />
-					<span class="sep">/</span>
-					<span class="max">{{system.details.xp.max}}</span>
-				</div>
-				<div class="xpbar">
-					<span class="bar" style="width: {{system.details.xp.pct}}%"></span>
-				</div>
-				{{/unless}}
-			</aside>
+					{{#unless disableExperience}}
+					<div class="experience flexrow">
+						<span class="xp-tag">XP</span>
+						<input name="system.details.xp.value" type="text" value="{{system.details.xp.value}}" placeholder="0" data-dtype="Number" />
+						<span class="sep">/</span>
+						<span class="max">{{system.details.xp.max}}</span>
+					</div>
+					<div class="xpbar" title="Progresso de XP: {{system.details.xp.pct}}%">
+						<span class="bar" style="width: {{system.details.xp.pct}}%"></span>
+					</div>
+					{{/unless}}
+				</aside>
 
-			{{!-- Character Summary --}}
-			<ul class="summary flexrow">
-				<li>
+				{{!-- Só aparece no cabeçalho compacto (a linha Raça/Divindade/Tendência fica oculta) --}}
+				<a class="rest long-rest trpg-btn-rest trpg-rest-compact" title="Realizar Descanso (recupera PV/PM e habilidades marcadas com ↻)" aria-label="Descansar"><i class="fas fa-campground"></i></a>
+				<a class="trpg-header-toggle" data-header-toggle role="button" tabindex="0" aria-pressed="false" aria-label="Recolher cabeçalho" title="Recolher cabeçalho"><i class="fas fa-angles-up"></i></a>
+			</div>
+
+			{{!-- Character Summary Row (Raça, Divindade, Tendência, Descansar) — Tormenta não tem Antecedente --}}
+			<ul class="summary trpg-identity-grid trpg-identity-4col flexrow">
+				<li class="trpg-field-underline">
 					<input type="text" name="system.details.race" value="{{system.details.race}}" placeholder="{{ localize 'TRPG.Race' }}" />
+					<small>{{ localize 'TRPG.Race' }}</small>
 				</li>
-				<li>
-					<input type="text" name="system.details.background" value="{{system.details.background}}" placeholder="{{ localize 'TRPG.Background' }}" />
+				<li class="trpg-field-underline">
+					<input type="text" name="flags.trpg.deity" value="{{deity}}" placeholder="Ex.: Khalmyr, Valkaria..." />
+					<small>{{ localize 'TRPG.Deity' }}</small>
 				</li>
-				<li>
+				<li class="trpg-field-underline">
 					<input type="text" name="system.details.alignment" value="{{system.details.alignment}}" placeholder="{{ localize 'TRPG.Alignment' }}" />
+					<small>{{ localize 'TRPG.Alignment' }}</small>
 				</li>
-				<li>
-					<a class="rest long-rest">Descansar</a>
+				<li class="trpg-rest-cell">
+					<a class="rest long-rest trpg-btn-rest" title="Realizar Descanso (recupera PV/PM e habilidades marcadas com ↻)"><i class="fas fa-campground"></i> Descansar</a>
 				</li>
 			</ul>
 
-			{{!-- Header Attributes --}}
-			<ul class="attributes flexrow">
-				<li class="attribute health">
-					<h4 class="attribute-name box-title">{{ localize "TRPG.HitPoints" }}</h4>
-					<div class="attribute-value multiple">
-						<input name="system.attributes.hp.value" type="text" value="{{system.attributes.hp.value}}" placeholder="10" data-dtype="Number" />
-						<span class="sep"> / </span>
-						<input name="system.attributes.hp.max" type="text" value="{{system.attributes.hp.max}}" placeholder="10" data-dtype="Number" />
+			{{!-- Always-Visible Vitals & Saving Throws (PV, PM, CA + RD + RE, FORT/REF/VON without proficiency check!) --}}
+			<ul class="attributes trpg-vitals-row trpg-header-combat-bar flexrow">
+				<li class="attribute health trpg-vital-card trpg-vital-hp">
+					<div class="trpg-vital-head">
+						<span class="trpg-dark-tag">PV</span>
+						<span class="trpg-vital-title">{{ localize "TRPG.HitPoints" }}</span>
 					</div>
-					<footer class="attribute-footer">
-						<input
-							name="system.attributes.hp.temp"
-							type="text"
-							class="temphp"
-							placeholder="+{{ localize 'TRPG.Temp' }}"
-							value="{{system.attributes.hp.temp}}"
-							data-dtype="Number"
-						/>
-						<input
-							name="system.attributes.hp.tempmax"
-							type="text"
-							class="temphp"
-							placeholder="+{{ localize 'TRPG.Max' }}"
-							value="{{system.attributes.hp.tempmax}}"
-							data-dtype="Number"
-						/>
+					{{#if hpState}}<div class="trpg-hp-state {{hpState}}" title="{{hpStateHint}}"><i class="fas {{#if (eq hpState "morto")}}fa-skull{{else}}fa-heart-crack{{/if}}" aria-hidden="true"></i> {{hpStateLabel}}</div>{{else}}<div class="trpg-meter"><span class="trpg-meter-fill hp" style="width: {{hpPct}}%"></span></div>{{/if}}
+					<div class="attribute-value multiple">
+						<input name="system.attributes.hp.value" type="text" value="{{system.attributes.hp.value}}" placeholder="10" data-dtype="Number" aria-label="PV Atuais" />
+						<span class="sep">/</span>
+						<input name="system.attributes.hp.max" type="text" value="{{system.attributes.hp.max}}" placeholder="10" data-dtype="Number" aria-label="PV Máximos" />
+					</div>
+					<footer class="attribute-footer trpg-temp-fields">
+						<label class="trpg-temp-field" title="PV temporários: absorvem dano antes dos PV normais">
+							<span>Temp</span>
+							<input name="system.attributes.hp.temp" type="text" class="temphp" placeholder="0" value="{{system.attributes.hp.temp}}" data-dtype="Number" />
+						</label>
+						<label class="trpg-temp-field" title="Ajuste temporário do PV máximo (magias, condições). Pode ser negativo.">
+							<span>Máx ±</span>
+							<input name="system.attributes.hp.tempmax" type="text" class="temphp" placeholder="0" value="{{system.attributes.hp.tempmax}}" data-dtype="Number" />
+						</label>
 					</footer>
 				</li>
 
 				{{#if (or hasSpells system.details.showSpells (eq idj true))}}
-				<li class="attribute health">
-					<h4 class="attribute-name box-title">{{ localize "TRPG.MagicPoints" }}</h4>
-					<div class="attribute-value multiple">
-						<input name="system.attributes.mp.value" type="text" value="{{system.attributes.mp.value}}" placeholder="10" data-dtype="Number" />
-						<span class="sep"> / </span>
-						<input name="system.attributes.mp.max" type="text" value="{{system.attributes.mp.max}}" placeholder="10" data-dtype="Number" />
+				<li class="attribute health trpg-vital-card trpg-vital-mp">
+					<div class="trpg-vital-head">
+						<span class="trpg-dark-tag">PM</span>
+						<span class="trpg-vital-title">{{ localize "TRPG.MagicPoints" }}</span>
 					</div>
-					<footer class="attribute-footer">
-						<input
-							name="system.attributes.mp.temp"
-							type="text"
-							class="temphp"
-							placeholder="+{{ localize 'TRPG.Temp' }}"
-							value="{{system.attributes.mp.temp}}"
-							data-dtype="Number"
-						/>
-						<input
-							name="system.attributes.mp.tempmax"
-							type="text"
-							class="temphp"
-							placeholder="+{{ localize 'TRPG.Max' }}"
-							value="{{system.attributes.mp.tempmax}}"
-							data-dtype="Number"
-						/>
+					<div class="trpg-meter"><span class="trpg-meter-fill mp" style="width: {{mpPct}}%"></span></div>
+					<div class="attribute-value multiple">
+						<input name="system.attributes.mp.value" type="text" value="{{system.attributes.mp.value}}" placeholder="0" data-dtype="Number" aria-label="PM Atuais" />
+						<span class="sep">/</span>
+						<input name="system.attributes.mp.max" type="text" value="{{system.attributes.mp.max}}" placeholder="0" data-dtype="Number" aria-label="PM Máximos" />
+					</div>
+					<footer class="attribute-footer trpg-temp-fields">
+						<label class="trpg-temp-field" title="PM temporários: gastos antes dos PM normais">
+							<span>Temp</span>
+							<input name="system.attributes.mp.temp" type="text" class="temphp" placeholder="0" value="{{system.attributes.mp.temp}}" data-dtype="Number" />
+						</label>
+						<label class="trpg-temp-field" title="Ajuste temporário do PM máximo. Pode ser negativo.">
+							<span>Máx ±</span>
+							<input name="system.attributes.mp.tempmax" type="text" class="temphp" placeholder="0" value="{{system.attributes.mp.tempmax}}" data-dtype="Number" />
+						</label>
 					</footer>
 				</li>
 				{{/if}}
 
-				<li class="attribute armor">
-					<h4 class="attribute-name box-title">
-						{{ localize "TRPG.ArmorClass" }}
+				{{!-- CA + RD + RE Card (Uncropped Title + Explicit Inputs for RD and Elemental Resistance!) --}}
+				<li class="attribute armor trpg-vital-card trpg-vital-ac">
+					<div class="trpg-vital-head">
+						<span class="trpg-dark-tag" title="Classe de Armadura (Defesa)">CA</span>
+						<span class="trpg-vital-title">Classe de Armadura</span>
+						<span class="trpg-ac-inline attributable" data-property="attributes.ac">{{system.attributes.ac.value}}</span>
 						<a class="config-button" data-action="armor" title="{{localize 'TRPG.ArmorConfig'}}"><i class="fas fa-cog"></i></a>
-					</h4>
-					<div class="attribute-value attributable" data-property="attributes.ac">
-						<span>{{system.attributes.ac.value}}</span>
 					</div>
-					{{#if (or hasSpells system.details.showSpells (eq idj true))}}
-					<footer class="attribute-footer">
-						<span class="spell-dc">{{localize "TRPG.SpellDC"}} {{system.attributes.spelldc}}</span>
-					</footer>
-					{{/if}}
+					<div class="trpg-defense-subrows">
+						<label class="trpg-def-line" title="Redução de Dano (ex.: 5 / Mágica)">
+							<span class="rd-label">RD</span>
+							<input type="text" name="flags.trpg.rd" value="{{rd}}" placeholder="Ex.: 5 / Mágica" />
+						</label>
+						<label class="trpg-def-line" title="Resistência Elemental (ex.: Fogo 10, Frio 5)">
+							<span class="rd-label">RE</span>
+							<input type="text" name="flags.trpg.re" value="{{re}}" placeholder="Fogo 10 / Frio 5..." />
+						</label>
+					</div>
 				</li>
 
-				<li class="attribute movement">
-					<h4 class="attribute-name box-title">
-						{{ localize "TRPG.Movement" }}
-						<a class="config-button" data-action="movement" title="{{localize 'TRPG.MovementConfig'}}"><i class="fas fa-cog"></i></a>
-					</h4>
-					<div class="attribute-value">
-						<span>{{movement.primary}}</span>
+				{{!-- Saving Throws: ½ Level + Ability Mod + Outros (NO Proficiency Checkmark!) --}}
+				<li class="attribute resource saving-throws trpg-vital-card trpg-header-saves">
+					<div class="trpg-saves-col-hint">
+						<span>Resistência</span>
+						<span>Outros</span>
+						<span>Total</span>
 					</div>
-					<footer class="attribute-footer">
-						<span>{{movement.special}}</span>
-					</footer>
+					<ul class="saving-throws-list trpg-compact-saves">
+						{{#each config.saves as |label s|}}
+						{{#with (lookup ../system.saves s) as |save|}}
+						<li class="skill trpg-header-save-row" data-save="{{s}}">
+							<h4 class="save-name trpg-save-mini-badge rollable" title="Rolar {{label}} (½ Nv + Mod = {{numberFormat save.baseHalfMod decimals=0 sign=true}})">
+								<span class="abbr">{{#if save.abbr}}{{save.abbr}}{{else}}{{s}}{{/if}}</span>
+								<span class="save-sub">{{numberFormat save.baseHalfMod decimals=0 sign=true}}</span>
+							</h4>
+							<span class="skill-mod trpg-total-pill">{{numberFormat save.save decimals=0 sign=true}}</span>
+						</li>
+						{{/with}}
+						{{/each}}
+					</ul>
 				</li>
 			</ul>
+
+			{{> "systems/trpg/templates/actors/parts/actor-conditions.html"}}
 		</section>
 	</header>
 
 	{{!-- Character Sheet Navigation --}}
-	<nav class="sheet-navigation tabs" data-group="primary">
-		<a class="item" data-action="tab" data-group="primary" data-tab="attributes">{{ localize "TRPG.Attributes" }}</a>
-		<a class="item" data-action="tab" data-group="primary" data-tab="inventory">{{ localize "TRPG.Inventory" }}</a>
-		<a class="item" data-action="tab" data-group="primary" data-tab="features">{{ localize "TRPG.Features" }}</a>
-		{{#if (or hasSpells system.details.showSpells (eq idj true))}}<a class="item" data-action="tab" data-group="primary" data-tab="spellbook">{{ localize "TRPG.Spellbook" }}</a>{{/if}}
-		<a class="item" data-action="tab" data-group="primary" data-tab="effects">{{ localize "TRPG.Effects" }}</a>
-		<a class="item" data-action="tab" data-group="primary" data-tab="biography">{{ localize "TRPG.Biography" }}</a>
+	<nav class="sheet-navigation tabs trpg-tabs" data-group="primary">
+		<a class="item" data-action="tab" data-group="primary" data-tab="attributes"><i class="fas fa-shield-halved"></i> {{ localize "TRPG.TabCombat" }}</a>
+		<a class="item" data-action="tab" data-group="primary" data-tab="skills"><i class="fas fa-dice-d20"></i> {{ localize "TRPG.TabSkills" }}</a>
+		<a class="item" data-action="tab" data-group="primary" data-tab="inventory"><i class="fas fa-sack-xmark"></i> {{ localize "TRPG.Inventory" }}</a>
+		<a class="item" data-action="tab" data-group="primary" data-tab="features"><i class="fas fa-award"></i> {{ localize "TRPG.TabTalents" }}</a>
+		{{#if (or hasSpells system.details.showSpells (eq idj true))}}
+		<a class="item" data-action="tab" data-group="primary" data-tab="spellbook"><i class="fas fa-book-sparkles"></i> {{ localize "TRPG.Spellbook" }}</a>
+		{{/if}}
+		<a class="item" data-action="tab" data-group="primary" data-tab="effects"><i class="fas fa-bolt"></i> {{ localize "TRPG.Effects" }}</a>
+		<a class="item" data-action="tab" data-group="primary" data-tab="biography"><i class="fas fa-feather-pointed"></i> {{ localize "TRPG.TabHistory" }}</a>
 	</nav>
 
 	{{!-- Character Sheet Body --}}
 	<section class="sheet-body">
-		<div class="tab attributes flexrow" data-group="primary" data-tab="attributes">
-			{{!-- Ability Scores --}}
-			<ul class="ability-scores {{#if idj}}idj{{/if}} flexrow">
-				{{#each system.abilities as |ability id|}} {{#if (and (eq id "hon") (eq ../idj false))}} {{else}}
-				<li class="ability {{#if ability.proficient}}proficient{{/if}}" data-ability="{{id}}">
-					<h4 class="ability-name box-title rollable">{{ability.label}}</h4>
-					<input class="ability-score" name="system.abilities.{{id}}.value" type="number" value="{{ability.value}}" placeholder="10" />
-					<div class="ability-modifiers flexrow">
-						<span class="ability-mod" title="Modificador">{{numberFormat ability.mod decimals=0 sign=true}}</span>
-					</div>
-				</li>
-				{{/if}} {{/each}}
-			</ul>
-
-			{{!-- Skills --}}
-			<ul class="skills-list">
-				{{#each config.skills as |label s|}} {{#with (lookup ../system.skills s) as |skill|}}
-				<li class="skill flexrow {{#if skill.value}}proficient{{/if}}" data-skill="{{s}}">
-					<input type="hidden" name="system.skills.{{s}}.value" value="{{skill.value}}" data-dtype="Number" />
-					<a class="proficiency-toggle skill-proficiency" title="{{skill.hover}}">{{{skill.icon}}}</a>
-					<h4 class="skill-name rollable">{{label}}{{#if skill.st}}*{{/if}}{{#if skill.pda}}+{{/if}}</h4>
-					<span class="skill-ability">{{skill.ability}}</span>
-					<span class="skill-mod">{{numberFormat skill.total decimals=0 sign=true}}</span>
-				</li>
-				{{/with}} {{/each}}
-			</ul>
-
-			<section class="center-pane flexcol">
-				{{!-- Body Attributes --}}
-				<ul class="attributes character-resources">
-					{{!-- Saving Throws --}}
-					<li class="attribute resource saving-throws">
-						<ul class="saving-throws-list">
-							{{#each config.saves as |label s|}} {{#with (lookup ../system.saves s) as |save|}}
-							<li class="skill flexrow {{#if save.proficient}}proficient{{/if}}" data-save="{{s}}">
-								<input type="hidden" name="system.saves.{{s}}.proficient" value="{{save.proficient}}" data-dtype="Number" />
-								<a class="proficiency-toggle save-proficiency" title="{{save.hover}}">{{{save.icon}}}</a>
-								<h4 class="save-name rollable">{{label}}</h4>
-								<span class="skill-mod">{{numberFormat save.save decimals=0 sign=true}}</span>
-							</li>
-							{{/with}} {{/each}}
-						</ul>
-					</li>
-					{{#each resources as |res|}}
-					<li class="attribute resource">
-						<h4 class="attribute-name box-title">
-							<input name="system.resources.{{res.name}}.label" type="text" value="{{res.label}}" placeholder="{{res.placeholder}}" />
-						</h4>
-						<div class="attribute-value">
-
-							<input name="system.resources.{{res.name}}.value" type="number" value="{{res.value}}" placeholder="0" />
-							<span class="sep"> / </span>
-							<input name="system.resources.{{res.name}}.max" type="number" value="{{res.max}}" placeholder="0" />
+		{{!-- TAB 1: COMBATE & ATRIBUTOS --}}
+		<div class="tab attributes trpg-combat-tab" data-group="primary" data-tab="attributes">
+			<aside class="trpg-abilities-rail">
+				<div class="trpg-section-bar">HABILIDADES</div>
+				<div class="trpg-abilities-col-head">
+					<span>Atrib.</span>
+					<span>Base</span>
+					<span>Temp</span>
+					<span>Mod</span>
+				</div>
+				<ul class="ability-scores {{#if idj}}idj{{/if}}">
+					{{#each system.abilities as |ability id|}}
+					{{#if (and (eq id "hon") (eq ../idj false))}}
+					{{else}}
+					<li class="ability trpg-ability-row-4col {{#if ability.isBuff}}is-buff{{/if}} {{#if ability.isPenalty}}is-penalty{{/if}}" data-ability="{{id}}">
+						<div class="ability-name trpg-ability-badge rollable" title="Rolar teste de {{ability.label}}">
+							<span class="abbr">{{#if ability.abbr}}{{ability.abbr}}{{else}}{{id}}{{/if}}</span>
+							<span class="full">{{ability.label}}</span>
+						</div>
+						<div class="trpg-ability-box" title="Valor Base de {{ability.label}}">
+							<input class="ability-score" name="system.abilities.{{id}}.value" type="number" value="{{ability.value}}" placeholder="10" />
+						</div>
+						<div class="trpg-ability-temp-box" title="Bônus ou Redutor Temporário (ex.: +4 ou -2)">
+							<input class="ability-temp" name="flags.trpg.abilityTemp.{{id}}" type="text" value="{{ability.temp}}" placeholder="±0" />
+						</div>
+						<div class="ability-modifiers trpg-mod-box" title="Modificador Efetivo">
+							<span class="ability-mod">{{numberFormat ability.mod decimals=0 sign=true}}</span>
 						</div>
 					</li>
+					{{/if}}
 					{{/each}}
 				</ul>
 
-				{{!-- Traits --}} {{> "systems/trpg/templates/actors/parts/actor-traits.html"}}
+				{{!-- Negative Levels Card (Fills the space below HABILIDADES in Image 1!) --}}
+				<div class="trpg-neg-levels-card {{#if negativeLevels}}has-penalty{{/if}}">
+					<div class="trpg-section-bar">NÍVEIS NEGATIVOS</div>
+					<div class="trpg-neg-controls">
+						<button type="button" class="trpg-step-btn" data-neg-level-step="-1" title="Remover 1 Nível Negativo">−</button>
+						<input type="number" name="flags.trpg.negativeLevels" value="{{negativeLevels}}" min="0" placeholder="0" aria-label="Níveis Negativos" />
+						<button type="button" class="trpg-step-btn" data-neg-level-step="1" title="Adicionar 1 Nível Negativo">+</button>
+					</div>
+					<small class="trpg-neg-hint">
+						{{#if negativeLevels}}
+						Penalidade ativa: <strong>-{{negativeLevels}}</strong> em todas as rolagens d20
+						{{else}}
+						Aplica -1 por nível em ataques, perícias e resistências
+						{{/if}}
+					</small>
+				</div>
+			</aside>
+
+			<section class="center-pane combat-main-pane flexcol">
+				{{!-- Ataques Base (BBA, Corpo-a-Corpo, À Distância com Bônus Externos + Deslocamento) & Recursos --}}
+				<div class="trpg-panel">
+					<div class="trpg-section-bar">{{ localize "TRPG.CombatHeader" }}</div>
+					<div class="trpg-attack-summary-grid trpg-atk-4col">
+						<div class="trpg-atk-chip" title="Base das Classes ({{combatSummary.babBase}}) + Bônus Externo">
+							<span class="chip-tag">BBA</span>
+							<strong>{{numberFormat system.attributes.bab.total decimals=0 sign=true}}</strong>
+							<div class="trpg-chip-bonus">
+								<span>Outros</span>
+								<input type="text" name="flags.trpg.babBonus" value="{{babBonus}}" placeholder="+0" />
+							</div>
+						</div>
+						<div class="trpg-atk-chip" title="BBA ({{combatSummary.bab}}) + FOR ({{combatSummary.strMod}}) + Tam ({{combatSummary.sizeMod}}) + Outros">
+							<span class="chip-tag">{{ localize "TRPG.MeleeAttack" }}</span>
+							<strong>{{numberFormat combatSummary.meleeTotal decimals=0 sign=true}}</strong>
+							<div class="trpg-chip-bonus">
+								<span>Outros</span>
+								<input type="text" name="system.bonuses.mwak.attack" value="{{meleeBonus}}" placeholder="+0" />
+							</div>
+						</div>
+						<div class="trpg-atk-chip" title="BBA ({{combatSummary.bab}}) + DES ({{combatSummary.dexMod}}) + Tam ({{combatSummary.sizeMod}}) + Outros">
+							<span class="chip-tag">{{ localize "TRPG.RangedAttack" }}</span>
+							<strong>{{numberFormat combatSummary.rangedTotal decimals=0 sign=true}}</strong>
+							<div class="trpg-chip-bonus">
+								<span>Outros</span>
+								<input type="text" name="system.bonuses.rwak.attack" value="{{rangedBonus}}" placeholder="+0" />
+							</div>
+						</div>
+						<div class="trpg-atk-chip trpg-move-chip" title="{{movement.special}}">
+							<span class="chip-tag">
+								{{ localize "TRPG.Movement" }}
+								<a class="config-button" data-action="movement" title="{{localize 'TRPG.MovementConfig'}}"><i class="fas fa-cog"></i></a>
+							</span>
+							<strong>{{movement.primary}}</strong>
+							<small class="trpg-move-sub">{{#if movement.special}}{{movement.special}}{{else}}{{lookup config.actorSizes system.traits.size}}{{/if}}</small>
+						</div>
+					</div>
+
+					<details class="trpg-subaccordion trpg-accordion" data-trpg-remember="resources" data-trpg-default="open">
+						<summary class="trpg-subaccordion-bar" title="Abrir ou fechar os recursos"><i class="fas fa-battery-half" aria-hidden="true"></i> Recursos <i class="fas fa-chevron-down trpg-accordion-chevron" aria-hidden="true"></i></summary>
+					<ul class="trpg-resources-grid">
+						{{#each resources as |res|}}
+						<li class="trpg-resource-card">
+							<div class="trpg-res-head">
+								<input class="trpg-res-title" name="system.resources.{{res.name}}.label" type="text" value="{{res.label}}" placeholder="{{res.placeholder}}" />
+								<button type="button" class="trpg-rest-recover-toggle {{#if res.lr}}active{{/if}}" data-toggle-res-lr="{{res.name}}" title="Recuperar ao máximo ao clicar em Descansar">
+									<i class="fas fa-rotate-right"></i>
+								</button>
+							</div>
+							<div class="trpg-res-values">
+								<input name="system.resources.{{res.name}}.value" type="number" value="{{res.value}}" placeholder="0" />
+								<span class="sep">/</span>
+								<input name="system.resources.{{res.name}}.max" type="number" value="{{res.max}}" placeholder="0" />
+							</div>
+						</li>
+						{{/each}}
+						{{#each extraResources as |res|}}
+						<li class="trpg-resource-card trpg-resource-extra" data-resource-id="{{res.id}}">
+							<div class="trpg-res-head">
+								<input class="trpg-res-title" name="flags.trpg.extraResources.{{res.id}}.name" type="text" value="{{res.name}}" placeholder="Nome do recurso" aria-label="Nome do recurso" />
+								<button type="button" class="trpg-rest-recover-toggle {{#if res.lr}}active{{/if}}" data-toggle-extra-res-lr="{{res.id}}" title="Recuperar ao máximo ao clicar em Descansar" aria-pressed="{{#if res.lr}}true{{else}}false{{/if}}">
+									<i class="fas fa-rotate-right"></i>
+								</button>
+								<a class="trpg-row-delete" data-extra-res-delete="{{res.id}}" role="button" tabindex="0" title="Apagar recurso" aria-label="Apagar recurso"><i class="fas fa-trash"></i></a>
+							</div>
+							<div class="trpg-res-values">
+								<input name="flags.trpg.extraResources.{{res.id}}.value" type="number" value="{{res.value}}" placeholder="0" aria-label="Atual" />
+								<span class="sep">/</span>
+								<input name="flags.trpg.extraResources.{{res.id}}.max" type="number" value="{{res.max}}" placeholder="0" aria-label="Máximo" />
+							</div>
+						</li>
+						{{/each}}
+						{{#if owner}}
+						<li class="trpg-resource-add-cell">
+							<button type="button" class="trpg-resource-add" data-extra-res-add title="Adicionar recurso (ex.: Golpe Divino, Canalizar Energia)">
+								<i class="fas fa-plus"></i> Recurso
+							</button>
+						</li>
+						{{/if}}
+					</ul>
+					</details>
+				</div>
+
+				{{> "systems/trpg/templates/actors/parts/actor-maneuvers.html"}}
+				{{> "systems/trpg/templates/actors/parts/actor-conditionals.html"}}
+
+				{{!-- Armas Equipadas com Botões de 1-Clique (Ataque e Dano) --}}
+				<div class="trpg-panel trpg-weapons-panel">
+					<div class="trpg-section-bar trpg-bar-with-action">
+						<span><i class="fas fa-khanda"></i> {{ localize "TRPG.EquippedWeapons" }}</span>
+						<a class="trpg-bar-link" data-open-tab="inventory" title="Gerenciar equipamentos no Inventário">Inventário <i class="fas fa-arrow-right"></i></a>
+					</div>
+					{{#if equippedWeapons.length}}
+					<ol class="item-list trpg-equipped-weapons-list">
+						{{#each equippedWeapons as |w|}}
+						<li class="item trpg-weapon-row-actions" data-item-id="{{w._id}}">
+							<div class="item-name rollable trpg-weapon-main">
+								<div class="item-image trpg-roll-icon" style="background-image: url('{{w.img}}')" title="Enviar cartão completo de {{w.name}} ao Chat"></div>
+								<div class="trpg-weapon-meta">
+									<h4>{{w.name}}</h4>
+									<small>{{w.critLabel}} • {{w.rangeLabel}}</small>
+								</div>
+							</div>
+							<div class="trpg-weapon-quick-btns">
+								{{#if w.hasAttack}}
+								<button type="button" class="trpg-qroll-btn atk" data-item-roll="attack" title="Rolar Ataque direto">
+									<i class="fas fa-crosshairs"></i> Ataque {{w.toHitLabel}}
+								</button>
+								{{/if}}
+								{{#if w.hasDamage}}
+								<button type="button" class="trpg-qroll-btn dmg" data-item-roll="damage" title="Rolar Dano direto ({{w.damageFormula}})">
+									<i class="fas fa-burst"></i> {{w.damageFormula}}
+								</button>
+								{{/if}}
+							</div>
+							<div class="item-controls">
+								<a class="item-control item-edit" title="{{localize 'TRPG.ItemEdit'}}"><i class="fas fa-pen-to-square"></i></a>
+							</div>
+						</li>
+						{{/each}}
+					</ol>
+					{{else}}
+					<p class="trpg-empty-hint">{{ localize "TRPG.NoEquippedWeapons" }}</p>
+					{{/if}}
+				</div>
+
+				{{!-- Armadura & Escudo Equipados --}}
+				<div class="trpg-panel">
+					<div class="trpg-section-bar">{{ localize "TRPG.ArmorShield" }}</div>
+					{{#if equippedDefenses.length}}
+					<div class="trpg-armor-table">
+						<div class="trpg-armor-head">
+							<span>Proteção</span>
+							<span>Bônus CA</span>
+							<span>Des. Máx</span>
+							<span>Penalidade</span>
+						</div>
+						{{#each equippedDefenses as |eq|}}
+						<div class="item trpg-armor-row" data-item-id="{{eq._id}}">
+							<span class="armor-name">
+								<img src="{{eq.img}}" alt="" width="20" height="20" />
+								<strong>{{eq.name}}</strong>
+							</span>
+							<span class="trpg-total-pill">+{{eq.ac}}</span>
+							<span>{{eq.maxDex}}</span>
+							<span>{{eq.pda}}</span>
+						</div>
+						{{/each}}
+					</div>
+					{{else}}
+					<p class="trpg-empty-hint">{{ localize "TRPG.NoEquippedArmor" }}</p>
+					{{/if}}
+				</div>
+
+				{{!-- Sentidos, Idiomas & Proficiências --}}
+				<div class="trpg-panel">
+					<div class="trpg-section-bar">{{ localize "TRPG.DefensesHeader" }}</div>
+					{{> "systems/trpg/templates/actors/parts/actor-traits.html"}}
+				</div>
 			</section>
 		</div>
 
-		{{!-- Inventory Tab --}}
+		{{!-- TAB 2: PERÍCIAS --}}
+		<div class="tab skills trpg-skills-tab flexcol" data-group="primary" data-tab="skills">
+			<div class="trpg-skills-toolbar flexrow">
+				<div class="trpg-search-box">
+					<i class="fas fa-magnifying-glass"></i>
+					<input type="search" data-skill-search placeholder="{{ localize 'TRPG.SearchSkills' }}" aria-label="{{ localize 'TRPG.SearchSkills' }}" />
+				</div>
+				<button type="button" class="trpg-filter-chip" data-skill-trained-only>
+					<i class="fas fa-check"></i> {{ localize "TRPG.TrainedOnlyFilter" }}
+				</button>
+				<span class="trpg-skills-legend">{{ localize "TRPG.SkillLegend" }}</span>
+				<button type="button" class="trpg-filter-chip trpg-toggle-all" data-trpg-toggle-all title="Abrir ou recolher todas as seções desta aba"><i class="fas fa-up-down" aria-hidden="true"></i> Abrir/recolher tudo</button>
+			</div>
+
+			<div class="skills-grid-scroll flexcol" style="gap: 8px;">
+				<div class="trpg-panel">
+					<div class="trpg-section-bar trpg-bar-with-action">
+						<span>{{ localize "TRPG.SkillsBasic" }} ({{skillGroups.basic.skills.length}})</span>
+						<span class="trpg-trained-counter">{{skillGroups.basic.trainedCount}} treinadas</span>
+					</div>
+					<ul class="skills-list trpg-skills-grid-2col trpg-padded-grid">
+						{{#each skillGroups.basic.skills as |skill|}}
+						<li class="skill trpg-skill-card {{#if skill.value}}proficient{{/if}}" data-skill="{{skill.key}}">
+							<input type="hidden" name="system.skills.{{skill.key}}.value" value="{{skill.value}}" data-dtype="Number" />
+							<a class="proficiency-toggle skill-proficiency" title="{{skill.hover}}">{{{skill.icon}}}</a>
+							<h4 class="skill-name rollable" title="Rolar {{skill.label}}">
+								{{skill.label}}{{#if skill.st}}<sup class="trpg-flag-mark">*</sup>{{/if}}{{#if skill.pda}}<sup class="trpg-flag-mark">+</sup>{{/if}}
+							</h4>
+							<span class="skill-ability">{{skill.ability}}</span>
+							<span class="skill-mod trpg-total-pill">{{numberFormat skill.total decimals=0 sign=true}}</span>
+						</li>
+						{{/each}}
+					</ul>
+				</div>
+
+				<details class="trpg-panel trpg-skill-accordion" data-trpg-remember="skills-knowledge" data-trpg-default="{{#if skillGroups.knowledge.hasTrained}}open{{/if}}">
+					<summary class="trpg-section-bar trpg-bar-with-action trpg-accordion-summary">
+						<span><i class="fas fa-chevron-right acc-arrow"></i> {{ localize "TRPG.SkillsKnowledge" }} ({{skillGroups.knowledge.skills.length}})</span>
+						<span class="trpg-trained-counter">{{skillGroups.knowledge.trainedCount}} treinadas</span>
+					</summary>
+					<ul class="skills-list trpg-skills-grid-2col trpg-padded-grid">
+						{{#each skillGroups.knowledge.skills as |skill|}}
+						<li class="skill trpg-skill-card {{#if skill.value}}proficient{{/if}}" data-skill="{{skill.key}}">
+							<input type="hidden" name="system.skills.{{skill.key}}.value" value="{{skill.value}}" data-dtype="Number" />
+							<a class="proficiency-toggle skill-proficiency" title="{{skill.hover}}">{{{skill.icon}}}</a>
+							<h4 class="skill-name rollable" title="Rolar {{skill.label}}">
+								{{skill.label}}{{#if skill.st}}<sup class="trpg-flag-mark">*</sup>{{/if}}
+							</h4>
+							<span class="skill-ability">{{skill.ability}}</span>
+							<span class="skill-mod trpg-total-pill">{{numberFormat skill.total decimals=0 sign=true}}</span>
+						</li>
+						{{/each}}
+					</ul>
+				</details>
+
+				<details class="trpg-panel trpg-skill-accordion" data-trpg-remember="skills-craft" data-trpg-default="{{#if skillGroups.craft.hasTrained}}open{{/if}}">
+					<summary class="trpg-section-bar trpg-bar-with-action trpg-accordion-summary">
+						<span><i class="fas fa-chevron-right acc-arrow"></i> {{ localize "TRPG.SkillsCraft" }} ({{skillGroups.craft.skills.length}})</span>
+						<span class="trpg-trained-counter">{{skillGroups.craft.trainedCount}} treinadas</span>
+					</summary>
+					<ul class="skills-list trpg-skills-grid-2col trpg-padded-grid">
+						{{#each skillGroups.craft.skills as |skill|}}
+						<li class="skill trpg-skill-card {{#if skill.value}}proficient{{/if}}" data-skill="{{skill.key}}">
+							<input type="hidden" name="system.skills.{{skill.key}}.value" value="{{skill.value}}" data-dtype="Number" />
+							<a class="proficiency-toggle skill-proficiency" title="{{skill.hover}}">{{{skill.icon}}}</a>
+							<h4 class="skill-name rollable" title="Rolar {{skill.label}}">
+								{{skill.label}}{{#if skill.st}}<sup class="trpg-flag-mark">*</sup>{{/if}}
+							</h4>
+							<span class="skill-ability">{{skill.ability}}</span>
+							<span class="skill-mod trpg-total-pill">{{numberFormat skill.total decimals=0 sign=true}}</span>
+						</li>
+						{{/each}}
+					</ul>
+				</details>
+
+				{{> "systems/trpg/templates/actors/parts/actor-custom-rolls.html"}}
+			</div>
+		</div>
+
+		{{!-- TAB 3: Inventory --}}
 		<div class="tab inventory flexcol" data-group="primary" data-tab="inventory">{{> "systems/trpg/templates/actors/parts/actor-inventory.html" sections=inventory}}</div>
 
-		{{!-- Features Tab --}}
+		{{!-- TAB 4: Talentos --}}
 		<div class="tab features flexcol" data-group="primary" data-tab="features">{{> "systems/trpg/templates/actors/parts/actor-features.html" sections=features}}</div>
 
-		{{!-- Spellbook Tab --}}
+		{{!-- TAB 5: Grimório --}}
 		<div class="tab spellbook flexcol" data-group="primary" data-tab="spellbook">{{> "systems/trpg/templates/actors/parts/actor-spellbook.html"}}</div>
 
-		{{!-- Effects Tab --}}
+		{{!-- TAB 6: Efeitos --}}
 		<div class="tab effects flexcol" data-group="primary" data-tab="effects">{{> "systems/trpg/templates/actors/parts/active-effects.html"}}</div>
 
-		{{!-- Biography Tab --}}
-		<div class="tab biography-pane" data-group="primary" data-tab="biography">
-			<div class="characteristics flexcol">
-				<label>{{ localize 'TRPG.Appearance' }}
-					<textarea name="system.details.appearance">{{system.details.appearance}}</textarea>
-				</label>
-				<label>{{ localize 'TRPG.PersonalityTraits' }}
-					<textarea name="system.details.trait">{{system.details.trait}}</textarea>
-				</label>
-				<label>{{ localize 'TRPG.Ideals' }}
-					<textarea name="system.details.ideal">{{system.details.ideal}}</textarea>
-				</label>
-				<label>{{ localize 'TRPG.Bonds' }}
-					<textarea name="system.details.bond">{{system.details.bond}}</textarea>
-				</label>
-				<label>{{ localize 'TRPG.Flaws' }}
-					<textarea name="system.details.flaw">{{system.details.flaw}}</textarea>
-				</label>
+		{{!-- TAB 7: História & Blocos Dinâmicos de Notas --}}
+		<div class="tab biography-pane trpg-bio-stacked flexcol" data-group="primary" data-tab="biography">
+			<div class="trpg-notes-toolbar flexrow">
+				<span class="trpg-notes-hint"><i class="fas fa-book-open"></i> Clique em qualquer bloco para abrir/recolher ou puxe o canto inferior para aumentar a caixa.</span>
+				{{#if editable}}
+				<button type="button" class="trpg-add-note-btn" data-add-custom-note>
+					<i class="fas fa-plus"></i> Novo Bloco de Nota
+				</button>
+				{{/if}}
 			</div>
-			<div class="biography">{{#if editable}}<prose-mirror name="system.details.biography.value" value="{{system.details.biography.value}}" toggled>{{{biographyHTML}}}</prose-mirror>{{else}}{{{biographyHTML}}}{{/if}}</div>
+
+			<div class="trpg-bio-cards-grid">
+				<details class="trpg-panel trpg-bio-accordion" {{#if system.details.appearance}}open{{/if}}>
+					<summary class="trpg-section-bar trpg-bar-with-action trpg-accordion-summary">
+						<span><i class="fas fa-chevron-right acc-arrow"></i> {{ localize 'TRPG.Appearance' }}</span>
+					</summary>
+					<textarea name="system.details.appearance" rows="3" placeholder="Descrição visual, trajes, cicatrizes...">{{system.details.appearance}}</textarea>
+				</details>
+
+				<details class="trpg-panel trpg-bio-accordion" {{#if system.details.trait}}open{{/if}}>
+					<summary class="trpg-section-bar trpg-bar-with-action trpg-accordion-summary">
+						<span><i class="fas fa-chevron-right acc-arrow"></i> {{ localize 'TRPG.PersonalityTraits' }}</span>
+					</summary>
+					<textarea name="system.details.trait" rows="3" placeholder="Maneirismos e traços marcantes...">{{system.details.trait}}</textarea>
+				</details>
+
+				<details class="trpg-panel trpg-bio-accordion" {{#if system.details.ideal}}open{{/if}}>
+					<summary class="trpg-section-bar trpg-bar-with-action trpg-accordion-summary">
+						<span><i class="fas fa-chevron-right acc-arrow"></i> {{ localize 'TRPG.Ideals' }}</span>
+					</summary>
+					<textarea name="system.details.ideal" rows="3" placeholder="Crenças, código de honra...">{{system.details.ideal}}</textarea>
+				</details>
+
+				<details class="trpg-panel trpg-bio-accordion" {{#if system.details.bond}}open{{/if}}>
+					<summary class="trpg-section-bar trpg-bar-with-action trpg-accordion-summary">
+						<span><i class="fas fa-chevron-right acc-arrow"></i> {{ localize 'TRPG.Bonds' }}</span>
+					</summary>
+					<textarea name="system.details.bond" rows="3" placeholder="Aliados, juramentos, lugares...">{{system.details.bond}}</textarea>
+				</details>
+
+				<details class="trpg-panel trpg-bio-accordion" {{#if system.details.flaw}}open{{/if}}>
+					<summary class="trpg-section-bar trpg-bar-with-action trpg-accordion-summary">
+						<span><i class="fas fa-chevron-right acc-arrow"></i> {{ localize 'TRPG.Flaws' }}</span>
+					</summary>
+					<textarea name="system.details.flaw" rows="3" placeholder="Fraquezas, complicações...">{{system.details.flaw}}</textarea>
+				</details>
+
+				{{!-- Dynamic Player-Created Note Blocks! --}}
+				{{#each customNotes as |note|}}
+				<details class="trpg-panel trpg-bio-accordion trpg-custom-note" data-custom-note-id="{{note.id}}" {{#if note.open}}open{{/if}}>
+					<summary class="trpg-section-bar trpg-bar-with-action trpg-accordion-summary">
+						<span class="trpg-note-title-wrap">
+							<i class="fas fa-chevron-right acc-arrow"></i>
+							<input type="text" class="trpg-note-title-input" data-note-title value="{{note.title}}" placeholder="Título da Nota..." onclick="event.stopPropagation();" />
+						</span>
+						<a class="trpg-del-note" data-delete-custom-note="{{note.id}}" title="Excluir este bloco de nota"><i class="fas fa-trash"></i></a>
+					</summary>
+					<textarea data-note-body rows="4" placeholder="Escreva suas anotações (magias ativas, missões, combos, contatos)...">{{note.content}}</textarea>
+				</details>
+				{{/each}}
+			</div>
+
+			<div class="trpg-bio-public">
+				<div class="trpg-section-bar">Descrição pública <small>o que os outros jogadores veem (ficha limitada)</small></div>
+				<div class="trpg-bio-public-wrap">
+					{{#if editable}}<prose-mirror name="system.details.biography.public" value="{{system.details.biography.public}}" toggled>{{{biographyPublicHTML}}}</prose-mirror>{{else}}{{{biographyPublicHTML}}}{{/if}}
+				</div>
+			</div>
+			<div class="biography trpg-bio-main flexcol">
+				<div class="trpg-section-bar">{{ localize 'TRPG.TabHistory' }} &amp; Diário Principal <small>só você e o mestre</small></div>
+				<div class="trpg-bio-editor-wrap">
+					{{#if editable}}<prose-mirror name="system.details.biography.value" value="{{system.details.biography.value}}" toggled>{{{biographyHTML}}}</prose-mirror>{{else}}{{{biographyHTML}}}{{/if}}
+				</div>
+			</div>
 		</div>
 	</section>
 </div>

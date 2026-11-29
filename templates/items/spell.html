@@ -31,11 +31,12 @@
 
 	{{!-- Item Sheet Body --}}
 	<section class="sheet-body">
-		{{!-- Description Tab --}} {{> "systems/trpg/templates/items/parts/item-description.html"}} {{!-- Details Tab --}}
+		{{!-- Description Tab --}} {{> "systems/trpg/templates/items/parts/item-description.html"}}
+
+		{{!-- Details Tab --}}
 		<div class="tab details" data-group="primary" data-tab="details">
 			<h3 class="form-header">{{ localize "TRPG.SpellDetails" }}</h3>
 
-			{{!-- Spell Level --}}
 			<div class="form-group">
 				<label>{{ localize "TRPG.SpellLevel" }}</label>
 				<select name="system.level" data-dtype="Number">
@@ -43,7 +44,6 @@
 				</select>
 			</div>
 
-			{{!-- Spell List --}}
 			<div class="form-group">
 				<label>Lista</label>
 				<select name="system.spellList">
@@ -51,7 +51,6 @@
 				</select>
 			</div>
 
-			{{!-- Spell School --}}
 			<div class="form-group">
 				<label>{{ localize "TRPG.SpellSchool" }}</label>
 				<select name="system.school">
@@ -59,71 +58,67 @@
 				</select>
 			</div>
 
-			{{!-- Spell Components --}}
 			<div class="spell-components form-group stacked">
-				<!-- <label>{{ localize "TRPG.SpellComponents" }}</label>
-                <label class="checkbox">
-                    <input type="checkbox" name="system.components.vocal" {{checked system.components.vocal}}/> {{ localize "TRPG.ComponentVerbal" }}
-                </label>
-                <label class="checkbox">
-                    <input type="checkbox" name="system.components.somatic" {{checked system.components.somatic}}/> {{ localize "TRPG.ComponentSomatic" }}
-                </label>
-                <label class="checkbox">
-                    <input type="checkbox" name="system.components.material" {{checked system.components.material}}/> {{ localize "TRPG.ComponentMaterial" }}
-                </label> -->
 				<label class="checkbox">
 					<input type="checkbox" name="system.components.concentration" {{checked system.components.concentration}} /> {{ localize "TRPG.Concentration" }}
 				</label>
-				<!-- <label class="checkbox">
-                    <input type="checkbox" name="system.components.ritual" {{checked system.components.ritual}}/> {{ localize "TRPG.Ritual" }}
-                </label> -->
 			</div>
 
-			<!-- {{!-- Material Components --}}
-            <div class="form-group stacked">
-                <label>{{ localize "TRPG.SpellMaterials" }}</label>
-                <input class="materials" type="text" name="system.materials.value" value="{{system.materials.value}}"/>
-                {{#if system.materials.value}}
-                <div class="spell-materials flexrow">
-                    <label>{{ localize "TRPG.Supply" }}</label>
-                    <input type="text" name="system.materials.supply" value="{{system.materials.supply}}" data-dtype="Number" Placeholder="0"/>
-                    <label>{{ localize "TRPG.CostGP" }}</label>
-                    <input type="text" name="system.materials.cost" value="{{system.materials.cost}}" data-dtype="Number" Placeholder="-"/>
-                    <label>{{ localize "TRPG.Consumed" }}</label>
-                    <input type="checkbox" name="system.materials.consumed" {{checked system.materials.consumed}}/>
-                </div>
-                {{/if}}
-            </div> -->
-
-			{{!-- Preparation Mode --}}
-			<div class="form-group input-select">
-				<label>{{ localize "TRPG.SpellPreparationMode" }}</label>
-				<div class="form-fields">
-					<label class="checkbox prepared">
-						{{ localize "TRPG.SpellPrepared" }} <input type="checkbox" name="system.preparation.prepared" {{checked system.preparation.prepared}} />
-					</label>
-					<select name="system.preparation.mode">
-						{{ selectOptions config.spellPreparationModes selected=system.preparation.mode }}
-					</select>
+			{{!-- Tormenta (Cap. 8): a classe define atributo-chave e se a magia é preparada ou espontânea --}}
+			<h3 class="form-header">Conjuração (Tormenta)</h3>
+			<div class="form-group">
+				<label>Classe da magia</label>
+				<select name="flags.trpg.classId">
+					<option value="">— atributo padrão da ficha —</option>
+					{{selectOptions spellClassOptions selected=spellClassId}}
+				</select>
+				<p class="hint">Define o atributo da CD (10 + círculo + mod) e o modo de conjuração.</p>
+			</div>
+			<div class="form-group">
+				<label>Modo</label>
+				{{#if spellModeFromClass}}
+				<span class="trpg-readonly-field">{{spellModeLabel}} <small>(definido pela classe)</small></span>
+				{{else}}
+				<select name="flags.trpg.castingMode">
+					{{selectOptions castingModes selected=spellCastingMode}}
+				</select>
+				{{/if}}
+				<p class="hint">Preparada: paga PM ao preparar cada cópia e lançar gasta 1 cópia. Espontânea: paga PM ao lançar.</p>
+			</div>
+			<div class="form-group trpg-metamagic-group">
+				<label>Metamagia</label>
+				<div class="trpg-metamagic-list">
+					{{#each spellMetamagics as |m|}}
+					<div class="trpg-metamagic-row">
+						<input type="text" name="flags.trpg.metamagics.{{m.id}}.name" value="{{m.name}}" placeholder="Ex.: Magia Ampliada" aria-label="Nome da metamagia" />
+						<span class="trpg-metamagic-plus" aria-hidden="true">+</span>
+						<input type="number" name="flags.trpg.metamagics.{{m.id}}.pm" value="{{m.pm}}" min="0" step="1" title="PM extra desta metamagia" aria-label="PM extra de {{m.name}}" />
+						<span class="trpg-metamagic-unit">PM</span>
+						<button type="button" class="trpg-row-delete" data-metamagic-delete="{{m.id}}" title="Apagar metamagia (Shift: sem confirmar)" aria-label="Apagar metamagia {{m.name}}"><i class="fas fa-trash"></i></button>
+					</div>
+					{{/each}}
+					{{#if editable}}<button type="button" class="trpg-metamagic-add" data-metamagic-add><i class="fas fa-plus"></i> Metamagia</button>{{/if}}
 				</div>
+				<p class="hint">Custo total: <strong>{{spellTotalCost}} PM</strong> (círculo + todas as metamagias; nível 0 = grátis + metamagias).</p>
 			</div>
 
 			<h3 class="form-header">{{ localize "TRPG.SpellCastingHeader" }}</h3>
-
-			{{!-- Item Activation Template --}} {{> "systems/trpg/templates/items/parts/item-activation.html"}}
+			{{> "systems/trpg/templates/items/parts/item-activation.html"}}
 
 			<h3 class="form-header">{{ localize "TRPG.SpellEffects" }}</h3>
+			{{> "systems/trpg/templates/items/parts/item-action.html"}}
 
-			{{!-- Item Action Template --}} {{> "systems/trpg/templates/items/parts/item-action.html"}} {{!-- Spell Level Scaling --}}
-			<!-- <div class="form-group">
-                <label>{{ localize "TRPG.LevelScaling" }}</label>
-                <div class="form-fields">
-                    <select name="system.scaling.mode">
-                        {{selectOptions config.spellScalingModes selected=system.scaling.mode}}
-                    </select>
-                    <input type="text" name="system.scaling.formula" value="{{system.scaling.formula}}" placeholder="{{ localize 'TRPG.ScalingFormula' }}"/>
-                </div>
-            </div> -->
+			{{#if (and system.damage.parts.length (ne isHealing true))}}
+			<div class="form-group">
+				<label>Regra Tormenta RPG (Dano Mágico)</label>
+				<div class="form-fields">
+					<label class="checkbox" style="flex:auto;">
+						<input type="checkbox" name="flags.trpg.addHalfLevel" {{checked addHalfLevel}} />
+						Somar +½ Nível do Conjurador no Dano (Magias de Cura nunca somam)
+					</label>
+				</div>
+			</div>
+			{{/if}}
 		</div>
 
 		{{!-- Effects Tab --}}

@@ -28,6 +28,10 @@ export const preloadHandlebarsTemplates = async function () {
 		"systems/trpg/templates/actors/parts/actor-features.html",
 		"systems/trpg/templates/actors/parts/actor-spellbook.html",
 		"systems/trpg/templates/actors/parts/actor-warnings.html",
+		"systems/trpg/templates/actors/parts/actor-conditions.html",
+		"systems/trpg/templates/actors/parts/actor-maneuvers.html",
+		"systems/trpg/templates/actors/parts/actor-conditionals.html",
+		"systems/trpg/templates/actors/parts/actor-custom-rolls.html",
 
 		// Item Sheet Partials
 		"systems/trpg/templates/items/parts/item-action.html",

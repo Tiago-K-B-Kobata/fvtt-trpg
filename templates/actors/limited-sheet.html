@@ -1,17 +1,17 @@
 <div class="{{cssClass}} flexcol limited">
 	{{!-- Sheet Header --}}
-	<header class="sheet-header flexrow">
-		<img data-action="editImage" class="profile" src="{{actor.img}}" title="{{actor.name}}" data-edit="img" />
-
-		<section class="header-details flexrow">
-			<h1 class="charname">
-				<input name="name" type="text" value="{{actor.name}}" placeholder="{{ localize 'TRPG.Name' }}" />
-			</h1>
-		</section>
+	{{!-- Quem vê a ficha limitada não pode editar: retrato e nome só para leitura --}}
+	<header class="sheet-header trpg-limited-header">
+		<img class="profile" src="{{actor.img}}" alt="" />
+		<div class="trpg-limited-title">
+			<h1 class="charname">{{actor.name}}</h1>
+			<span class="trpg-limited-sub">Descrição pública</span>
+		</div>
 	</header>
 
 	{{!-- Sheet Body --}}
 	<section class="sheet-body">
-		<div class="tab biography">{{#if editable}}<prose-mirror name="system.details.biography.value" value="{{system.details.biography.value}}" toggled>{{{biographyHTML}}}</prose-mirror>{{else}}{{{biographyHTML}}}{{/if}}</div>
+		{{!-- Ficha limitada (quem não é dono): só a descrição pública; a biografia e as anotações ficam ocultas --}}
+		<div class="tab biography trpg-limited-bio">{{#if biographyPublicHTML}}{{{biographyPublicHTML}}}{{else}}<p class="trpg-empty-hint">Sem descrição pública.</p>{{/if}}</div>
 	</section>
 </div>

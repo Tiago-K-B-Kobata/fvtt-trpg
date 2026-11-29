@@ -17,7 +17,7 @@
 		{{/if}} {{#if isVersatile}}
 		<button data-action="versatile">{{ localize "TRPG.Versatile" }}</button>
 		{{/if}} {{#if hasSave}}
-		<button data-action="save" data-ability="{{system.save.ability}}" disabled>{{ localize "TRPG.SavingThrow" }}: {{labels.save}}</button>
+		<button data-action="save" data-ability="{{system.save.ability}}">{{ localize "TRPG.SavingThrow" }}: {{labels.save}}</button>
 		{{/if}} {{#if system.formula}}
 		<button data-action="formula">{{ localize "TRPG.OtherFormula"}}</button>
 		{{/if}} {{#if hasAreaTarget}}
@@ -29,7 +29,6 @@
 
 	<footer class="card-footer">
 		{{#each system.properties}}
-		{{log this}}
 		<span>{{this}}</span>
 		{{/each}}
 	</footer>

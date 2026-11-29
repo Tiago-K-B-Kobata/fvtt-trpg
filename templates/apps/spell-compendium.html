@@ -1,0 +1,53 @@
+<section class="trpg-acervo-root">
+	<header class="trpg-acervo-filters">
+		<div class="trpg-search-box">
+			<i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+			<input type="search" data-acervo-search placeholder="Buscar por nome, descritor ou texto..." aria-label="Buscar magia no acervo" />
+		</div>
+		<div class="trpg-segmented" role="group" aria-label="Lista de magias">
+			<button type="button" class="trpg-seg-btn active" data-acervo-list="all">Todas</button>
+			<button type="button" class="trpg-seg-btn" data-acervo-list="arcana">Arcanas</button>
+			<button type="button" class="trpg-seg-btn" data-acervo-list="divina">Divinas</button>
+		</div>
+		<select data-acervo-filter="circle" aria-label="Círculo">
+			<option value="">Todo círculo</option>
+			{{#each circles}}<option value="{{this}}">{{#if this}}{{this}}º círculo{{else}}Nível 0{{/if}}</option>{{/each}}
+		</select>
+		<select data-acervo-filter="descriptor" aria-label="Descritor">
+			<option value="">Todo descritor</option>
+			{{#each descriptors}}<option value="{{this}}">{{this}}</option>{{/each}}
+		</select>
+		<select data-acervo-filter="book" aria-label="Livro">
+			<option value="">Todos os livros</option>
+			{{#each books}}<option value="{{this}}">{{this}}</option>{{/each}}
+		</select>
+		<span class="trpg-acervo-count" data-acervo-count aria-live="polite"></span>
+	</header>
+
+	<div class="trpg-acervo-list">
+		{{#each spells}}
+		<details class="trpg-acervo-row {{#if owned}}owned{{/if}}" data-acervo-id="{{id}}">
+			<summary>
+				<i class="fas fa-chevron-right trpg-acervo-arrow" aria-hidden="true"></i>
+				<span class="trpg-acervo-main">
+					<span class="trpg-acervo-name">{{name}}</span>
+					<span class="trpg-acervo-meta">{{circleLabel}}{{#if descriptor}} · {{descriptor}}{{/if}}{{#if exec}} · {{exec}}{{/if}}{{#if range}} · {{range}}{{/if}}</span>
+				</span>
+				<span class="trpg-acervo-book" title="{{source}}">{{book}}</span>
+				<span class="trpg-acervo-owned" title="Já está no grimório"><i class="fas fa-check"></i></span>
+				{{#if both}}
+				<button type="button" class="trpg-acervo-add" data-acervo-add="{{id}}" data-prefer="arcana" title="Adicionar como magia arcana ({{lists.arcana}}º círculo)">+ Arc {{lists.arcana}}</button>
+				<button type="button" class="trpg-acervo-add" data-acervo-add="{{id}}" data-prefer="divina" title="Adicionar como magia divina ({{lists.divina}}º círculo)">+ Div {{lists.divina}}</button>
+				{{else}}
+				<button type="button" class="trpg-acervo-add" data-acervo-add="{{id}}" title="Adicionar ao grimório"><i class="fas fa-plus"></i> Adicionar</button>
+				{{/if}}
+			</summary>
+			<div class="trpg-acervo-text"></div>
+			<p class="trpg-acervo-source">{{source}}</p>
+		</details>
+		{{/each}}
+		<p class="trpg-empty-hint" data-acervo-empty hidden>Nenhuma magia com esses filtros.</p>
+	</div>
+
+	<footer class="trpg-acervo-footer">{{origem}}</footer>
+</section>

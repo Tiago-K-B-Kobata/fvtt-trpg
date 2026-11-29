@@ -1,12 +1,38 @@
 import { getMessageMode } from "../dice/message-mode.js";
 import AbilityUseDialog from "../apps/ability-use-dialog.js";
 import { TRPG } from "../config.js";
+import { postAttackTargets, postSaveTargets } from "../target-results.js";
 import { d20Roll, damageRoll, simplifyRollFormula } from "../dice.js";
+import { castPreparedCopy, dcBonusFor, formulaBonusesTyped, hasDice, metamagicList, metamagicTotal, payMagicPoints, preparedCopyCosts, spellAttackAbility, spellCost, spellDC, weaponDamageExtras } from "../rules.js";
 
 /**
  * Override and extend the basic Item implementation
  * @extends {Item}
  */
+
+/**
+ * Fila de gastos por ator (PM e cópias de magia): cada operação espera a anterior terminar de gravar,
+ * então dois cliques rápidos não leem o mesmo saldo. Erros não travam a fila.
+ * @param {Actor} actor
+ * @param {Function} fn  async; lê o saldo atual e grava
+ */
+export function withSpendLock(actor, fn) {
+	const prev = actor._trpgSpendQueue ?? Promise.resolve();
+	const next = prev.then(() => fn());
+	actor._trpgSpendQueue = next.catch(() => {});
+	return next;
+}
+
+
+/** Ajuste do mundo "Dano crítico": "all" (multiplicar tudo, padrão) ou "book" (p. 223). */
+export function criticalMode() {
+	try {
+		return game.settings.get("trpg", "criticalMode") === "book" ? "book" : "all";
+	} catch {
+		return "all";
+	}
+}
+
 export default class Item5e extends foundry.documents.Item {
 	/* -------------------------------------------- */
 	/*  Item Properties                             */
@@ -20,38 +46,232 @@ export default class Item5e extends foundry.documents.Item {
 		const itemData = this.system;
 		if (!("ability" in itemData)) return null;
 
+		// Magia (ou pergaminho) com ataque: raio = Des, toque = For (p. 147–148), mesmo que outro atributo esteja salvo
+		if (this.isSpellLike && ["msak", "rsak"].includes(itemData.actionType)) return spellAttackAbility(itemData.actionType);
 		// Case 1 - defined directly by the item
 		if (itemData.ability) return itemData.ability;
 		// Case 2 - inferred from a parent actor
 		else if (this.actor) {
 			const actorData = this.actor.system;
 
-			// Spells - Use Actor spellcasting modifier
-			if (this.type === "spell") return actorData.attributes.spellcasting || "int";
+			// Magias com ataque: raio = toque à distância (Des), toque = toque desarmado (For) — p. 147–148
+			if (this.type === "spell" && ["msak", "rsak"].includes(itemData.actionType)) return spellAttackAbility(itemData.actionType);
+			// Demais magias: habilidade-chave da classe da magia
+			if (this.type === "spell") return this.spellcastingAbility;
 			// Tools - default to Intelligence
 			else if (this.type === "tool") return "int";
 			// Weapons
 			else if (this.type === "weapon") {
 				const wt = itemData.weaponType;
 
-				//Weapons using the spellcasting modifier
+				// "Ataque mágico" em arma também é ataque de toque: corpo a corpo For, à distância Des
 				if (["msak", "rsak"].includes(itemData.actionType)) {
-					return actorData.attributes.spellcasting || "int";
+					return spellAttackAbility(itemData.actionType);
 				}
 
 				// Finesse weapons - Str or Dex (PHB pg. 147)
-				else if (itemData.properties.fin === true) {
+				else if (itemData.properties?.fin === true) {
 					return actorData.abilities["dex"].mod >= actorData.abilities["str"].mod ? "dex" : "str";
 				}
 
 				// Ranged weapons - Dex (PH p.194)
-				else if (["simpleR", "martialR"].includes(wt)) return "dex";
+				else if (["simpleR", "martialR", "exoR"].includes(wt) || itemData.actionType === "rwak") return "dex";
 			}
 			return "str";
 		}
 
 		// Case 3 - unknown
 		return null;
+	}
+
+	/* -------------------------------------------- */
+
+	/**
+	 * Classe conjuradora desta magia (flags.trpg.classId), se o dono tiver essa classe.
+	 * @type {Item5e|null}
+	 */
+	get spellClass() {
+		if (this.type !== "spell" || !this.actor) return null;
+		const id = this.getFlag("trpg", "classId");
+		const cls = id ? this.actor.items.get(id) : null;
+		return cls?.type === "class" ? cls : null;
+	}
+
+	/**
+	 * Habilidade-chave da magia: a da classe escolhida na magia; senão a habilidade de conjuração
+	 * da ficha; senão Inteligência.
+	 * @type {string}
+	 */
+	get spellcastingAbility() {
+		const fromClass = this.spellClass?.system?.spellcasting?.ability;
+		return fromClass || this.actor?.system?.attributes?.spellcasting || "int";
+	}
+
+	/**
+	 * Modo de conjuração da magia: "prepared" (paga PM ao preparar) ou "spontaneous" (paga ao lançar).
+	 * Classe "mista" deixa cada magia escolher (flags.trpg.castingMode da magia).
+	 * @type {"prepared"|"spontaneous"}
+	 */
+	get castingMode() {
+		const own = this.getFlag("trpg", "castingMode");
+		const cls = this.spellClass?.getFlag("trpg", "castingMode");
+		if (cls === "prepared" || cls === "spontaneous") return cls;
+		if (own === "prepared" || own === "spontaneous") return own;
+		// NPC sem classe que conjure (dragão, criaturas): paga PM ao lançar, não prepara
+		if (this.actor?.type === "npc") return "spontaneous";
+		return this.system?.preparation?.mode === "prepared" ? "prepared" : "spontaneous";
+	}
+
+	/**
+	 * A arma soma ½ nível (+ For) automaticamente no dano? Ajuste do sistema "autoWeaponDamage"
+	 * (padrão: sim) e, por arma, flags.trpg.autoDamage = false desliga.
+	 * @type {boolean}
+	 */
+	get weaponAutoDamage() {
+		if (this.type !== "weapon") return false;
+		let world = true;
+		try {
+			world = game.settings.get("trpg", "autoWeaponDamage");
+		} catch {
+			/* ajuste ainda não registrado */
+		}
+		return world && this.getFlag("trpg", "autoDamage") !== false;
+	}
+
+	/**
+	 * A arma soma a Força no dano? Corpo a corpo e armas de arremesso sim; armas de disparo não (p. 223).
+	 * flags.trpg.damageStr (true/false) força a escolha (ex.: arco composto).
+	 * @type {boolean}
+	 */
+	get weaponAddsStrength() {
+		const forced = this.getFlag("trpg", "damageStr");
+		if (forced === true || forced === "true") return true;
+		if (forced === false || forced === "false") return false;
+		if (this.system.actionType === "mwak") return true;
+		return Boolean(this.system.properties?.thr);
+	}
+
+	/**
+	 * Extras do dano automático de arma (p. 223) — os mesmos na rolagem e no botão da ficha.
+	 * Se a fórmula já traz @mod/For ou ½ nível (hábito do D&D), não soma de novo.
+	 * @param {string[]} [parts]  fórmulas de dano (padrão: as da arma)
+	 * @returns {{halfLevel:number, str:number}}
+	 */
+	weaponAutoDamageExtras(parts = (this.system.damage?.parts ?? []).map((d) => d[0])) {
+		if (this.type !== "weapon" || !this.actor || !["mwak", "rwak"].includes(this.system.actionType) || !this.weaponAutoDamage) return { halfLevel: 0, str: 0 };
+		const a = this.actor.system;
+		const typed = formulaBonusesTyped(parts);
+		return weaponDamageExtras({ level: typed.halfLevel ? 0 : a.details?.level, strMod: a.abilities?.str?.mod, addStr: this.weaponAddsStrength && !typed.str });
+	}
+
+	/** Cópias preparadas restantes (flags.trpg.preparedCount). */
+	get preparedCount() {
+		return Math.max(0, parseInt(this.getFlag("trpg", "preparedCount")) || 0);
+	}
+
+	/**
+	 * Preparar (+1) ou desfazer (−1) uma cópia desta magia. Preparar cobra o PM da magia (p. 145);
+	 * desfazer não devolve PM (o PM foi gasto na preparação). Também guarda quantas cópias o jogador
+	 * costuma preparar (preparedPlanned) para "repreparar as mesmas" no descanso.
+	 * @param {number} delta  +1 ou −1
+	 */
+	async changePrepared(delta) {
+		if (this.type !== "spell" || !this.actor) return;
+		return withSpendLock(this.actor, () => this._changePrepared(delta));
+	}
+
+	/** @private corpo de changePrepared, já dentro da fila de gastos do ator (lê PM/cópias atualizados). */
+	async _changePrepared(delta) {
+		if (delta > 0 && this.castingMode !== "prepared") {
+			ui.notifications.warn(`${this.name} é lançada de forma espontânea: paga PM ao lançar, não se prepara.`);
+			return;
+		}
+		const count = this.preparedCount;
+		if (delta < 0) {
+			if (count === 0) return;
+			// tira a cópia mais barata (as que sobram valem o que foi pago)
+			const left = preparedCopyCosts(this.getFlag("trpg", "preparedCosts"), count, this.spellCostPM).sort((a, b) => a - b).slice(1);
+			const planned = parseInt(this.getFlag("trpg", "preparedPlanned")) || 0;
+			return this.update({ "flags.trpg.preparedCount": count - 1, "flags.trpg.preparedPlanned": Math.max(0, count - 1, planned - 1), "flags.trpg.preparedCosts": left });
+		}
+		const cost = this.spellCostPM;
+		if (cost === 0 && (Number(this.system.level) || 0) === 0) {
+			ui.notifications.info(`${this.name} é lançada à vontade (nível 0 sem metamagia): não precisa preparar.`);
+			return;
+		}
+		const mp = this.actor.system.attributes.mp ?? {};
+		const paid = payMagicPoints(mp, cost);
+		if (!paid) {
+			ui.notifications.warn(`PM insuficientes para preparar ${this.name} (custa ${cost} PM).`);
+			return;
+		}
+		if (cost > 0) await this.actor.update({ "system.attributes.mp.value": paid.value, "system.attributes.mp.temp": paid.temp });
+		const costs = [...preparedCopyCosts(this.getFlag("trpg", "preparedCosts"), count, cost), cost];
+		const planned = parseInt(this.getFlag("trpg", "preparedPlanned")) || 0;
+		return this.update({ "flags.trpg.preparedCount": count + 1, "flags.trpg.preparedPlanned": Math.max(planned, count + 1), "flags.trpg.preparedCosts": costs });
+	}
+
+	/**
+	 * O que lançar esta magia gasta (p. 145–146): espontâneo paga PM; preparado gasta 1 cópia.
+	 * Nível 0 sem metamagia é grátis e à vontade.
+	 * @returns {{actorUpdates:object, itemUpdates:object, summary:string}|false|null} null = não gasta nada
+	 */
+	_getSpellCastUpdates(mpOverride = null) {
+		if (this.type !== "spell" || !this.actor) return null;
+		const cost = this.spellCostPM;
+		if (cost === 0 && (Number(this.system.level) || 0) === 0) return null; // truque/prece: à vontade
+		if (this.castingMode === "prepared") {
+			const count = this.preparedCount;
+			if (count === 0) {
+				ui.notifications.warn(`${this.name} não está preparada. Prepare no Grimório (botão +), o que gasta ${cost} PM.`);
+				return false;
+			}
+			// Cópia preparada antes de mudar metamagia/círculo: paga só a diferença em PM
+			const use = castPreparedCopy(this.getFlag("trpg", "preparedCosts"), count, cost);
+			const itemUpdates = { "flags.trpg.preparedCount": count - 1, "flags.trpg.preparedCosts": use.remaining };
+			if (!use.extra) return { actorUpdates: {}, itemUpdates, summary: `Gastou 1 cópia preparada (restam ${count - 1}).` };
+			const mpNow = mpOverride ?? this.actor.system.attributes.mp ?? {};
+			const extraPaid = payMagicPoints(mpNow, use.extra);
+			if (!extraPaid) {
+				ui.notifications.warn(`${this.name}: a cópia foi preparada por ${cost - use.extra} PM e agora custa ${cost} PM (metamagia ou círculo mudou). Faltam PM para a diferença de ${use.extra}.`);
+				return false;
+			}
+			return { actorUpdates: { "system.attributes.mp.value": extraPaid.value, "system.attributes.mp.temp": extraPaid.temp }, itemUpdates, summary: `Gastou 1 cópia preparada + ${use.extra} PM da metamagia acrescentada depois (restam ${count - 1} cópias).` };
+		}
+		const mp = mpOverride ?? this.actor.system.attributes.mp ?? {};
+		const paid = payMagicPoints(mp, cost);
+		if (!paid) {
+			ui.notifications.warn(`PM insuficientes para lançar ${this.name}: custa ${cost} PM, você tem ${(Number(mp.value) || 0) + (Number(mp.temp) || 0)}.`);
+			return false;
+		}
+		return { actorUpdates: { "system.attributes.mp.value": paid.value, "system.attributes.mp.temp": paid.temp }, itemUpdates: {}, summary: `Gastou ${cost} PM (restam ${paid.value + paid.temp}).` };
+	}
+
+	/** Custo em PM desta magia (círculo + metamagia; IdJ usa a tabela própria). */
+	get spellCostPM() {
+		if (this.type !== "spell") return 0;
+		let idj = false;
+		try {
+			idj = game.settings.get("trpg", "idjMode");
+		} catch {
+			/* ajuste ainda não registrado */
+		}
+		return spellCost(this.system.level, metamagicTotal(this.metamagics), idj ? CONFIG.TRPG.idjSpellCost : null);
+	}
+
+	/** Pergaminho criado a partir de uma magia (Inventário): usa CD, ataque e ½ nível de magia. */
+	get isSpellScroll() {
+		return this.type === "consumable" && this.system?.consumableType === "scroll" && !!this.flags?.trpg?.scrollSpell;
+	}
+
+	/** Magia ou pergaminho de magia. */
+	get isSpellLike() {
+		return this.type === "spell" || this.isSpellScroll;
+	}
+
+	/** Metamagias desta magia (várias; cada uma soma seus PM ao custo). */
+	get metamagics() {
+		return this.type === "spell" ? metamagicList(this.flags?.trpg ?? {}) : [];
 	}
 
 	/* -------------------------------------------- */
@@ -271,7 +491,7 @@ export default class Item5e extends foundry.documents.Item {
 	 * @protected
 	 */
 	_prepareEquipment() {
-		this.labels.armor = this.system.armor.value ? `${this.system.armor.value} ${game.i18n.localize("DND5E.AC")}` : "";
+		this.labels.armor = this.system.armor.value ? `${this.system.armor.value} ${game.i18n.localize("TRPG.AC")}` : "";
 	}
 
 	/* -------------------------------------------- */
@@ -284,7 +504,7 @@ export default class Item5e extends foundry.documents.Item {
 		const act = this.system.activation;
 		const types = CONFIG.TRPG.abilityActivationTypes;
 		if (act?.type) {
-			this.labels.featType = game.i18n.localize(this.system.damage.length ? "TRPG.Attack" : "TRPG.Action");
+			this.labels.featType = game.i18n.localize(this.system.damage?.parts?.length ? "TRPG.Attack" : "TRPG.Action");
 		} else this.labels.featType = game.i18n.localize("TRPG.Passive");
 	}
 
@@ -450,7 +670,13 @@ export default class Item5e extends foundry.documents.Item {
 		const rollData = this.getRollData();
 
 		const derivedDamage = itemData.damage?.parts?.map((damagePart) => ({
-			formula: simplifyRollFormula(damagePart[0], rollData, { constantFirst: false }),
+			formula: (() => {
+				try {
+					return simplifyRollFormula(damagePart[0], rollData, { constantFirst: false });
+				} catch {
+					return damagePart[0]; // fórmula inválida não derruba a ficha
+				}
+			})(),
 			damageType: damagePart[1],
 		}));
 
@@ -469,14 +695,27 @@ export default class Item5e extends foundry.documents.Item {
 		if (!this.hasSave) return;
 		const save = this.system?.save;
 
-		// Actor spell-DC based scaling
-		if (save.scaling === "spell") {
-			save.dc = this.isOwned ? foundry.utils.getProperty(this.actor, "system.attributes.spelldc") + (this.system.level ?? 0) : null;
-		}
-
-		// Ability-score based scaling
-		else if (save.scaling !== "flat") {
-			save.dc = this.isOwned ? foundry.utils.getProperty(this.actor, `system.abilities.${save.scaling}.dc`) + (this.system.level ?? 0) : null;
+		// CD de magia (p. 149): 10 + nível da magia + mod da habilidade-chave da classe da magia (+ bônus de CD)
+		// Antes era spelldc + nível, e spelldc já trazia ½ nível (contava 10 + ½ nível + mod + nível).
+		// CD de habilidade/talento (p. 149): 10 + ½ nível + mod (+ bônus) — já calculada em abilities.<id>.dc.
+		// "spell" = atributo-chave (da classe da magia; para habilidades, o atributo de conjuração do ator).
+		if (save.scaling !== "flat") {
+			if (!this.isOwned) save.dc = null;
+			else {
+				const sys = this.actor.system;
+				const ablId = save.scaling === "spell"
+					? (this.type === "spell" ? this.spellcastingAbility : (sys.attributes.spellcasting || (this.isSpellScroll ? "int" : "")))
+					: save.scaling;
+				const abl = sys.abilities?.[ablId];
+				// Magia: bônus de efeitos + condicionais de CD (todas, magias, lista e escola/elemento desta magia)
+				const tf = this.flags?.trpg ?? {};
+				const bonus = (Number(sys.attributes?.dcBonusEffect) || 0) + dcBonusFor(sys.attributes?.dcConditionals ?? [], {
+					kind: "spell",
+					list: this.system.spellList ?? tf.scrollList ?? "",
+					school: [this.system.school, tf.scrollSchool, ...(Array.isArray(tf.schools) ? tf.schools : [])].filter(Boolean),
+				});
+				save.dc = this.isSpellLike ? spellDC(this.system.level ?? tf.scrollLevel ?? 0, abl?.mod ?? 0, bonus) : (abl?.dc ?? null);
+			}
 		}
 
 		// Update labels
@@ -518,7 +757,7 @@ export default class Item5e extends foundry.documents.Item {
 		parts.push(`@mod`);
 
 		// Add proficiency bonus if an explicit proficiency flag is present or for non-item features
-		if (rollData.attributes.bab.total !== 0 && rollData.attributes.bab.total != null) {
+		if (rollData.attributes?.bab?.total !== 0 && rollData.attributes?.bab?.total != null) {
 			parts.push("@attributes.bab.total");
 		}
 		if (itemData.proficient != undefined && !itemData.proficient) {
@@ -529,6 +768,25 @@ export default class Item5e extends foundry.documents.Item {
 		const actorBonus = this.actor.system.bonuses?.[itemData.actionType] || {};
 		if (actorBonus.attack) parts.push(actorBonus.attack);
 
+		// Negative Levels (-1 per negative level on all attack rolls)
+		const negLevels = Number(this.actor.system.attributes?.negativeLevels) || 0;
+		if (negLevels > 0) parts.push(`-${negLevels}`);
+
+		// Tamanho (p. 230) e condições (p. 239): corpo a corpo = mwak/msak, distância = rwak/rsak
+		const attr = this.actor.system.attributes ?? {};
+		const isMelee = ["mwak", "msak"].includes(itemData.actionType);
+		const sizeAtk = Number(attr.sizeMods?.attack) || 0;
+		const cond = attr.conditionMods ?? {};
+		const condAtk = (Number(cond.attack) || 0) + (isMelee ? Number(cond.melee) || 0 : Number(cond.ranged) || 0);
+		if (sizeAtk) {
+			parts.push("@sizeAttack");
+			rollData.sizeAttack = sizeAtk;
+		}
+		if (condAtk) {
+			parts.push("@conditionAttack");
+			rollData.conditionAttack = condAtk;
+		}
+
 		// One-time bonus provided by consumed ammunition
 		if (itemData.consume?.type === "ammo" && !!this.actor.items) {
 			const ammoItemData = this.actor.items.get(itemData.consume.target);
@@ -536,8 +794,8 @@ export default class Item5e extends foundry.documents.Item {
 			if (ammoItemData) {
 				const ammoItemQuantity = ammoItemData.system.quantity;
 				const ammoCanBeConsumed = ammoItemQuantity && ammoItemQuantity - (itemData.consume.amount ?? 0) >= 0;
-				const ammoItemAttackBonus = ammoItemData.systemattackBonus;
-				const ammoIsTypeConsumable = ammoItemData.type === "consumable" && ammoItemData.systemconsumableType === "ammo";
+				const ammoItemAttackBonus = ammoItemData.system.attackBonus;
+				const ammoIsTypeConsumable = ammoItemData.type === "consumable" && ammoItemData.system.consumableType === "ammo";
 				if (ammoCanBeConsumed && ammoItemAttackBonus && ammoIsTypeConsumable) {
 					parts.push("@ammo");
 					rollData["ammo"] = ammoItemAttackBonus;
@@ -641,25 +899,40 @@ export default class Item5e extends foundry.documents.Item {
 			}
 		}
 
-		// Determine whether the item can be used by testing for resource consumption
-		const usage = item._getUsageUpdates({
-			consumeRecharge,
-			consumeResource,
-			consumeSpellLevel,
-			consumeUsage,
-			consumeQuantity,
-		});
-		if (!usage) return;
-		const { actorUpdates, itemUpdates, resourceUpdates } = usage;
+		// Magia: espontâneo paga PM, preparado gasta 1 cópia (p. 145–146). Usos, cargas e recursos também são lidos
+		// e gravados dentro da fila de gastos do ator: dois cliques rápidos não leem o mesmo saldo.
+		const committed = await withSpendLock(actor, async () => {
+			const usage = item._getUsageUpdates({
+				consumeRecharge,
+				consumeResource,
+				consumeSpellLevel,
+				consumeUsage,
+				consumeQuantity,
+			});
+			if (!usage) return false;
+			const { actorUpdates, itemUpdates, resourceUpdates } = usage;
+			// Se o uso já consome PM (recurso vinculado a attributes.mp), a magia paga sobre o que sobrou
+			const mpCur = actor.system.attributes.mp ?? {};
+			const mpAfter = { value: actorUpdates["system.attributes.mp.value"] ?? mpCur.value, temp: actorUpdates["system.attributes.mp.temp"] ?? mpCur.temp };
+			const castCost = item._getSpellCastUpdates(mpAfter);
+			if (castCost === false) return false;
+			if (castCost) {
+				Object.assign(actorUpdates, castCost.actorUpdates);
+				Object.assign(itemUpdates, castCost.itemUpdates);
+				ui.notifications.info(`${item.name}: ${castCost.summary}`);
+			}
 
-		// Commit pending data updates
-		if (!foundry.utils.isEmpty(itemUpdates)) await item.update(itemUpdates);
-		if (consumeQuantity && item.system.quantity === 0) await item.delete();
-		if (!foundry.utils.isEmpty(actorUpdates)) await actor.update(actorUpdates);
-		if (!foundry.utils.isEmpty(resourceUpdates)) {
-			const resource = actor.items.get(item.system.consume?.target);
-			if (resource) await resource.update(resourceUpdates);
-		}
+			// Commit pending data updates
+			if (!foundry.utils.isEmpty(itemUpdates)) await item.update(itemUpdates);
+			if (consumeQuantity && item.system.quantity === 0) await item.delete();
+			if (!foundry.utils.isEmpty(actorUpdates)) await actor.update(actorUpdates);
+			if (!foundry.utils.isEmpty(resourceUpdates)) {
+				const resource = actor.items.get(item.system.consume?.target);
+				if (resource) await resource.update(resourceUpdates);
+			}
+			return true;
+		});
+		if (!committed) return;
 
 		// Initiate measured template creation
 		if (createMeasuredTemplate) {
@@ -763,6 +1036,22 @@ export default class Item5e extends foundry.documents.Item {
 	 * @return {boolean|void}             Return false to block further progress, or return nothing to continue
 	 * @private
 	 */
+	/**
+	 * Recurso da ficha usado como consumo: "primary"/"secondary" ou "extra.<id>".
+	 * @returns {{value:number, max:number, label:string, path:string}|null}
+	 */
+	_resolveSheetResource(target) {
+		const actor = this.actor;
+		if (!actor || !target) return null;
+		if (String(target).startsWith("extra.")) {
+			const id = String(target).slice(6);
+			const r = actor.flags?.trpg?.extraResources?.[id];
+			return r ? { value: Number(r.value) || 0, max: Number(r.max) || 0, label: r.name || "Recurso", path: `flags.trpg.extraResources.${id}.value` } : null;
+		}
+		const r = actor.system.resources?.[target];
+		return r ? { value: Number(r.value) || 0, max: Number(r.max) || 0, label: r.label || target, path: `system.resources.${target}.value` } : null;
+	}
+
 	_handleConsumeResource(itemUpdates, actorUpdates, resourceUpdates) {
 		const actor = this.actor;
 		const itemData = this.system;
@@ -790,6 +1079,13 @@ export default class Item5e extends foundry.documents.Item {
 				resource = actor.items.get(consume.target);
 				quantity = resource ? resource.system.quantity : 0;
 				break;
+			case "resource": {
+				// Recurso da ficha: "primary"/"secondary" (system.resources) ou "extra.<id>" (botão + da aba Combate)
+				const ref = this._resolveSheetResource(consume.target);
+				resource = ref;
+				quantity = Number(ref?.value) || 0;
+				break;
+			}
 			case "charges":
 				resource = actor.items.get(consume.target);
 				if (!resource) break;
@@ -819,6 +1115,9 @@ export default class Item5e extends foundry.documents.Item {
 		switch (consume.type) {
 			case "attribute":
 				actorUpdates[`system.${consume.target}`] = remaining;
+				break;
+			case "resource":
+				actorUpdates[resource.path] = remaining;
 				break;
 			case "ammo":
 			case "material":
@@ -1016,8 +1315,8 @@ export default class Item5e extends foundry.documents.Item {
 		// get the parts and rollData for this item's attack
 		const { parts, rollData } = this.getAttackToHit();
 
-		// Handle ammunition consumption
-		delete this._ammo;
+		// Handle ammunition consumption (a munição deste disparo só substitui a anterior depois de rolar)
+		let ammoCandidate = null;
 		let ammo = null;
 		let ammoUpdate = null;
 		const consume = itemData.consume;
@@ -1027,7 +1326,7 @@ export default class Item5e extends foundry.documents.Item {
 				const q = ammo.system.quantity;
 				const consumeAmount = consume.amount ?? 0;
 				if (q && q - consumeAmount >= 0) {
-					this._ammo = ammo;
+					ammoCandidate = ammo;
 					title += ` [${ammo.name}]`;
 				}
 			}
@@ -1045,6 +1344,7 @@ export default class Item5e extends foundry.documents.Item {
 			data: rollData,
 			title: title,
 			flavor: title,
+			conditionals: this.actor?.getConditionals?.(["all", "attack", ["mwak", "msak"].includes(itemData.actionType) ? "attack.melee" : "attack.ranged"]) ?? [],
 			dialogOptions: {
 				width: 400,
 				top: options.event ? options.event.clientY - 80 : null,
@@ -1058,7 +1358,7 @@ export default class Item5e extends foundry.documents.Item {
 
 		// Expanded critical hit thresholds
 		if (this.type === "weapon" || this.type === "spell") {
-			rollConfig.critical = itemData.critical.threshold;
+			rollConfig.critical = Number(itemData.critical?.threshold) || 20; // ausente/nulo não vira "todo ataque é crítico"
 		}
 
 		// Elven Accuracy
@@ -1072,12 +1372,49 @@ export default class Item5e extends foundry.documents.Item {
 		// Compose calculated roll options with passed-in roll options
 		rollConfig = foundry.utils.mergeObject(rollConfig, options);
 
-		// Invoke the d20 roll helper
-		const roll = await d20Roll(rollConfig);
-		if (roll === false) return null;
+		// Munição reservada ANTES de rolar, na fila de gastos do ator (relê a quantidade): com a última flecha, só um
+		// ataque sai. Fechar a janela devolve a flecha.
+		const amount = Math.max(1, Number(consume?.amount) || 1); // munição sem quantidade configurada gasta 1 por ataque
+		let reserved = null;
+		if (ammo && !foundry.utils.isEmpty(ammoUpdate)) {
+			reserved = await withSpendLock(this.actor, async () => {
+				const fresh = this.actor.items.get(ammo.id);
+				const q = Number(fresh?.system?.quantity) || 0;
+				if (!fresh || q < amount) return null;
+				await fresh.update({ "system.quantity": q - amount });
+				return fresh;
+			});
+			if (!reserved) {
+				ui.notifications.warn(`Sem ${ammo.name} suficiente para este ataque.`);
+				return null;
+			}
+		}
 
-		// Commit ammunition consumption on attack rolls resource consumption if the attack roll was made
-		if (ammo && !foundry.utils.isEmpty(ammoUpdate)) await ammo.update(ammoUpdate);
+		// Invoke the d20 roll helper (erro na rolagem também devolve a munição reservada)
+		let roll = null;
+		try {
+			roll = await d20Roll(rollConfig);
+		} catch (err) {
+			console.error(err);
+			ui.notifications.error(`Erro ao rolar o ataque de ${this.name}.`);
+		}
+		// Janela fechada/cancelada devolve null (v14): devolve a munição reservada
+		if (!roll) {
+			if (reserved) await withSpendLock(this.actor, async () => {
+				const fresh = this.actor.items.get(reserved.id);
+				if (fresh) await fresh.update({ "system.quantity": (Number(fresh.system.quantity) || 0) + amount });
+			});
+			return null;
+		}
+		// A munição deste disparo vale para o dano dele (só troca depois de rolar)
+		if (ammoCandidate) this._ammo = reserved ?? ammoCandidate;
+		else delete this._ammo;
+		// Alvos marcados: acertou/errou contra a CA de cada um (o número da CA só o mestre vê)
+		try {
+			await postAttackTargets(this, roll, rollConfig.critical);
+		} catch (err) {
+			console.error(err);
+		}
 		return roll;
 	}
 
@@ -1093,11 +1430,13 @@ export default class Item5e extends foundry.documents.Item {
 	 * @param {object} [options]      Additional options passed to the damageRoll function
 	 * @return {Promise<Roll>}        A Promise which resolves to the created Roll instance
 	 */
-	rollDamage({ critical = false, event = null, spellLevel = null, versatile = false, options = {} } = {}) {
+	async rollDamage({ critical = false, event = null, spellLevel = null, versatile = false, options = {}, cardId = null } = {}) {
 		if (!this.hasDamage) throw new Error("You may not make a Damage Roll with this Item.");
 		const itemData = this.system;
 		const actorData = this.actor.system;
 		const messageData = { "flags.trpg.roll": { type: "damage", itemId: this.id } };
+		if (cardId) messageData["flags.trpg.cardId"] = cardId;
+		if (itemData.actionType === "heal") critical = false; // cura não tem crítico (nem pelo Alt+clique)
 
 		// Get roll data
 		const parts = itemData.damage.parts.map((d) => d[0]);
@@ -1112,7 +1451,7 @@ export default class Item5e extends foundry.documents.Item {
 			critical: critical ?? event?.altKey ?? false,
 			data: rollData,
 			event: event,
-			fastForward: event ? !event.shiftKey || event.altKey || event.ctrlKey || event.metaKey : false,
+			fastForward: event ? Boolean(event.shiftKey || event.altKey) : false,
 			parts: parts,
 			title: title,
 			flavor: this.labels.damageTypes.length ? `${title} (${this.labels.damageTypes})` : title,
@@ -1132,10 +1471,17 @@ export default class Item5e extends foundry.documents.Item {
 		}
 
 		if (this.type === "weapon" || this.type === "spell") {
-			rollConfig.criticalMultiplier = itemData.critical.multiplier;
+			rollConfig.criticalMultiplier = Number(itemData.critical?.multiplier) || 2;
+		}
+		// Crítico (ajuste "Dano crítico"): bônus sempre multiplicam (½ nível, For, mágico…). "Multiplicar tudo" (padrão
+		// da mesa) multiplica também todos os dados; "Como o livro" (p. 223) multiplica só o dado da arma.
+		if (itemData.actionType === "heal") rollConfig.allowCritical = false; // cura não tem crítico
+		else {
+			rollConfig.multiplyNumeric = true;
+			rollConfig.onlyFirstDie = this.type === "weapon" && criticalMode() === "book";
 		}
 
-		// Scale damage from up-casting spells
+		// Scale damage from up-casting spells + Tormenta RPG rule: +1/2 caster level on damaging spells (never on healing!)
 		if (this.type === "spell") {
 			if (itemData.scaling.mode === "cantrip") {
 				let level;
@@ -1146,6 +1492,31 @@ export default class Item5e extends foundry.documents.Item {
 			} else if (spellLevel && itemData.scaling.mode === "level" && itemData.scaling.formula) {
 				const scaling = itemData.scaling.formula;
 				this._scaleSpellDamage(parts, itemData.level, spellLevel, scaling, rollData);
+			}
+
+		}
+		// ½ nível do conjurador só quando o dano é ROLADO (6d6+3); dano fixo e cura não ganham (p. 148).
+		// Vale também para pergaminho de magia; não soma de novo se a fórmula já traz @meionivel/@halfLevel.
+		if (this.isSpellLike) {
+			const addHalfLevel = this.getFlag("trpg", "addHalfLevel") ?? (itemData.actionType !== "heal");
+			const halfLevel = Math.floor((Number(actorData.details?.level) || 0) / 2);
+			if (addHalfLevel && itemData.actionType !== "heal" && halfLevel > 0 && parts.some(hasDice) && !formulaBonusesTyped(parts).halfLevel) {
+				parts.push("@halfCasterLevel");
+				rollData.halfCasterLevel = halfLevel;
+			}
+		}
+
+		// Dano de arma (p. 223): corpo a corpo / arremesso = dado + ½ nível + For; disparo = dado + ½ nível.
+		// Desligável no ajuste do sistema (armas com bônus já digitado) e por arma (flags.trpg.autoDamage = false).
+		if (this.type === "weapon" && ["mwak", "rwak"].includes(itemData.actionType) && this.weaponAutoDamage) {
+			const extras = this.weaponAutoDamageExtras(parts);
+			if (extras.halfLevel) {
+				parts.push("@halfLevel");
+				rollData.halfLevel = extras.halfLevel;
+			}
+			if (extras.str) {
+				parts.push("@strDamage");
+				rollData.strDamage = extras.str;
 			}
 		}
 
@@ -1159,15 +1530,35 @@ export default class Item5e extends foundry.documents.Item {
 		const ammoData = this._ammo?.system;
 
 		// only add the ammunition damage if the ammution is a consumable with type 'ammo'
-		if (this._ammo && ammoData.type === "consumable" && ammoData.consumableType === "ammo") {
+		// (o tipo "consumable" é do ITEM; consumableType e damage ficam em system)
+		const ammoDamage = (ammoData?.damage?.parts ?? []).map((p) => p[0]).filter(Boolean).join("+");
+		if (this._ammo?.type === "consumable" && ammoData?.consumableType === "ammo" && ammoDamage) {
 			parts.push("@ammo");
-			rollData["ammo"] = ammoData.damage.parts.map((p) => p[0]).join("+");
+			rollData["ammo"] = ammoDamage;
 			rollConfig.flavor += ` [${this._ammo.name}]`;
-			delete this._ammo;
 		}
+		// Partes de dano com tipo (para descontar RD só do físico e RE por energia ao aplicar) e o que fura a RD
+		const baseParts = itemData.damage?.parts ?? [];
+		const ammoType = this._ammo?.system?.damage?.parts?.[0]?.[1] ?? "";
+		rollConfig.partTypes = parts.map((p, i) => (i < baseParts.length ? baseParts[i][1] ?? "" : p === "@ammo" ? ammoType : baseParts[0]?.[1] ?? ""));
+		rollConfig.partCounts = parts.map((p) => {
+			try {
+				return new foundry.dice.Roll(String(p), rollData).terms.length;
+			} catch {
+				return 0;
+			}
+		});
+		const forgedSel = this.flags?.trpg?.forged?.sel ?? {};
+		rollConfig.messageData["flags.trpg.attackInfo"] = {
+			fromWeapon: this.type === "weapon",
+			magic: !!itemData.properties?.mgc || (Number(forgedSel.bonus) || 0) > 0,
+			material: forgedSel.material ?? "",
+		};
 
-		// Call the roll helper utility
-		return damageRoll(foundry.utils.mergeObject(rollConfig, options));
+		// Call the roll helper utility (a munição só é esquecida depois de rolar: fechar a janela não a perde)
+		const dmg = await damageRoll(foundry.utils.mergeObject(rollConfig, options));
+		if (dmg) delete this._ammo;
+		return dmg;
 	}
 
 	/* -------------------------------------------- */
@@ -1177,8 +1568,8 @@ export default class Item5e extends foundry.documents.Item {
 	 * @private
 	 */
 	_scaleCantripDamage(parts, scale, level, rollData) {
-		const add = Math.floor((level + 1) / 6);
-		if (add === 0) return;
+		const add = Math.floor(((Number(level) || 0) + 1) / 6); // ND fracionário ("1/2") ou vazio não vira NaN
+		if (!(add > 0)) return;
 		this._scaleDamage(parts, scale || parts.join(" + "), add, rollData);
 	}
 
@@ -1218,10 +1609,10 @@ export default class Item5e extends foundry.documents.Item {
 
 		// Attempt to simplify by combining like dice terms
 		let simplified = false;
-		if (s.terms[0] instanceof Die && s.terms.length === 1) {
+		if (s.terms[0] instanceof foundry.dice.terms.Die && s.terms.length === 1) {
 			const d0 = p0.terms[0];
 			const s0 = s.terms[0];
-			if (d0 instanceof Die && d0.faces === s0.faces && d0.modifiers.equals(s0.modifiers)) {
+			if (d0 instanceof foundry.dice.terms.Die && d0.faces === s0.faces && d0.modifiers.equals(s0.modifiers)) {
 				d0.number += s0.number;
 				parts[0] = p0.formula;
 				simplified = true;
@@ -1348,7 +1739,10 @@ export default class Item5e extends foundry.documents.Item {
 	 */
 	getRollData() {
 		if (!this.actor) return null;
-		const rollData = this.actor.getRollData();
+		// Mesmas variáveis das rolagens personalizadas (@for @des … @nivel @meionivel @bba) + @halfLevel:
+		// a fórmula do item pode usá-las, e o dano automático não soma de novo o que já estiver digitado.
+		const rollData = this.actor.getPortugueseRollData?.() ?? this.actor.getRollData();
+		rollData.halfLevel = Math.floor((Number(rollData.details?.level) || 0) / 2);
 		rollData.item = foundry.utils.deepClone(this.system);
 
 		// Include an ability score modifier if one exists
@@ -1427,6 +1821,7 @@ export default class Item5e extends foundry.documents.Item {
 				case "versatile":
 					await item.rollDamage({
 						critical: event.altKey,
+						cardId: messageId, // liga o dano ao teste deste cartão
 						event: event,
 						spellLevel: spellLevel,
 						versatile: action === "versatile",
@@ -1436,6 +1831,8 @@ export default class Item5e extends foundry.documents.Item {
 					await item.rollFormula({ event, spellLevel });
 					break;
 				case "save":
+					// Com alvos marcados: teste de cada alvo contra a CD, num cartão só (passou/falhou)
+					if (await postSaveTargets(item, button.dataset.ability, { event, cardId: messageId })) break;
 					const targets = this._getChatCardTargets(card);
 					for (let token of targets) {
 						const speaker = foundry.documents.ChatMessage.getSpeaker({ scene: canvas.scene, token: token });
@@ -1563,6 +1960,12 @@ export default class Item5e extends foundry.documents.Item {
 	/** @inheritdoc */
 	async _preUpdate(changed, options, user) {
 		if (await super._preUpdate(changed, options, user) === false) return false;
+		// Magia com cópias preparadas: ao mudar metamagia/círculo, registra o PM pago por cópia (custo de antes)
+		if (this.type === "spell" && this.preparedCount > 0 && !foundry.utils.hasProperty(changed, "flags.trpg.preparedCosts")) {
+			const touches = ["flags.trpg.metamagics", "flags.trpg.metamagicPM", "flags.trpg.-=metamagicPM", "system.level"].some((k) => foundry.utils.hasProperty(changed, k))
+				|| Object.keys(foundry.utils.flattenObject(changed)).some((k) => k.startsWith("flags.trpg.metamagics"));
+			if (touches) foundry.utils.setProperty(changed, "flags.trpg.preparedCosts", preparedCopyCosts(this.getFlag("trpg", "preparedCosts"), this.preparedCount, this.spellCostPM));
+		}
 		if (this.type !== "class" || this.actor?.type !== "character" || changed.system?.levels === undefined) return;
 
 		const current = Number(this.system.levels) || 1;
@@ -1684,43 +2087,34 @@ export default class Item5e extends foundry.documents.Item {
 	 * @return {Item5e}           The created scroll consumable item
 	 */
 	static async createScrollFromSpell(spell) {
-		// Get spell data
+		// Monta o pergaminho direto da magia: o dnd5e buscava um modelo no compêndio "TRPG.items",
+		// que não existe neste sistema (arrastar magia para o Inventário dava erro e não criava nada).
 		const itemData = spell instanceof Item5e ? spell.toObject() : spell;
-		const { actionType, description, source, activation, duration, target, range, damage, save, level } = itemData.system;
-
-		// Get scroll data
-		const scrollUuid = `Compendium.${CONFIG.TRPG.sourcePacks.ITEMS}.${CONFIG.TRPG.spellScrollIds[level]}`;
-		const scrollItem = await foundry.utils.fromUuid(scrollUuid);
-		const scrollData = scrollItem.system;
-		delete scrollData._id;
-
-		// Split the scroll description into an intro paragraph and the remaining details
-		const scrollDescription = scrollData.description.value;
-		const pdel = "</p>";
-		const scrollIntroEnd = scrollDescription.indexOf(pdel);
-		const scrollIntro = scrollDescription.slice(0, scrollIntroEnd + pdel.length);
-		const scrollDetails = scrollDescription.slice(scrollIntroEnd + pdel.length);
-
-		// Create a composite description from the scroll description and the spell details
-		const desc = `${scrollIntro}<hr/><h3>${itemData.name} (Level ${level})</h3><hr/>${description.value}<hr/><h3>Scroll Details</h3><hr/>${scrollDetails}`;
-
-		// Create the spell scroll data
-		const spellScrollData = foundry.utils.mergeObject(scrollData, {
+		const s = itemData.system ?? {};
+		const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+		const level = Number(s.level) || 0;
+		const desc = `<p><strong>${esc(itemData.name)}</strong> (${level ? `${level}º círculo` : "nível 0"}) escrita em pergaminho. Some ao ser usado.</p><hr/>${s.description?.value ?? ""}`;
+		return {
 			name: `${game.i18n.localize("TRPG.SpellScroll")}: ${itemData.name}`,
+			type: "consumable",
 			img: itemData.img,
-			data: {
-				"description.value": desc.trim(),
-				source,
-				actionType,
-				activation,
-				duration,
-				target,
-				range,
-				damage,
-				save,
+			system: {
+				description: { value: desc, chat: "", unidentified: "" },
+				source: s.source ?? "",
+				quantity: 1,
+				consumableType: "scroll",
+				uses: { value: 1, max: "1", per: "charges", autoDestroy: true },
+				actionType: s.actionType,
+				activation: s.activation,
+				duration: s.duration,
+				target: s.target,
+				range: s.range,
+				damage: s.damage,
+				save: s.save,
+				ability: s.ability ?? "",
 				level,
 			},
-		});
-		return new this(spellScrollData);
+			flags: { trpg: { scrollSpell: true, scrollLevel: level, scrollList: s.spellList ?? "", scrollSchool: s.school ?? "", ...(Array.isArray(itemData.flags?.trpg?.schools) ? { schools: itemData.flags.trpg.schools } : {}), ...(itemData.flags?.trpg?.addHalfLevel !== undefined ? { addHalfLevel: itemData.flags.trpg.addHalfLevel } : {}) } },
+		};
 	}
 }

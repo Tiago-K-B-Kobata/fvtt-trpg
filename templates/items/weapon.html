@@ -17,7 +17,7 @@
 				<li>{{lookup config.weaponTypes system.weaponType }}</li>
 				<li>
 					<select name="system.rarity">
-						{{selectOptions config.itemRarity selected=system.rarity blank=""}}
+						{{selectOptions config.itemRarity selected=system.rarity blank=(localize "TRPG.Rarity")}}
 					</select>
 				</li>
 				<li>
@@ -90,6 +90,25 @@
 			<h3 class="form-header">{{ localize "TRPG.ItemWeaponAttack" }}</h3>
 
 			{{!-- Item Action Template --}} {{> "systems/trpg/templates/items/parts/item-action.html"}}
+
+			{{!-- Tormenta p. 223: dano = dado + ½ nível + For (corpo a corpo/arremesso) ou + ½ nível (disparo) --}}
+			<h3 class="form-header">Dano automático (Tormenta)</h3>
+			<div class="form-group">
+				<label class="checkbox">
+					<input type="checkbox" name="flags.trpg.autoDamage" {{checked weaponAutoDamage}} />
+					Somar ½ nível{{#unless weaponWorldAuto}} <small>(desligado no ajuste do sistema)</small>{{/unless}}
+				</label>
+				<p class="hint">Desmarque se a fórmula de dano desta arma já inclui ½ nível e Força.</p>
+				{{#if weaponTypedBonuses.str}}<p class="hint trpg-warn"><i class="fas fa-triangle-exclamation"></i> A fórmula já tem <code>@mod</code> (Força): a Força automática não é somada de novo.</p>{{/if}}
+				{{#if weaponTypedBonuses.halfLevel}}<p class="hint trpg-warn"><i class="fas fa-triangle-exclamation"></i> A fórmula já tem ½ nível: não é somado de novo.</p>{{/if}}
+			</div>
+			<div class="form-group">
+				<label>Força no dano</label>
+				<select name="flags.trpg.damageStr">
+					{{selectOptions weaponDamageStrChoices selected=weaponDamageStr}}
+				</select>
+				<p class="hint">Arco composto e similares: escolha "Sempre somar Força".</p>
+			</div>
 		</div>
 
 		{{!-- Effects Tab --}}

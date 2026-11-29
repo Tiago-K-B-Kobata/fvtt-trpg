@@ -9,8 +9,22 @@ import { getMessageMode } from "./message-mode.js";
  * @param {number} [options.criticalMultiplier=2]     A critical hit multiplier which is applied to critical hits
  * @param {boolean} [options.multiplyNumeric=false]   Multiply numeric terms by the critical multiplier
  * @param {boolean} [options.powerfulCritical=false]  Apply the "powerful criticals" house rule to critical hits
+ * @param {boolean} [options.onlyFirstDie=false]      Tormenta (p. 223): no crítico só o dado da arma é multiplicado;
+ *                                                    dados extras (ex.: +1d6 de fogo) não. Use com multiplyNumeric.
  *
  */
+/** Monta um termo de fórmula digitada pelo jogador; fórmula inválida vira aviso em vez de quebrar a rolagem. */
+function safeRoll(formula, data, label) {
+	try {
+		const r = new foundry.dice.Roll(formula, data);
+		r.terms; // força a análise
+		return r;
+	} catch (err) {
+		ui.notifications?.warn(`Fórmula inválida ignorada${label ? ` (${label})` : ""}: ${formula}`);
+		return null;
+	}
+}
+
 export default class DamageRoll extends foundry.dice.Roll {
 	constructor(formula, data, options) {
 		super(formula, data, options);
@@ -44,12 +58,14 @@ export default class DamageRoll extends foundry.dice.Roll {
 	 */
 	configureDamage() {
 		let flatBonus = 0;
+		let diceSeen = 0;
 		for (let [i, term] of this.terms.entries()) {
 			// Multiply dice terms
 			if (term instanceof foundry.dice.terms.DiceTerm) {
 				term.options.baseNumber = term.options.baseNumber ?? term.number; // Reset back
 				term.number = term.options.baseNumber;
-				if (this.isCritical) {
+				const isExtraDie = this.options.onlyFirstDie && diceSeen++ > 0;
+				if (this.isCritical && !isExtraDie) {
 					let cm = this.options.criticalMultiplier ?? 2;
 
 					// Powerful critical - maximize damage and reduce the multiplier by 1
@@ -124,6 +140,7 @@ export default class DamageRoll extends foundry.dice.Roll {
 
 		return foundry.applications.api.DialogV2.wait({
 			...options,
+			classes: [...(options.classes ?? []), "dnd5e", "trpg-config-app", "trpg-roll-dialog"], // cores do tema
 			window: { ...options.window, title },
 			content: content.replace(/<\/?form\b[^>]*>/gi, ""),
 			rejectClose: false,
@@ -151,9 +168,11 @@ export default class DamageRoll extends foundry.dice.Roll {
 
 		// Append a situational bonus term
 		if (form.bonus.value) {
-			const bonus = new foundry.dice.Roll(form.bonus.value, this.data);
-			if (!(bonus.terms[0] instanceof foundry.dice.terms.OperatorTerm)) this.terms.push(new foundry.dice.terms.OperatorTerm({ operator: "+" }));
-			this.terms = this.terms.concat(bonus.terms);
+			const bonus = safeRoll(form.bonus.value, this.data, "bônus");
+			if (bonus) {
+				if (!(bonus.terms[0] instanceof foundry.dice.terms.OperatorTerm)) this.terms.push(new foundry.dice.terms.OperatorTerm({ operator: "+" }));
+				this.terms = this.terms.concat(bonus.terms);
+			}
 		}
 
 		// Apply advantage or disadvantage

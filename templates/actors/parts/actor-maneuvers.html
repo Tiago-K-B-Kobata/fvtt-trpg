@@ -1,0 +1,27 @@
+{{!-- Manobras de combate (p. 226–227): teste oposto = BBA + atributo (trocável) + tamanho ±4/categoria
+      + bônus geral + bônus próprio. Fintar = Enganação. Clique abre a janela (condicionais); Shift rola direto. --}}
+{{!-- Acordeão: abre/fecha pela barra; a ficha lembra o estado neste computador (data-trpg-remember) --}}
+<details class="trpg-panel trpg-maneuvers-panel trpg-maneuvers-accordion trpg-accordion" data-trpg-remember="maneuvers">
+	<summary class="trpg-section-bar trpg-bar-with-action" title="Abrir ou fechar as manobras">
+		<span><i class="fas fa-hand-fist" aria-hidden="true"></i> Manobras <small>({{maneuvers.length}})</small></span>
+		<i class="fas fa-chevron-down trpg-accordion-chevron" aria-hidden="true"></i>
+	</summary>
+	<label class="trpg-maneuver-general" title="Bônus em todas as manobras (ex.: Manobrar, itens)">
+		<span>Bônus geral em todas as manobras</span>
+		<input type="text" name="flags.trpg.maneuvers.general" value="{{maneuverGeneral}}" placeholder="+0" aria-label="Bônus geral em manobras" />
+	</label>
+	<div class="trpg-maneuver-grid">
+		{{#each maneuvers as |m|}}
+		<div class="trpg-maneuver-row {{#if m.isFeint}}is-feint{{/if}}" data-maneuver="{{m.id}}">
+			<button type="button" class="trpg-maneuver-roll" data-maneuver-roll="{{m.id}}" title="Rolar {{m.label}}{{#if m.isFeint}} (Enganação){{/if}} — clique: janela com condicionais · Shift: direto">
+				<span class="trpg-maneuver-name">{{m.label}}</span>
+				<strong class="trpg-maneuver-total">{{numberFormat m.total decimals=0 sign=true}}</strong>
+			</button>
+			<select name="flags.trpg.maneuvers.{{m.id}}.ability" aria-label="Atributo de {{m.label}}" title="Atributo usado">
+				{{selectOptions ../abilityOptions selected=m.ability}}
+			</select>
+			<input type="text" name="flags.trpg.maneuvers.{{m.id}}.bonus" value="{{m.bonus}}" placeholder="+0" aria-label="Bônus próprio de {{m.label}}" title="Bônus próprio (ex.: Agarrar Aprimorado +4)" />
+		</div>
+		{{/each}}
+	</div>
+</details>
