@@ -1,8 +1,8 @@
 {
   "id": "trpg",
   "type": "system",
-  "title": "Tormenta RPG e Imp\u00e9rio de Jade",
-  "description": "Um sistema para jogar Tormenta RPG e Imp\u00e9rio de Jade no FoundryVTT.",
+  "title": "Tormenta RPG e Império de Jade",
+  "description": "Um sistema para jogar Tormenta RPG e Império de Jade no FoundryVTT.",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
@@ -48,7 +48,7 @@
     },
     {
       "name": "classes-idj",
-      "label": "Classes (Imp\u00e9rio de Jade)",
+      "label": "Classes (Império de Jade)",
       "path": "packs/classes-idj",
       "private": false,
       "system": "trpg",
@@ -56,14 +56,14 @@
     },
     {
       "name": "habilidades-de-classe-idj",
-      "label": "Habilidades de Classe (Imp\u00e9rio de Jade)",
+      "label": "Habilidades de Classe (Império de Jade)",
       "path": "packs/habilidades-de-classe-idj",
       "private": false,
       "system": "trpg",
       "type": "Item"
     },
     {
-      "label": "Talentos (Imp\u00e9rio de Jade)",
+      "label": "Talentos (Império de Jade)",
       "name": "talentos-idj",
       "path": "packs/talentos-idj",
       "private": false,
@@ -71,7 +71,7 @@
       "type": "Item"
     },
     {
-      "label": "Mercadorias (Imp\u00e9rio de Jade)",
+      "label": "Mercadorias (Império de Jade)",
       "name": "mercadorias-idj",
       "path": "packs/mercadorias-idj",
       "private": false,
@@ -91,7 +91,7 @@
     "needsMigrationVersion": "1.2.2"
   },
   "url": "https://github.com/Tiago-K-B-Kobata/fvtt-trpg",
-  "version": "1.2.11-preview.9",
+  "version": "1.2.11-preview.10",
   "manifest": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/system.json",
-  "download": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/trpg.zip"
+  "download": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/trpg.zip?v=1.2.11-preview.10"
 }
