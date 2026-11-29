@@ -1,4 +1,4 @@
-<form autocomplete="off" onsubmit="event.preventDefault();">
+<div autocomplete="off" onsubmit="event.preventDefault();">
 	{{#*inline "traitList"}}
 	<ol class="trait-list">
 		{{#each choices as |choice key|}}
@@ -18,4 +18,4 @@
 	</div>
 	{{/if}}
 	<button type="submit" name="submit" value="1"><i class="far fa-save"></i> {{ localize "TRPG.TraitSave"}}</button>
-</form>
+</div>

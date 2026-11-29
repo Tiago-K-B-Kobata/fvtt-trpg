@@ -1,31 +1,30 @@
+import ConfigSheet from "./config-sheet.js";
 /**
  * An application class which provides advanced configuration for special character flags which modify an Actor
  * @implements {DocumentSheet}
  */
-export default class ActorSheetFlags extends foundry.appv1.api.DocumentSheet {
-	static get defaultOptions() {
-		return foundry.utils.mergeObject(super.defaultOptions, {
-			id: "actor-flags",
-			classes: ["dnd5e"],
-			template: "systems/trpg/templates/apps/actor-flags.html",
-			width: 500,
-			closeOnSubmit: true,
-		});
-	}
+export default class ActorSheetFlags extends ConfigSheet {
+	static DEFAULT_OPTIONS = {
+		id: "actor-flags",
+		classes: ["dnd5e"],
+		closeOnSubmit: true,
+		position: { width: 500 },
+	};
+	static PARTS = { form: { template: "systems/trpg/templates/apps/actor-flags.html" } };
 
 	/* -------------------------------------------- */
 
 	/** @override */
 	get title() {
-		return `${game.i18n.localize("TRPG.FlagsTitle")}: ${this.object.name}`;
+		return `${game.i18n.localize("TRPG.FlagsTitle")}: ${this.document.name}`;
 	}
 
 	/* -------------------------------------------- */
 
 	/** @override */
-	getData() {
+	_prepareContext() {
 		const data = {};
-		data.actor = this.object;
+		data.actor = this.document;
 		data.classes = this._getClasses();
 		data.hasSpells = this._getSpells();
 		data.flags = this._getFlags();
@@ -41,7 +40,7 @@ export default class ActorSheetFlags extends foundry.appv1.api.DocumentSheet {
 	 * @private
 	 */
 	_getClasses() {
-		const classes = this.object.items.filter((i) => i.type === "class");
+		const classes = this.document.items.filter((i) => i.type === "class");
 		return classes
 			.sort((a, b) => a.name.localeCompare(b.name))
 			.reduce((obj, i) => {
@@ -51,7 +50,7 @@ export default class ActorSheetFlags extends foundry.appv1.api.DocumentSheet {
 	}
 
 	_getSpells() {
-		const spells = this.object.items.filter((i) => i.type === "spell");
+		const spells = this.document.items.filter((i) => i.type === "spell");
 		return spells.length;
 	}
 
@@ -101,7 +100,7 @@ export default class ActorSheetFlags extends foundry.appv1.api.DocumentSheet {
 			{ name: "system.bonuses.spell.dc", label: "TRPG.BonusSpellDC" },
 		];
 		for (let b of bonuses) {
-			b.value = foundry.utils.getProperty(this.object._source, b.name) || "";
+			b.value = foundry.utils.getProperty(this.document._source, b.name) || "";
 		}
 		return bonuses;
 	}
@@ -109,8 +108,8 @@ export default class ActorSheetFlags extends foundry.appv1.api.DocumentSheet {
 	/* -------------------------------------------- */
 
 	/** @override */
-	async _updateObject(event, formData) {
-		const actor = this.object;
+	async _updateConfig(event, formData) {
+		const actor = this.document;
 		let updateData = foundry.utils.expandObject(formData);
 
 		// Unset any flags which are "false"

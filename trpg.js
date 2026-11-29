@@ -20,7 +20,6 @@ import Item5e from "./module/item/entity.js";
 import { Token5e, TokenDocument5e } from "./module/token.js";
 
 // Import Applications
-import { injectActorSheet } from "./module/actor/sheets/base.js";
 import ActorSheet5eCharacter from "./module/actor/sheets/character.js";
 import ActorSheet5eNPC from "./module/actor/sheets/npc.js";
 import AbilityUseDialog from "./module/apps/ability-use-dialog.js";
@@ -36,7 +35,6 @@ import ActiveEffect5e from "./module/active-effect.js";
 import * as chat from "./module/chat.js";
 import * as dice from "./module/dice.js";
 import * as macros from "./module/macros.js";
-import * as migrations from "./module/migration.js";
 
 /* -------------------------------------------- */
 /*  Foundry VTT Initialization                  */
@@ -69,7 +67,6 @@ Hooks.once("init", function () {
 			Token5e,
 		},
 		macros: macros,
-		migrations: migrations,
 		rollItemMacro: macros.rollItemMacro,
 	};
 
@@ -241,8 +238,6 @@ Hooks.on("renderSettings", (app, html) => {
 	button.addEventListener("click", () => window.open("https://jamboeditora.com.br/"));
 	details.append(button);
 });
-//Skill Bonus
-Hooks.on("renderActorSheet", (app, html, data) => injectActorSheet(app, html, data));
 
 // FIXME: This helper is needed for the vehicle sheet. It should probably be refactored.
 Handlebars.registerHelper("getProperty", function (data, property) {

@@ -5,6 +5,20 @@
  */
 export const preloadHandlebarsTemplates = async function () {
 	return foundry.applications.handlebars.loadTemplates([
+		// Sheet bodies
+		"systems/trpg/templates/actors/character-sheet.html",
+		"systems/trpg/templates/actors/limited-sheet.html",
+		"systems/trpg/templates/actors/npc-sheet.html",
+		"systems/trpg/templates/items/backpack.html",
+		"systems/trpg/templates/items/class.html",
+		"systems/trpg/templates/items/consumable.html",
+		"systems/trpg/templates/items/equipment.html",
+		"systems/trpg/templates/items/feat.html",
+		"systems/trpg/templates/items/loot.html",
+		"systems/trpg/templates/items/spell.html",
+		"systems/trpg/templates/items/tool.html",
+		"systems/trpg/templates/items/weapon.html",
+
 		// Shared Partials
 		"systems/trpg/templates/actors/parts/active-effects.html",
 

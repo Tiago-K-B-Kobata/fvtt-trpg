@@ -177,7 +177,9 @@
 	font-size: 13px;
 	color: #191813;
 }
-.dnd5e.sheet .window-content form {
+.dnd5e.sheet .window-content form,
+.dnd5e.sheet .trpg-sheet-body,
+.dnd5e.sheet .trpg-sheet-body > .flexcol {
 	height: 100%;
 	overflow: hidden;
 }

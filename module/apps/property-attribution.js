@@ -4,8 +4,7 @@
  * @typedef {object} AttributionDescription
  * @property {string} label  Descriptive label that will be displayed. If the label is in the form
  *                           of an @ property, the system will try to turn it into a human-readable label.
- * @property {number} mode   Application mode for this step as defined in
- *                           [CONST.ACTIVE_EFFECT_MODES](https://foundryvtt.com/api/module-constants.html#.ACTIVE_EFFECT_MODES).
+ * @property {string} mode   Change type for this step.
  * @property {number} value  Value of this step.
  */
 
@@ -14,14 +13,13 @@
  *
  * @extends {DocumentSheet}
  */
-export default class PropertyAttribution extends foundry.appv1.api.Application {
+export default class PropertyAttribution {
 	/**
 	 * @param {Document} object  The Document that owns the property being attributed.
 	 * @param {AttributionDescription[]} attributions  An array of all the attribution data.
 	 * @param {string} property  Dot separated path to the property.
 	 */
-	constructor(object, attributions, property, options = {}) {
-		super(options);
+	constructor(object, attributions, property) {
 		this.object = object;
 		this.attributions = attributions;
 		this.property = property;
@@ -29,31 +27,16 @@ export default class PropertyAttribution extends foundry.appv1.api.Application {
 
 	/* -------------------------------------------- */
 
-	/** @inheritdoc */
-	static get defaultOptions() {
-		return foundry.utils.mergeObject(super.defaultOptions, {
-			id: "property-attribution",
-			classes: ["dnd5e", "property-attribution"],
-			template: "systems/trpg/templates/apps/property-attribution.html",
-			width: 320,
-			height: "auto",
-		});
-	}
-
-	/* -------------------------------------------- */
-
-	/**
-	 * Render this view as a tooltip rather than a whole window.
-	 * @return {jQuery}  HTML of the rendered tooltip.
-	 */
 	async renderTooltip() {
-		const data = this.getData(this.options);
-		let html = await this._renderInner(data);
-		html[0].classList.add("tooltip");
-		return html;
+		const html = await foundry.applications.handlebars.renderTemplate(
+			"systems/trpg/templates/apps/property-attribution.html", this.getData(),
+		);
+		const template = document.createElement("template");
+		template.innerHTML = html.trim();
+		const tooltip = template.content.firstElementChild;
+		tooltip.classList.add("tooltip");
+		return tooltip;
 	}
-
-	/* -------------------------------------------- */
 
 	getData() {
 		const property = foundry.utils.getProperty(this.object.system, this.property);
@@ -70,7 +53,7 @@ export default class PropertyAttribution extends foundry.appv1.api.Application {
 				if (entry.label.startsWith("@")) {
 					entry.label = this.getPropertyLabel(entry.label.slice(1));
 				}
-				if (entry.mode === CONST.ACTIVE_EFFECT_MODES.ADD && entry.value < 0) {
+				if (entry.mode === "add" && entry.value < 0) {
 					entry.negative = true;
 					entry.value = entry.value * -1;
 				}

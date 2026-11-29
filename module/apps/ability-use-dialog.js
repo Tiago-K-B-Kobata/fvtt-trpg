@@ -2,22 +2,7 @@
  * A specialized Dialog subclass for ability usage
  * @type {Dialog}
  */
-export default class AbilityUseDialog extends foundry.appv1.api.Dialog {
-	constructor(item, dialogData = {}, options = {}) {
-		super(dialogData, options);
-		this.options.classes = ["dnd5e", "dialog"];
-
-		/**
-		 * Store a reference to the Item entity being used
-		 * @type {Item5e}
-		 */
-		this.item = item;
-	}
-
-	/* -------------------------------------------- */
-	/*  Rendering                                   */
-	/* -------------------------------------------- */
-
+export default class AbilityUseDialog {
 	/**
 	 * A constructor function which displays the Spell Cast Dialog app for a given Actor and Item.
 	 * Returns a Promise which resolves to the dialog FormData once the workflow has been completed.
@@ -46,7 +31,7 @@ export default class AbilityUseDialog extends foundry.appv1.api.Dialog {
 			consumeResource: !!itemData.consume.target,
 			consumeUses: uses.per && uses.max > 0,
 			canUse: recharges ? recharge.charged : sufficientUses,
-			createTemplate: game.user.can("TEMPLATE_CREATE") && item.hasAreaTarget,
+			createTemplate: foundry.documents.RegionDocument.canUserCreate(game.user) && item.hasAreaTarget,
 			errors: [],
 		};
 		if (item.type === "spell") this._getSpellData(actorData, itemData, data);
@@ -54,27 +39,18 @@ export default class AbilityUseDialog extends foundry.appv1.api.Dialog {
 		// Render the ability usage template
 		const html = await foundry.applications.handlebars.renderTemplate("systems/trpg/templates/apps/ability-use.html", data);
 
-		// Create the Dialog and return data as a Promise
-		const icon = data.isSpell ? "fa-magic" : "fa-fist-raised";
 		const label = game.i18n.localize("TRPG.AbilityUse" + (data.isSpell ? "Cast" : "Use"));
-		return new Promise((resolve) => {
-			const dlg = new this(item, {
-				title: `${item.name}: ${game.i18n.localize("TRPG.AbilityUseConfig")}`,
-				content: html,
-				buttons: {
-					use: {
-						icon: `<i class="fas ${icon}"></i>`,
-						label: label,
-						callback: (html) => {
-							const fd = new FormDataExtended(html[0].querySelector("form"));
-							resolve(fd.object);
-						},
-					},
-				},
-				default: "use",
-				close: () => resolve(null),
-			});
-			dlg.render(true);
+		return foundry.applications.api.DialogV2.wait({
+			classes: ["dnd5e"],
+			window: { title: `${item.name}: ${game.i18n.localize("TRPG.AbilityUseConfig")}` },
+			content: html.replace(/<\/?form\b[^>]*>/gi, ""),
+			rejectClose: false,
+			buttons: [{
+				action: "use",
+				label,
+				default: true,
+				callback: (_event, button) => new foundry.applications.ux.FormDataExtended(button.form).object,
+			}],
 		});
 	}
 

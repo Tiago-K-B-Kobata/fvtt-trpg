@@ -1,66 +1,16 @@
-/**
- * A helper Dialog subclass for completing a long rest
- * @extends {Dialog}
- */
-export default class LongRestDialog extends foundry.appv1.api.Dialog {
-	constructor(actor, dialogData = {}, options = {}) {
-		super(dialogData, options);
-		this.actor = actor;
-	}
-
-	/* -------------------------------------------- */
-
-	/** @override */
-	static get defaultOptions() {
-		return foundry.utils.mergeObject(super.defaultOptions, {
-			template: "systems/trpg/templates/apps/long-rest.html",
-			classes: ["dnd5e", "dialog"],
-		});
-	}
-
-	/* -------------------------------------------- */
-
-	/** @override */
-	getData() {
-		const data = super.getData();
-		// const variant = game.settings.get("trpg", "restVariant");
-		// data.promptNewDay = variant !== "gritty";     // It's always a new day when resting 1 week
-		// data.newDay = variant === "normal";           // It's probably a new day when resting normally (8 hours)
-		data.newDay = true;
-		return data;
-	}
-
-	/* -------------------------------------------- */
-
-	/**
-	 * A helper constructor function which displays the Long Rest confirmation dialog and returns a Promise once it's
-	 * workflow has been resolved.
-	 * @param {Actor5e} actor
-	 * @return {Promise}
-	 */
-	static async longRestDialog({ actor } = {}) {
-		return new Promise((resolve, reject) => {
-			const dlg = new this(actor, {
-				title: game.i18n.localize("TRPG.LongRest"),
-				buttons: {
-					rest: {
-						icon: '<i class="fas fa-bed"></i>',
-						label: game.i18n.localize("TRPG.Rest"),
-						callback: (html) => {
-							let newDay = true;
-							resolve(newDay);
-						},
-					},
-					cancel: {
-						icon: '<i class="fas fa-times"></i>',
-						label: game.i18n.localize("Cancel"),
-						callback: reject,
-					},
-				},
-				default: "rest",
-				close: reject,
-			});
-			dlg.render(true);
+export default class LongRestDialog {
+	static async longRestDialog() {
+		const content = await foundry.applications.handlebars.renderTemplate(
+			"systems/trpg/templates/apps/long-rest.html",
+			{ newDay: true },
+		);
+		return foundry.applications.api.DialogV2.confirm({
+			classes: ["dnd5e"],
+			window: { title: game.i18n.localize("TRPG.LongRest") },
+			content: content.replace(/<\/?form\b[^>]*>/gi, ""),
+			rejectClose: false,
+			yes: { label: game.i18n.localize("TRPG.Rest"), default: true },
+			no: { label: game.i18n.localize("Cancel") },
 		});
 	}
 }

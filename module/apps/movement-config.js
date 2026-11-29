@@ -1,17 +1,15 @@
+import ConfigSheet from "./config-sheet.js";
 /**
  * A simple form to set actor movement speeds
  * @extends {DocumentSheet}
  */
-export default class ActorMovementConfig extends foundry.appv1.api.DocumentSheet {
+export default class ActorMovementConfig extends ConfigSheet {
 	/** @override */
-	static get defaultOptions() {
-		return foundry.utils.mergeObject(super.defaultOptions, {
-			classes: ["dnd5e"],
-			template: "systems/trpg/templates/apps/movement-config.html",
-			width: 300,
-			height: "auto",
-		});
-	}
+	static DEFAULT_OPTIONS = {
+		classes: ["dnd5e"],
+		position: { width: 300 },
+	};
+	static PARTS = { form: { template: "systems/trpg/templates/apps/movement-config.html" } };
 
 	/* -------------------------------------------- */
 
@@ -23,7 +21,7 @@ export default class ActorMovementConfig extends foundry.appv1.api.DocumentSheet
 	/* -------------------------------------------- */
 
 	/** @override */
-	getData(options) {
+	_prepareContext(options) {
 		const sourceMovement = this.document.system.attributes.movement;
 		const data = {
 			movement: foundry.utils.deepClone(sourceMovement),

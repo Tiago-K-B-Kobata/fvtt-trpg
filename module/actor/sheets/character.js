@@ -11,18 +11,14 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 	 * Define default rendering options for the NPC sheet
 	 * @return {Object}
 	 */
-	static get defaultOptions() {
-		let classes = ["dnd5e", "sheet", "actor", "character"];
-		let height = 680;
+	static DEFAULT_OPTIONS = { classes: ["character"], position: { width: 720, height: 680 } };
+
+	constructor(options) {
+		super(options);
 		if (game.settings.get("trpg", "idjMode")) {
-			classes.push("idj");
-			height = 730;
+			this.options.classes.push("idj");
+			this.position.height = 730;
 		}
-		return foundry.utils.mergeObject(super.defaultOptions, {
-			classes,
-			width: 720,
-			height,
-		});
 	}
 
 	/* -------------------------------------------- */
@@ -30,8 +26,8 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 	/**
 	 * Add some extra data when rendering the sheet to reduce the amount of logic required within the template.
 	 */
-	async getData() {
-		const context = await super.getData();
+	async _prepareContext(options) {
+		const context = await super._prepareContext(options);
 
 		// Temporary HP
 		let hp = context.system.attributes.hp;
@@ -205,18 +201,19 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 	 * Activate event listeners using the prepared sheet HTML
 	 * @param html {jQuery}   The prepared HTML object ready to be rendered into the DOM
 	 */
-	activateListeners(html) {
-		super.activateListeners(html);
+	async _onRender(context, options) {
+		await super._onRender(context, options);
+		const html = this.element;
 		if (!this.isEditable) return;
 
 		// Item State Toggling
-		html.find(".item-toggle").click(this._onToggleItem.bind(this));
+		for (const element of html.querySelectorAll(".item-toggle")) element.addEventListener("click", this._onToggleItem.bind(this));
 
 		// Short and Long Rest
-		html.find(".long-rest").click(this._onLongRest.bind(this));
+		for (const element of html.querySelectorAll(".long-rest")) element.addEventListener("click", this._onLongRest.bind(this));
 
 		// Rollable sheet actions
-		html.find(".rollable[data-action]").click(this._onSheetAction.bind(this));
+		for (const element of html.querySelectorAll(".rollable[data-action]")) element.addEventListener("click", this._onSheetAction.bind(this));
 	}
 
 	/* -------------------------------------------- */
@@ -231,10 +228,11 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 		const button = event.currentTarget;
 		switch (button.dataset.action) {
 			case "convertCurrency":
-				return foundry.appv1.api.Dialog.confirm({
-					title: `${game.i18n.localize("TRPG.CurrencyConvert")}`,
+				return foundry.applications.api.DialogV2.confirm({
+					window: { title: game.i18n.localize("TRPG.CurrencyConvert") },
 					content: `<p>${game.i18n.localize("TRPG.CurrencyConvertHint")}</p>`,
-					yes: () => this.actor.convertCurrency(),
+					rejectClose: false,
+					yes: { callback: () => this.actor.convertCurrency() },
 				});
 			case "rollDeathSave":
 				return this.actor.rollDeathSave({ event: event });
@@ -267,7 +265,7 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 	 */
 	async _onShortRest(event) {
 		event.preventDefault();
-		await this._onSubmit(event);
+		await this.submit();
 		return this.actor.shortRest();
 	}
 
@@ -280,7 +278,7 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 	 */
 	async _onLongRest(event) {
 		event.preventDefault();
-		await this._onSubmit(event);
+		await this.submit();
 		return this.actor.longRest();
 	}
 

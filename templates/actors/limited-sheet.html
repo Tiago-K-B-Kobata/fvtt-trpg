@@ -1,7 +1,7 @@
-<form class="{{cssClass}} flexcol limited" autocomplete="off">
+<div class="{{cssClass}} flexcol limited">
 	{{!-- Sheet Header --}}
 	<header class="sheet-header flexrow">
-		<img class="profile" src="{{actor.img}}" title="{{actor.name}}" data-edit="img" />
+		<img data-action="editImage" class="profile" src="{{actor.img}}" title="{{actor.name}}" data-edit="img" />
 
 		<section class="header-details flexrow">
 			<h1 class="charname">
@@ -12,6 +12,6 @@
 
 	{{!-- Sheet Body --}}
 	<section class="sheet-body">
-		<div class="tab biography">{{editor biographyHTML engine="prosemirror" target="system.details.biography.value" button=true owner=owner editable=editable rollData=rollData}}</div>
+		<div class="tab biography">{{#if editable}}<prose-mirror name="system.details.biography.value" value="{{system.details.biography.value}}" toggled>{{{biographyHTML}}}</prose-mirror>{{else}}{{{biographyHTML}}}{{/if}}</div>
 	</section>
-</form>
+</div>

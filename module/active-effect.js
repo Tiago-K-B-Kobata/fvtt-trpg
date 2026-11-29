@@ -39,7 +39,7 @@ export default class ActiveEffect5e extends foundry.documents.ActiveEffect {
 					},
 				]);
 			case "edit":
-				return effect.sheet.render(true);
+				return effect.sheet.render({ force: true });
 			case "delete":
 				return effect.delete();
 			case "toggle":

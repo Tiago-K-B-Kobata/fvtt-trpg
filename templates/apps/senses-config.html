@@ -1,4 +1,4 @@
-<form autocomplete="off">
+<div autocomplete="off">
 	<p class="notes">{{localize "TRPG.SensesConfigHint"}}</p>
 	{{#each senses as |sense name|}}
 	<div class="form-group">
@@ -17,4 +17,4 @@
 		<input type="text" name="system.attributes.senses.special" value="{{special}}" />
 	</div>
 	<button type="submit" name="submit" value="1"><i class="far fa-save"></i> {{ localize "Submit"}}</button>
-</form>
+</div>

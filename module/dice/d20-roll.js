@@ -1,3 +1,5 @@
+import { getMessageMode } from "./message-mode.js";
+
 /**
  * A type of Roll specific to a d20-based check, save, or attack roll in the 5e system.
  * @param {string} formula                       The string formula to parse
@@ -15,7 +17,7 @@ export default class D20Roll extends foundry.dice.Roll {
 	constructor(formula, data, options) {
 		super(formula, data, options);
 		if (!(this.terms[0] instanceof foundry.dice.terms.Die && this.terms[0].faces === 20)) {
-			throw new Error(`Invalid D20Roll formula provided ${this._formula}`);
+			throw new Error(`Invalid D20Roll formula provided ${this.formula}`);
 		}
 		this.configureModifiers();
 	}
@@ -91,7 +93,7 @@ export default class D20Roll extends foundry.dice.Roll {
 		if (this.options.targetValue) d20.options.target = this.options.targetValue;
 
 		// Re-compile the underlying formula
-		this._formula = this.constructor.getFormula(this.terms);
+		this.resetFormula();
 	}
 
 	/* -------------------------------------------- */
@@ -99,7 +101,7 @@ export default class D20Roll extends foundry.dice.Roll {
 	/** @inheritdoc */
 	async toMessage(messageData = {}, options = {}) {
 		// Evaluate the roll now so we have the results available to determine whether reliable talent came into play
-		if (!this._evaluated) await this.evaluate();
+		if (this.total == null) await this.evaluate();
 
 		// Add appropriate advantage mode message flavor and dnd5e roll flags
 		messageData.flavor = messageData.flavor || this.options.flavor;
@@ -115,8 +117,8 @@ export default class D20Roll extends foundry.dice.Roll {
 		}
 
 		// Record the preferred rollMode
-		options.messageMode ??= options.rollMode ?? this.options.rollMode;
-		return super.toMessage(messageData, options);
+		const { rollMode, messageMode, ...messageOptions } = options;
+		return super.toMessage(messageData, { ...messageOptions, messageMode: getMessageMode(messageMode ?? rollMode ?? this.options.messageMode ?? this.options.rollMode) });
 	}
 
 	/* -------------------------------------------- */
@@ -156,31 +158,21 @@ export default class D20Roll extends foundry.dice.Roll {
 				break;
 		}
 
-		// Create the Dialog window and await submission of the form
-		return new Promise((resolve) => {
-			new foundry.appv1.api.Dialog(
-				{
-					title,
-					content,
-					buttons: {
-						advantage: {
-							label: game.i18n.localize("TRPG.Advantage"),
-							callback: (html) => resolve(this._onDialogSubmit(html, D20Roll.ADV_MODE.ADVANTAGE)),
-						},
-						normal: {
-							label: game.i18n.localize("TRPG.Normal"),
-							callback: (html) => resolve(this._onDialogSubmit(html, D20Roll.ADV_MODE.NORMAL)),
-						},
-						disadvantage: {
-							label: game.i18n.localize("TRPG.Disadvantage"),
-							callback: (html) => resolve(this._onDialogSubmit(html, D20Roll.ADV_MODE.DISADVANTAGE)),
-						},
-					},
-					default: defaultButton,
-					close: () => resolve(null),
-				},
-				options
-			).render(true);
+		return foundry.applications.api.DialogV2.wait({
+			...options,
+			window: { ...options.window, title },
+			content: content.replace(/<\/?form\b[^>]*>/gi, ""),
+			rejectClose: false,
+			buttons: [
+				["advantage", "TRPG.Advantage", D20Roll.ADV_MODE.ADVANTAGE],
+				["normal", "TRPG.Normal", D20Roll.ADV_MODE.NORMAL],
+				["disadvantage", "TRPG.Disadvantage", D20Roll.ADV_MODE.DISADVANTAGE],
+			].map(([action, label, value]) => ({
+				action,
+				label: game.i18n.localize(label),
+				default: action === (defaultButton),
+				callback: (_event, button) => this._onDialogSubmit(button.form, value),
+			})),
 		});
 	}
 
@@ -192,8 +184,7 @@ export default class D20Roll extends foundry.dice.Roll {
 	 * @param {number} advantageMode    The chosen advantage mode
 	 * @private
 	 */
-	_onDialogSubmit(html, advantageMode) {
-		const form = html[0].querySelector("form");
+	_onDialogSubmit(form, advantageMode) {
 
 		// Append a situational bonus term
 		if (form.bonus.value) {
@@ -211,7 +202,7 @@ export default class D20Roll extends foundry.dice.Roll {
 
 		// Apply advantage or disadvantage
 		this.options.advantageMode = advantageMode;
-		this.options.rollMode = form.rollMode.value;
+		this.options.messageMode = form.rollMode.value;
 		this.configureModifiers();
 		return this;
 	}

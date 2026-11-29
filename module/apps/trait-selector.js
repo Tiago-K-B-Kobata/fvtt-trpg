@@ -1,25 +1,23 @@
+import ConfigSheet from "./config-sheet.js";
 /**
  * A specialized form used to select from a checklist of attributes, traits, or properties
  * @extends {DocumentSheet}
  */
-export default class TraitSelector extends foundry.appv1.api.DocumentSheet {
+export default class TraitSelector extends ConfigSheet {
 	/** @inheritdoc */
-	static get defaultOptions() {
-		return foundry.utils.mergeObject(super.defaultOptions, {
-			id: "trait-selector",
-			classes: ["dnd5e", "trait-selector", "subconfig"],
-			title: "Actor Trait Selection",
-			template: "systems/trpg/templates/apps/trait-selector.html",
-			width: 320,
-			height: "auto",
-			choices: {},
-			allowCustom: true,
-			minimum: 0,
-			maximum: null,
-			valueKey: "value",
-			customKey: "custom",
-		});
-	}
+	static DEFAULT_OPTIONS = {
+		id: "trait-selector",
+		classes: ["dnd5e", "trait-selector", "subconfig"],
+		title: "Actor Trait Selection",
+		choices: {},
+		allowCustom: true,
+		minimum: 0,
+		maximum: null,
+		valueKey: "value",
+		customKey: "custom",
+		position: { width: 320 },
+	};
+	static PARTS = { form: { template: "systems/trpg/templates/apps/trait-selector.html" } };
 
 	/* -------------------------------------------- */
 
@@ -41,8 +39,8 @@ export default class TraitSelector extends foundry.appv1.api.DocumentSheet {
 	/* -------------------------------------------- */
 
 	/** @override */
-	getData() {
-		const attr = foundry.utils.getProperty(this.object, this.attribute);
+	_prepareContext() {
+		const attr = foundry.utils.getProperty(this.document, this.attribute);
 		const o = this.options;
 		const value = o.valueKey ? foundry.utils.getProperty(attr, o.valueKey) ?? [] : attr;
 		const custom = o.customKey ? foundry.utils.getProperty(attr, o.customKey) ?? "" : "";
@@ -65,7 +63,7 @@ export default class TraitSelector extends foundry.appv1.api.DocumentSheet {
 	/* -------------------------------------------- */
 
 	/** @override */
-	async _updateObject(event, formData) {
+	async _updateConfig(event, formData) {
 		const o = this.options;
 
 		// Obtain choices
@@ -89,6 +87,6 @@ export default class TraitSelector extends foundry.appv1.api.DocumentSheet {
 		}
 
 		// Update the object
-		this.object.update(updateData);
+		this.document.update(updateData);
 	}
 }

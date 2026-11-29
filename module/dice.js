@@ -1,3 +1,5 @@
+import { getMessageMode } from "./dice/message-mode.js";
+
 export { default as D20Roll } from "./dice/d20-roll.js";
 export { default as DamageRoll } from "./dice/damage-roll.js";
 
@@ -140,14 +142,14 @@ export async function d20Roll({
 	// Handle input arguments
 	const formula = ["1d20"].concat(parts).join(" + ");
 	const { advantageMode, isFF } = _determineAdvantageMode({ advantage, disadvantage, fastForward, event });
-	const defaultRollMode = rollMode || game.settings.get("core", "messageMode");
+	const defaultRollMode = getMessageMode(rollMode);
 	if (chooseModifier && !isFF) data["mod"] = "@mod";
 
 	// Construct the D20Roll instance
 	const roll = new CONFIG.Dice.D20Roll(formula, data, {
 		flavor: flavor || title,
 		advantageMode,
-		rollMode: defaultRollMode,
+		messageMode: defaultRollMode,
 		critical,
 		fumble,
 		targetValue,
@@ -252,14 +254,14 @@ export async function damageRoll({
 	flavor, // Chat Message customization
 } = {}) {
 	// Handle input arguments
-	const defaultRollMode = rollMode || game.settings.get("core", "messageMode");
+	const defaultRollMode = getMessageMode(rollMode);
 
 	// Construct the DamageRoll instance
 	const formula = parts.join(" + ");
 	const { isCritical, isFF } = _determineCriticalMode({ critical, fastForward, event });
 	const roll = new CONFIG.Dice.DamageRoll(formula, data, {
 		flavor: flavor || title,
-		rollMode: defaultRollMode,
+		messageMode: defaultRollMode,
 		critical: isCritical,
 		criticalBonusDice,
 		criticalMultiplier,

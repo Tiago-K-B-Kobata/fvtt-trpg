@@ -7,23 +7,21 @@ import TraitSelector from "./trait-selector.js";
  */
 export default class ProficiencySelector extends TraitSelector {
 	/** @inheritdoc */
-	static get defaultOptions() {
-		return foundry.utils.mergeObject(super.defaultOptions, {
-			title: "Actor Proficiency Selection",
-			type: "",
-			sortCategories: false,
-		});
-	}
+	static DEFAULT_OPTIONS = {
+		title: "Actor Proficiency Selection",
+		type: "",
+		sortCategories: false,
+	};
 
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
-	async getData() {
-		const attr = foundry.utils.getProperty(this.object, this.attribute);
+	async _prepareContext() {
+		const attr = foundry.utils.getProperty(this.document, this.attribute);
 		const value = this.options.valueKey ? foundry.utils.getProperty(attr, this.options.valueKey) ?? [] : attr;
 
 		this.options.choices = CONFIG.TRPG[`${this.options.type}Proficiencies`];
-		const data = super.getData();
+		const data = await super._prepareContext();
 
 		const pack = game.packs.get(CONFIG.TRPG.sourcePacks.ITEMS);
 		const ids = CONFIG.TRPG[`${this.options.type}Ids`];
@@ -74,10 +72,10 @@ export default class ProficiencySelector extends TraitSelector {
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
-	activateListeners(html) {
-		super.activateListeners(html);
+	async _onRender(context, options) {
+		await super._onRender(context, options);
 
-		for (const checkbox of html[0].querySelectorAll("input[type='checkbox']")) {
+		for (const checkbox of this.element.querySelectorAll("input[type='checkbox']")) {
 			if (checkbox.checked) this._onToggleCategory(checkbox);
 		}
 	}
@@ -85,8 +83,8 @@ export default class ProficiencySelector extends TraitSelector {
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
-	async _onChangeInput(event) {
-		super._onChangeInput(event);
+	_onChangeForm(form, event) {
+		super._onChangeForm(form, event);
 
 		if (event.target.tagName === "INPUT") this._onToggleCategory(event.target);
 	}

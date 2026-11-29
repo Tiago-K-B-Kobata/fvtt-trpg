@@ -1,7 +1,7 @@
-<form class="{{cssClass}} flexcol" autocomplete="off">
+<div class="{{cssClass}} flexcol">
 	{{!-- Item Sheet Header --}}
 	<header class="sheet-header flexrow">
-		<img class="profile" src="{{item.img}}" title="{{item.name}}" data-edit="img" />
+		<img data-action="editImage" class="profile" src="{{item.img}}" title="{{item.name}}" data-edit="img" />
 
 		<div class="header-details flexrow">
 			<h1 class="charname">
@@ -23,15 +23,15 @@
 
 	{{!-- Item Sheet Navigation --}}
 	<nav class="sheet-navigation tabs" data-group="primary">
-		<a class="item active" data-tab="description">{{ localize "TRPG.Description" }}</a>
-		<a class="item" data-tab="details">{{ localize "TRPG.Details" }}</a>
+		<a class="item" data-action="tab" data-group="primary" data-tab="description">{{ localize "TRPG.Description" }}</a>
+		<a class="item" data-action="tab" data-group="primary" data-tab="details">{{ localize "TRPG.Details" }}</a>
 	</nav>
 
 	{{!-- Item Sheet Body --}}
 	<section class="sheet-body">
 		{{!-- Description Tab --}}
-		<div class="tab flexrow active" data-group="primary" data-tab="description">
-			{{editor descriptionHTML engine="prosemirror" target="system.description.value" button=true owner=owner editable=editable}}
+		<div class="tab flexrow" data-group="primary" data-tab="description">
+			{{#if editable}}<prose-mirror name="system.description.value" value="{{system.description.value}}" toggled>{{{descriptionHTML}}}</prose-mirror>{{else}}{{{descriptionHTML}}}{{/if}}
 		</div>
 
 		{{!-- Details Tab --}}
@@ -164,4 +164,4 @@
             </div> -->
 		</div>
 	</section>
-</form>
+</div>

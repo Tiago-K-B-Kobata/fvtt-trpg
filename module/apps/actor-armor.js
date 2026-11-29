@@ -1,18 +1,16 @@
+import ConfigSheet from "./config-sheet.js";
 /**
  * Interface for managing a character's armor calculation.
  * @extends {DocumentSheet}
  */
-export default class ActorArmorConfig extends foundry.appv1.api.DocumentSheet {
+export default class ActorArmorConfig extends ConfigSheet {
 	/** @inheritdoc */
-	static get defaultOptions() {
-		return foundry.utils.mergeObject(super.defaultOptions, {
-			id: "actor-armor-config",
-			classes: ["dnd5e", "actor-armor-config"],
-			template: "systems/trpg/templates/apps/actor-armor.html",
-			width: 320,
-			height: "auto",
-		});
-	}
+	static DEFAULT_OPTIONS = {
+		id: "actor-armor-config",
+		classes: ["dnd5e", "actor-armor-config"],
+		position: { width: 320 },
+	};
+	static PARTS = { form: { template: "systems/trpg/templates/apps/actor-armor.html" } };
 
 	/* -------------------------------------------- */
 
@@ -24,9 +22,9 @@ export default class ActorArmorConfig extends foundry.appv1.api.DocumentSheet {
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
-	async getData() {
+	async _prepareContext() {
 		// Get actor AC data
-		const actorData = foundry.utils.deepClone(this.object.system);
+		const actorData = foundry.utils.deepClone(this.document.system);
 		const ac = foundry.utils.getProperty(actorData, "attributes.ac");
 
 		// Get configuration data for the calculation mode
@@ -40,7 +38,7 @@ export default class ActorArmorConfig extends foundry.appv1.api.DocumentSheet {
 		return {
 			ac: ac,
 			calculations: CONFIG.TRPG.armorClasses,
-			value: this.object._computeArmorClass(actorData).value,
+			value: this.document._computeArmorClass(actorData).value,
 			valueDisabled: !["flat", "natural"].includes(ac.calc),
 			formula: ac.calc === "custom" ? ac.formula : cfg.formula,
 			formulaDisabled: ac.calc !== "custom",
@@ -50,9 +48,9 @@ export default class ActorArmorConfig extends foundry.appv1.api.DocumentSheet {
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
-	async _updateObject(event, formData) {
+	async _updateConfig(event, formData) {
 		const ac = foundry.utils.expandObject(formData).ac;
-		return this.object.update({ "system.attributes.ac": ac });
+		return this.document.update({ "system.attributes.ac": ac });
 	}
 
 	/* -------------------------------------------- */
@@ -60,22 +58,24 @@ export default class ActorArmorConfig extends foundry.appv1.api.DocumentSheet {
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
-	async _onChangeInput(event) {
-		await super._onChangeInput(event);
+	async _onChangeForm(formConfig, event) {
+		await super._onChangeForm(formConfig, event);
+		const form = event.target.form;
+		if (!form) return;
 
 		// Reference actor data
-		let actorData = this.object.toObject(false);
+		let actorData = this.document.toObject(false);
 		let ac = actorData.system.attributes.ac;
 
 		// Reference form data
-		const calc = this.form["ac.calc"].value;
+		const calc = form.elements["ac.calc"].value;
 		const cfg = CONFIG.TRPG.armorClasses[calc];
 		const enableFlat = ["flat", "natural"].includes(calc);
 
 		// Handle changes to the calculation mode specifically
-		let formula = this.form["ac.formula"].value;
-		let flat = this.form["ac.flat"].value;
-		if (event.currentTarget.name === "ac.calc") {
+		let formula = form.elements["ac.formula"].value;
+		let flat = form.elements["ac.flat"].value;
+		if (event.target.name === "ac.calc") {
 			formula = calc === "custom" ? ac.formula : cfg.formula;
 			if (enableFlat) flat = ac.flat;
 		}
@@ -83,12 +83,12 @@ export default class ActorArmorConfig extends foundry.appv1.api.DocumentSheet {
 		// Recompute effective AC
 		actorData = foundry.utils.mergeObject(actorData, { "system.attributes.ac": { calc, formula } });
 		if (enableFlat) actorData.system.attributes.ac.flat = flat;
-		ac = this.object._computeArmorClass(actorData.system);
+		ac = this.document._computeArmorClass(actorData.system);
 
 		// Update fields
-		this.form["ac.formula"].value = ac.formula;
-		this.form["ac.formula"].disabled = calc !== "custom";
-		this.form["ac.flat"].value = enableFlat ? ac.flat : ac.value;
-		this.form["ac.flat"].disabled = !enableFlat;
+		form.elements["ac.formula"].value = ac.formula;
+		form.elements["ac.formula"].disabled = calc !== "custom";
+		form.elements["ac.flat"].value = enableFlat ? ac.flat : ac.value;
+		form.elements["ac.flat"].disabled = !enableFlat;
 	}
 }

@@ -1,3 +1,4 @@
+import { getMessageMode } from "../dice/message-mode.js";
 import LongRestDialog from "../apps/long-rest.js";
 import SelectItemsPrompt from "../apps/select-items-prompt.js";
 import { TRPG } from "../config.js";
@@ -567,7 +568,7 @@ export default class Actor5e extends foundry.documents.Actor {
 	/** @inheritdoc */
 	async _preCreate(data, options, user) {
 		await super._preCreate(data, options, user);
-		const sourceId = this.getFlag("core", "sourceId");
+		const sourceId = this._stats?.compendiumSource;
 		if (sourceId?.startsWith("Compendium.")) return;
 
 		// Some sensible defaults for convenience
@@ -982,7 +983,7 @@ export default class Actor5e extends foundry.documents.Actor {
 		// Display success/failure chat message
 		if (chatString) {
 			let chatData = { content: game.i18n.format(chatString, { name: this.name }), speaker };
-			foundry.documents.ChatMessage.applyMode(chatData, roll.options.rollMode);
+			foundry.documents.ChatMessage.applyMode(chatData, getMessageMode(roll.options.messageMode));
 			await foundry.documents.ChatMessage.create(chatData);
 		}
 
@@ -1079,11 +1080,8 @@ export default class Actor5e extends foundry.documents.Actor {
 	async longRest({ dialog = true, chat = true, newDay = true } = {}) {
 		// Maybe present a confirmation dialog
 		if (dialog) {
-			try {
-				newDay = await LongRestDialog.longRestDialog({ actor: this });
-			} catch (err) {
-				return;
-			}
+			newDay = await LongRestDialog.longRestDialog();
+			if (!newDay) return;
 		}
 
 		return this._rest(chat, newDay, true);
@@ -1183,8 +1181,7 @@ export default class Actor5e extends foundry.documents.Actor {
 
 		// Create a chat message
 		let chatData = {
-			user: game.user.id,
-			speaker: { actor: this, alias: this.name },
+			speaker: foundry.documents.ChatMessage.getSpeaker({ actor: this }),
 			flavor: game.i18n.localize(restFlavor),
 			content: game.i18n.format(message, {
 				name: this.name,

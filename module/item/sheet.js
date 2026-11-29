@@ -5,44 +5,47 @@ import TraitSelector from "../apps/trait-selector.js";
  * Override and extend the core ItemSheet implementation to handle specific item types
  * @extends {ItemSheet}
  */
-export default class ItemSheet5e extends foundry.appv1.sheets.ItemSheet {
+export default class ItemSheet5e extends foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2) {
 	constructor(...args) {
 		super(...args);
 
 		// Expand the default size of the class sheet
-		if (this.object.type === "class") {
-			this.options.width = this.position.width = 600;
-			this.options.height = this.position.height = 680;
+		if (this.item.type === "class") {
+			this.position.width = 600;
+			this.position.height = 680;
 		}
 	}
 
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
-	static get defaultOptions() {
-		return foundry.utils.mergeObject(super.defaultOptions, {
-			width: 560,
-			height: 400,
-			classes: ["dnd5e", "sheet", "item"],
-			resizable: true,
-			scrollY: [".tab.details"],
-			tabs: [{ navSelector: ".tabs", contentSelector: ".sheet-body", initial: "description" }],
-		});
-	}
+	static DEFAULT_OPTIONS = {
+		classes: ["dnd5e", "sheet", "item"],
+		position: { width: 560, height: 400 },
+		window: { resizable: true },
+		form: { submitOnChange: true },
+	};
+	static PARTS = { sheet: { template: "systems/trpg/templates/sheet-body.html", scrollable: [".tab.details"] } };
+	static TABS = { primary: { initial: "description", tabs: ["description", "details", "effects"].map((id) => ({ id })) } };
 
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
 	get template() {
-		const path = "systems/trpg/templates/items/";
+		const path = "systems/trpg/templates/items";
 		return `${path}/${this.item.type}.html`;
 	}
 
 	/* -------------------------------------------- */
 
 	/** @override */
-	async getData(options) {
-		const context = super.getData(options);
+	async _prepareContext(options) {
+		const context = await super._prepareContext(options);
+		context.sheetTemplate = this.template;
+		context.item = this.item.toObject(false);
+		context.owner = this.item.isOwner;
+		context.editable = this.isEditable;
+		context.cssClass = this.isEditable ? "editable" : "locked";
 		context.system = context.item.system;
 		context.labels = this.item.labels;
 		context.config = CONFIG.TRPG;
@@ -76,7 +79,6 @@ export default class ItemSheet5e extends foundry.appv1.sheets.ItemSheet {
 
 		context.descriptionHTML = await foundry.applications.ux.TextEditor.enrichHTML(context.system.description.value, {
 			secrets: this.item.isOwner,
-			async: true,
 		});
 		return context;
 	}
@@ -213,20 +215,15 @@ export default class ItemSheet5e extends foundry.appv1.sheets.ItemSheet {
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
-	setPosition(position = {}) {
-		if (!(this._minimized || position.height)) {
-			position.height = this._tabs[0].active === "details" ? "auto" : this.options.height;
-		}
-		return super.setPosition(position);
-	}
+
 
 	/* -------------------------------------------- */
 	/*  Form Submission                             */
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
-	_getSubmitData(updateData = {}) {
-		const formData = foundry.utils.expandObject(super._getSubmitData(updateData));
+	_processFormData(event, form, data) {
+		const formData = super._processFormData(event, form, data);
 
 		// Handle Damage array
 		const damage = formData.system?.damage;
@@ -238,8 +235,8 @@ export default class ItemSheet5e extends foundry.appv1.sheets.ItemSheet {
 			const maxRoll = new foundry.dice.Roll(uses.max);
 			if (!maxRoll.isDeterministic) {
 				uses.max = this.item._source.system.uses.max;
-				this.form.querySelector("input[name='system.uses.max']").value = uses.max;
-				return ui.notifications.error(
+				form.querySelector("input[name='system.uses.max']").value = uses.max;
+				throw new Error(
 					game.i18n.format("TRPG.FormulaCannotContainDiceError", {
 						name: game.i18n.localize("TRPG.LimitedUses"),
 					})
@@ -253,24 +250,29 @@ export default class ItemSheet5e extends foundry.appv1.sheets.ItemSheet {
 		// 	const match = formData.system.identifier.match(dataRgx);
 		// 	if (!match) {
 		// 		formData.system.identifier = this.item._source.system.identifier;
-		// 		this.form.querySelector("input[name='system.identifier']").value = formData.system.identifier;
+		// 		form.querySelector("input[name='system.identifier']").value = formData.system.identifier;
 		// 		return ui.notifications.error(game.i18n.localize("TRPG.IdentifierError"));
 		// 	}
 		// }
 
 		// Return the flattened submission data
-		return foundry.utils.flattenObject(formData);
+		return formData;
 	}
 
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
-	activateListeners(html) {
-		super.activateListeners(html);
+	async _onRender(context, options) {
+		await super._onRender(context, options);
+		const html = this.element;
+		const active = this.tabGroups.primary;
+		for (const tab of html.querySelectorAll('[data-group="primary"][data-tab]')) {
+			tab.classList.toggle("active", tab.dataset.tab === active);
+		}
 		if (this.isEditable) {
-			html.find(".damage-control").click(this._onDamageControl.bind(this));
-			html.find(".trait-selector").click(this._onConfigureTraits.bind(this));
-			html.find(".effect-control").click((ev) => {
+			for (const element of html.querySelectorAll(".damage-control")) element.addEventListener("click", this._onDamageControl.bind(this));
+			for (const element of html.querySelectorAll(".trait-selector")) element.addEventListener("click", this._onConfigureTraits.bind(this));
+			for (const control of html.querySelectorAll(".effect-control")) control.addEventListener("click", (ev) => {
 				if (this.item.isOwned)
 					return ui.notifications.warn("Managing Active Effects within an Owned Item is not currently supported and will be added in a subsequent update.");
 				ActiveEffect5e.onManageActiveEffect(ev, this.item);
@@ -292,14 +294,14 @@ export default class ItemSheet5e extends foundry.appv1.sheets.ItemSheet {
 
 		// Add new damage component
 		if (a.classList.contains("add-damage")) {
-			await this._onSubmit(event); // Submit any unsaved changes
+			await this.submit(); // Submit any unsaved changes
 			const damage = this.item.system.damage;
 			return this.item.update({ "system.damage.parts": damage.parts.concat([["", ""]]) });
 		}
 
 		// Remove a damage component
 		if (a.classList.contains("delete-damage")) {
-			await this._onSubmit(event); // Submit any unsaved changes
+			await this.submit(); // Submit any unsaved changes
 			const li = a.closest(".damage-part");
 			const damage = foundry.utils.deepClone(this.item.system.damage);
 			damage.parts.splice(Number(li.dataset.damagePart), 1);
@@ -339,14 +341,9 @@ export default class ItemSheet5e extends foundry.appv1.sheets.ItemSheet {
 				options.maximum = skills.number;
 				break;
 		}
-		new TraitSelector(this.item, options).render(true);
+		new TraitSelector({ ...options, document: this.item }).render({ force: true });
 	}
 
 	/* -------------------------------------------- */
 
-	/** @inheritdoc */
-	async _onSubmit(...args) {
-		if (this._tabs[0].active === "details") this.position.height = "auto";
-		await super._onSubmit(...args);
-	}
 }

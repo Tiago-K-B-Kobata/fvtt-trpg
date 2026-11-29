@@ -8,18 +8,14 @@ import ActorSheet5e from "../sheets/base.js";
  */
 export default class ActorSheet5eNPC extends ActorSheet5e {
 	/** @override */
-	static get defaultOptions() {
-		let classes = ["dnd5e", "sheet", "actor", "npc"];
-		let height = 680;
+	static DEFAULT_OPTIONS = { classes: ["npc"], position: { width: 605, height: 680 } };
+
+	constructor(options) {
+		super(options);
 		if (game.settings.get("trpg", "idjMode")) {
-			classes.push("idj");
-			height = 752;
+			this.options.classes.push("idj");
+			this.position.height = 752;
 		}
-		return foundry.utils.mergeObject(super.defaultOptions, {
-			classes,
-			width: 605,
-			height,
-		});
 	}
 
 	/* -------------------------------------------- */
@@ -92,8 +88,8 @@ export default class ActorSheet5eNPC extends ActorSheet5e {
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
-	async getData(options) {
-		const context = await super.getData(options);
+	async _prepareContext(options) {
+		const context = await super._prepareContext(options);
 
 		// Challenge Rating
 		const cr = parseFloat(context.system.details.cr || 0);
@@ -130,16 +126,15 @@ export default class ActorSheet5eNPC extends ActorSheet5e {
 	/* -------------------------------------------- */
 
 	/** @override */
-	async _updateObject(event, formData) {
-		// Format NPC Challenge Rating
-		const crs = { "1/8": 0.125, "1/4": 0.25, "1/2": 0.5 };
-		let crv = "system.details.cr";
-		let cr = formData[crv];
-		cr = crs[cr] || parseFloat(cr);
-		if (cr) formData[crv] = cr < 1 ? cr : parseInt(cr);
-
-		// Parent ActorSheet update steps
-		return super._updateObject(event, formData);
+	_processFormData(event, form, formData) {
+		const data = super._processFormData(event, form, formData);
+		const details = data.system?.details;
+		const fractions = { "1/8": 0.125, "1/4": 0.25, "1/2": 0.5 };
+		if (details?.cr !== undefined) {
+			const cr = fractions[details.cr] ?? Number.parseFloat(details.cr);
+			if (Number.isFinite(cr)) details.cr = cr < 1 ? cr : Math.trunc(cr);
+		}
+		return data;
 	}
 
 	/* -------------------------------------------- */
@@ -147,9 +142,11 @@ export default class ActorSheet5eNPC extends ActorSheet5e {
 	/* -------------------------------------------- */
 
 	/** @override */
-	activateListeners(html) {
-		super.activateListeners(html);
-		html.find(".health .rollable").click(this._onRollHPFormula.bind(this));
+	async _onRender(context, options) {
+		await super._onRender(context, options);
+		if (!this.isEditable) return;
+		const html = this.element;
+		for (const element of html.querySelectorAll(".health .rollable")) element.addEventListener("click", this._onRollHPFormula.bind(this));
 	}
 
 	/* -------------------------------------------- */
@@ -159,12 +156,12 @@ export default class ActorSheet5eNPC extends ActorSheet5e {
 	 * @param {Event} event     The original click event
 	 * @private
 	 */
-	_onRollHPFormula(event) {
+	async _onRollHPFormula(event) {
 		event.preventDefault();
 		const formula = this.actor.system.attributes.hp.formula;
 		if (!formula) return;
-		const hp = new foundry.dice.Roll(formula).roll({ async: false }).total;
+		const hp = (await new foundry.dice.Roll(formula).evaluate()).total;
 		foundry.audio.AudioHelper.play({ src: CONFIG.sounds.dice });
-		this.actor.update({ "system.attributes.hp.value": hp, "system.attributes.hp.max": hp });
+		return this.actor.update({ "system.attributes.hp.value": hp, "system.attributes.hp.max": hp });
 	}
 }

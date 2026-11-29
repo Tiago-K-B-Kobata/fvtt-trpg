@@ -1,3 +1,5 @@
+import { getMessageMode } from "./message-mode.js";
+
 /**
  * A type of Roll specific to a damage (or healing) roll in the 5e system.
  * @param {string} formula                       The string formula to parse
@@ -81,7 +83,7 @@ export default class DamageRoll extends foundry.dice.Roll {
 		}
 
 		// Re-compile the underlying formula
-		this._formula = this.constructor.getFormula(this.terms);
+		this.resetFormula();
 	}
 
 	/* -------------------------------------------- */
@@ -93,8 +95,8 @@ export default class DamageRoll extends foundry.dice.Roll {
 			const label = game.i18n.localize("TRPG.CriticalHit");
 			messageData.flavor = messageData.flavor ? `${messageData.flavor} (${label})` : label;
 		}
-		options.messageMode ??= options.rollMode ?? this.options.rollMode;
-		return super.toMessage(messageData, options);
+		const { rollMode, messageMode, ...messageOptions } = options;
+		return super.toMessage(messageData, { ...messageOptions, messageMode: getMessageMode(messageMode ?? rollMode ?? this.options.messageMode ?? this.options.rollMode) });
 	}
 
 	/* -------------------------------------------- */
@@ -120,28 +122,20 @@ export default class DamageRoll extends foundry.dice.Roll {
 			rollModes: Object.fromEntries(Object.entries(CONFIG.ChatMessage.modes).map(([mode, { label }]) => [mode, label])),
 		});
 
-		// Create the Dialog window and await submission of the form
-		return new Promise((resolve) => {
-			new foundry.appv1.api.Dialog(
-				{
-					title,
-					content,
-					buttons: {
-						critical: {
-							condition: allowCritical,
-							label: game.i18n.localize("TRPG.CriticalHit"),
-							callback: (html) => resolve(this._onDialogSubmit(html, true)),
-						},
-						normal: {
-							label: game.i18n.localize(allowCritical ? "TRPG.Normal" : "TRPG.Roll"),
-							callback: (html) => resolve(this._onDialogSubmit(html, false)),
-						},
-					},
-					default: defaultCritical ? "critical" : "normal",
-					close: () => resolve(null),
-				},
-				options
-			).render(true);
+		return foundry.applications.api.DialogV2.wait({
+			...options,
+			window: { ...options.window, title },
+			content: content.replace(/<\/?form\b[^>]*>/gi, ""),
+			rejectClose: false,
+			buttons: [
+				...(allowCritical ? [["critical", "TRPG.CriticalHit", true]] : []),
+				["normal", allowCritical ? "TRPG.Normal" : "TRPG.Roll", false],
+			].map(([action, label, value]) => ({
+				action,
+				label: game.i18n.localize(label),
+				default: action === (allowCritical && defaultCritical ? "critical" : "normal"),
+				callback: (_event, button) => this._onDialogSubmit(button.form, value),
+			})),
 		});
 	}
 
@@ -153,8 +147,7 @@ export default class DamageRoll extends foundry.dice.Roll {
 	 * @param {boolean} isCritical      Is the damage a critical hit?
 	 * @private
 	 */
-	_onDialogSubmit(html, isCritical) {
-		const form = html[0].querySelector("form");
+	_onDialogSubmit(form, isCritical) {
 
 		// Append a situational bonus term
 		if (form.bonus.value) {
@@ -165,7 +158,7 @@ export default class DamageRoll extends foundry.dice.Roll {
 
 		// Apply advantage or disadvantage
 		this.options.critical = isCritical;
-		this.options.rollMode = form.rollMode.value;
+		this.options.messageMode = form.rollMode.value;
 		this.configureDamage();
 		return this;
 	}
@@ -175,7 +168,7 @@ export default class DamageRoll extends foundry.dice.Roll {
 	/** @inheritdoc */
 	static fromData(data) {
 		const roll = super.fromData(data);
-		roll._formula = this.getFormula(roll.terms);
+		roll.resetFormula();
 		return roll;
 	}
 }

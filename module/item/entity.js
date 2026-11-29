@@ -1,3 +1,4 @@
+import { getMessageMode } from "../dice/message-mode.js";
 import AbilityUseDialog from "../apps/ability-use-dialog.js";
 import { TRPG } from "../config.js";
 import { d20Roll, damageRoll, simplifyRollFormula } from "../dice.js";
@@ -863,7 +864,6 @@ export default class Item5e extends foundry.documents.Item {
 
 		// Create the ChatMessage data object
 		const chatData = {
-			user: game.user.id,
 			content: html,
 			flavor: this.system.chatFlavor || this.name,
 			speaker: foundry.documents.ChatMessage.getSpeaker({ actor: this.actor, token }),
@@ -876,7 +876,7 @@ export default class Item5e extends foundry.documents.Item {
 		}
 
 		// Apply the roll mode to adjust message visibility
-		foundry.documents.ChatMessage.applyMode(chatData, rollMode || game.settings.get("core", "messageMode"));
+		foundry.documents.ChatMessage.applyMode(chatData, getMessageMode(rollMode));
 
 		// Create the Chat Message or return its data
 		return createMessage ? foundry.documents.ChatMessage.create(chatData) : chatData;
@@ -897,7 +897,6 @@ export default class Item5e extends foundry.documents.Item {
 
 		// Rich text description
 		data.description.value = await foundry.applications.ux.TextEditor.enrichHTML(data.description.value, {
-			async: true,
 			relativeTo: this,
 			...htmlOptions,
 		});
@@ -1255,13 +1254,12 @@ export default class Item5e extends foundry.documents.Item {
 		const title = `${this.name} - ${game.i18n.localize("TRPG.OtherFormula")}`;
 
 		// Invoke the roll and submit it to chat
-		const roll = await new foundry.dice.Roll(rollData.item.formula, rollData).roll({ async: true });
-		roll.toMessage({
+		const roll = await new foundry.dice.Roll(rollData.item.formula, rollData).evaluate();
+		await roll.toMessage({
 			speaker: foundry.documents.ChatMessage.getSpeaker({ actor: this.actor }),
 			flavor: title,
-			rollMode: game.settings.get("core", "messageMode"),
-			messageData: { "flags.trpg.roll": { type: "other", itemId: this.id } },
-		});
+			flags: { trpg: { roll: { type: "other", itemId: this.id } } },
+		}, { messageMode: game.settings.get("core", "messageMode") });
 		return roll;
 	}
 
@@ -1276,7 +1274,7 @@ export default class Item5e extends foundry.documents.Item {
 		if (!data.recharge.value) return;
 
 		// Roll the check
-		const roll = new foundry.dice.Roll("1d6").roll({ async: true });
+		const roll = await new foundry.dice.Roll("1d6").evaluate();
 		const success = roll.total >= parseInt(data.recharge.value);
 
 		// Display a Chat Message
@@ -1285,7 +1283,7 @@ export default class Item5e extends foundry.documents.Item {
 				flavor: `${game.i18n.format("TRPG.ItemRechargeCheck", { name: this.name })} - ${game.i18n.localize(
 					success ? "TRPG.ItemRechargeSuccess" : "TRPG.ItemRechargeFailure"
 				)}`,
-				speaker: foundry.documents.ChatMessage.getSpeaker({ actor: this.actor, token: this.actor.token }),
+				speaker: foundry.documents.ChatMessage.getSpeaker({ actor: this.actor, token: this.actor?.token }),
 			}),
 		];
 

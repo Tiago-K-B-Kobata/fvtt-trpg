@@ -15,7 +15,7 @@ import Actor5e from "../entity.js";
  * This sheet is an Abstract layer which is not used.
  * @extends {ActorSheet}
  */
-export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
+export default class ActorSheet5e extends foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2) {
 	constructor(...args) {
 		super(...args);
 
@@ -34,12 +34,14 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 	/* -------------------------------------------- */
 
 	/** @override */
-	static get defaultOptions() {
-		return foundry.utils.mergeObject(super.defaultOptions, {
-			scrollY: [".inventory .inventory-list", ".features .inventory-list", ".spellbook .inventory-list", ".effects .inventory-list"],
-			tabs: [{ navSelector: ".tabs", contentSelector: ".sheet-body", initial: "description" }],
-		});
-	}
+	static DEFAULT_OPTIONS = { classes: ["dnd5e", "sheet", "actor"], form: { submitOnChange: true } };
+	static PARTS = {
+		sheet: {
+			template: "systems/trpg/templates/sheet-body.html",
+			scrollable: [".inventory-list"],
+		},
+	};
+	static TABS = { primary: { initial: "attributes", tabs: ["attributes", "inventory", "features", "spellbook", "effects", "biography"].map((id) => ({ id })) } };
 
 	/* -------------------------------------------- */
 
@@ -60,11 +62,13 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 	/* -------------------------------------------- */
 
 	/** @override */
-	async getData(options) {
+	async _prepareContext(options) {
 		// Basic data
 		let isOwner = this.actor.isOwner;
 		const rollData = this.actor.getRollData.bind(this.actor);
 		const context = {
+			...await super._prepareContext(options),
+			sheetTemplate: this.template,
 			owner: isOwner,
 			limited: this.actor.limited,
 			options: this.options,
@@ -146,7 +150,6 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 		context.biographyHTML = await foundry.applications.ux.TextEditor.enrichHTML(context.system.details.biography.value, {
 			secrets: this.actor.isOwner,
 			rollData,
-			async: true,
 		});
 
 		// Prepare warnings
@@ -223,17 +226,17 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 	 * @protected
 	 */
 	_prepareActiveEffectAttributions(target) {
-		return this.actor.effects.reduce((arr, e) => {
+		return this.actor.appliedEffects.reduce((arr, e) => {
 			let source = e.sourceName;
-			if (e.origin === this.actor.uuid) source = e.label;
+			if (e.origin === this.actor.uuid) source = e.name;
 			if (!source) return arr;
 			const value = e.changes.reduce((n, change) => {
 				if (change.key !== target || !Number.isNumeric(change.value)) return n;
-				if (change.mode !== CONST.ACTIVE_EFFECT_MODES.ADD) return n;
+				if (change.type !== "add") return n;
 				return n + Number(change.value);
 			}, 0);
 			if (!value) return arr;
-			arr.push({ value, label: source, mode: CONST.ACTIVE_EFFECT_MODES.ADD });
+			arr.push({ value, label: source, mode: "add" });
 			return arr;
 		}, []);
 	}
@@ -257,7 +260,7 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 				return [
 					{
 						label: game.i18n.localize("TRPG.ArmorClassFlat"),
-						mode: CONST.ACTIVE_EFFECT_MODES.OVERRIDE,
+						mode: "override",
 						value: ac.flat,
 					},
 				];
@@ -266,7 +269,7 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 			case "natural":
 				attribution.push({
 					label: game.i18n.localize("TRPG.ArmorClassNatural"),
-					mode: CONST.ACTIVE_EFFECT_MODES.OVERRIDE,
+					mode: "override",
 					value: ac.flat,
 				});
 				break;
@@ -277,20 +280,20 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 				if (halfLevel) {
 					attribution.push({
 						label: game.i18n.localize("TRPG.ArmorClassHalfLevel"),
-						mode: CONST.ACTIVE_EFFECT_MODES.ADD,
+						mode: "add",
 						value: halfLevel,
 					});
 				}
 				const hasArmor = !!this.actor.armor;
 				attribution.push({
 					label: hasArmor ? this.actor.armor.name : game.i18n.localize("TRPG.ArmorClassUnarmored"),
-					mode: CONST.ACTIVE_EFFECT_MODES.OVERRIDE,
+					mode: "override",
 					value: hasArmor ? this.actor.armor.system.armor.value : 10,
 				});
 				if (ac.dex !== 0) {
 					attribution.push({
 						label: game.i18n.localize("TRPG.AbilityDex"),
-						mode: CONST.ACTIVE_EFFECT_MODES.ADD,
+						mode: "add",
 						value: ac.dex,
 					});
 				}
@@ -307,13 +310,13 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 					if (Number.isNumeric(value)) base -= Number(value);
 					attribution.push({
 						label: match,
-						mode: CONST.ACTIVE_EFFECT_MODES.ADD,
+						mode: "add",
 						value: foundry.utils.getProperty(data, term),
 					});
 				}
 				attribution.unshift({
 					label: game.i18n.localize("TRPG.PropertyBase"),
-					mode: CONST.ACTIVE_EFFECT_MODES.OVERRIDE,
+					mode: "override",
 					value: base,
 				});
 				break;
@@ -323,7 +326,7 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 		if (ac.shield !== 0)
 			attribution.push({
 				label: this.actor.shield?.name ?? game.i18n.localize("TRPG.EquipmentShield"),
-				mode: CONST.ACTIVE_EFFECT_MODES.ADD,
+				mode: "add",
 				value: ac.shield,
 			});
 
@@ -334,7 +337,7 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 		if (ac.cover !== 0)
 			attribution.push({
 				label: game.i18n.localize("TRPG.Cover"),
-				mode: CONST.ACTIVE_EFFECT_MODES.ADD,
+				mode: "add",
 				value: ac.cover,
 			});
 		return attribution;
@@ -542,76 +545,92 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
   /* -------------------------------------------- */
 
 	/** @inheritdoc */
-	activateListeners(html) {
+	async _onRender(context, options) {
+		await super._onRender(context, options);
+		const html = this.element;
+		const active = this.tabGroups.primary;
+		for (const tab of html.querySelectorAll('[data-group="primary"][data-tab]')) {
+			tab.classList.toggle("active", tab.dataset.tab === active);
+		}
 		// Activate Item Filters
-		const filterLists = html.find(".filter-list");
-		filterLists.each(this._initializeFilterItemList.bind(this));
-		filterLists.on("click", ".filter-item", this._onToggleFilter.bind(this));
+		for (const list of html.querySelectorAll(".filter-list")) {
+			this._initializeFilterItemList(list);
+			for (const filter of list.querySelectorAll(".filter-item")) {
+				filter.addEventListener("click", this._onToggleFilter.bind(this));
+			}
+		}
 
 		// Item summaries
-		html.find(".item .item-name.rollable h4").click((event) => this._onItemSummary(event));
+		for (const element of html.querySelectorAll(".item .item-name.rollable h4")) element.addEventListener("click", (event) => this._onItemSummary(event));
 
 		// View Item Sheets
-		html.find(".item-edit").click(this._onItemEdit.bind(this));
+		for (const element of html.querySelectorAll(".item-edit")) element.addEventListener("click", this._onItemEdit.bind(this));
 
 		// Property attributions
-		html.find(".attributable").mouseover(this._onPropertyAttribution.bind(this));
+		for (const element of html.querySelectorAll(".attributable")) element.addEventListener("mouseover", this._onPropertyAttribution.bind(this));
 
 		// Editable Only Listeners
 		if (this.isEditable) {
 			// Input focus and update
-			const inputs = html.find("input");
-			inputs.focus((ev) => ev.currentTarget.select());
-			inputs.addBack().find('[data-dtype="Number"]').change(this._onChangeInputDelta.bind(this));
+			for (const input of html.querySelectorAll("input")) {
+				input.addEventListener("focus", () => input.select());
+				if (input.dataset.dtype === "Number") {
+					input.addEventListener("change", this._onChangeInputDelta.bind(this));
+				}
+			}
 
 			// Saving Throw Proficiency
-			html.find(".save-proficiency").on("click contextmenu", this._onToggleSaveProficiency.bind(this));
+			for (const element of html.querySelectorAll(".save-proficiency")) {
+				for (const type of ["click", "contextmenu"]) element.addEventListener(type, this._onToggleSaveProficiency.bind(this));
+			}
 
 			// Toggle Skill Proficiency
-			html.find(".skill-proficiency").on("click contextmenu", this._onCycleSkillProficiency.bind(this));
+			for (const element of html.querySelectorAll(".skill-proficiency")) {
+				for (const type of ["click", "contextmenu"]) element.addEventListener(type, this._onCycleSkillProficiency.bind(this));
+			}
 
 			// Trait Selector
-			html.find(".proficiency-selector").click(this._onProficiencySelector.bind(this));
-			html.find(".trait-selector").click(this._onTraitSelector.bind(this));
+			for (const element of html.querySelectorAll(".proficiency-selector")) element.addEventListener("click", this._onProficiencySelector.bind(this));
+			for (const element of html.querySelectorAll(".trait-selector")) element.addEventListener("click", this._onTraitSelector.bind(this));
 
 			// Configure Special Flags
-			html.find(".config-button").click(this._onConfigMenu.bind(this));
+			for (const element of html.querySelectorAll(".config-button")) element.addEventListener("click", this._onConfigMenu.bind(this));
 
 			// Owned Item management
-			html.find(".item-create").click(this._onItemCreate.bind(this));
-			html.find(".item-delete").click(this._onItemDelete.bind(this));
-			html.find(".item-uses input")
-				.click((ev) => ev.target.select())
-				.change(this._onUsesChange.bind(this));
-			html.find(".slot-max-override").click(this._onSpellSlotOverride.bind(this));
+			for (const element of html.querySelectorAll(".item-create")) element.addEventListener("click", this._onItemCreate.bind(this));
+			for (const element of html.querySelectorAll(".item-delete")) element.addEventListener("click", this._onItemDelete.bind(this));
+			for (const input of html.querySelectorAll(".item-uses input")) {
+				input.addEventListener("click", () => input.select());
+				input.addEventListener("change", this._onUsesChange.bind(this));
+			}
+			for (const element of html.querySelectorAll(".slot-max-override")) element.addEventListener("click", this._onSpellSlotOverride.bind(this));
 
 			// Active Effect management
-			html.find(".effect-control").click((ev) => ActiveEffect5e.onManageActiveEffect(ev, this.actor));
+			for (const element of html.querySelectorAll(".effect-control")) element.addEventListener("click", (ev) => ActiveEffect5e.onManageActiveEffect(ev, this.actor));
 		}
 
 		// Owner Only Listeners
 		if (this.actor.isOwner) {
 			// Ability Checks
-			html.find(".ability-name").click(this._onRollAbilityTest.bind(this));
+			for (const element of html.querySelectorAll(".ability-name")) element.addEventListener("click", this._onRollAbilityTest.bind(this));
 
 			//Saving Throw
-			html.find(".save-name").click(this._onRollSaveTest.bind(this));
+			for (const element of html.querySelectorAll(".save-name")) element.addEventListener("click", this._onRollSaveTest.bind(this));
 
 			// Roll Skill Checks
-			html.find(".skill-name").click(this._onRollSkillCheck.bind(this));
+			for (const element of html.querySelectorAll(".skill-name")) element.addEventListener("click", this._onRollSkillCheck.bind(this));
 
 			// Item Rolling
-			html.find(".item .item-image").click((event) => this._onItemRoll(event));
-			html.find(".item .item-recharge").click((event) => this._onItemRecharge(event));
+			for (const element of html.querySelectorAll(".item .item-image")) element.addEventListener("click", (event) => this._onItemRoll(event));
+			for (const element of html.querySelectorAll(".item .item-recharge")) element.addEventListener("click", (event) => this._onItemRecharge(event));
 		}
 
 		// Otherwise remove rollable classes
 		else {
-			html.find(".rollable").each((i, el) => el.classList.remove("rollable"));
+			html.querySelectorAll(".rollable").forEach((element) => element.classList.remove("rollable"));
 		}
 
-		// Handle default listeners last so system listeners are triggered first
-		super.activateListeners(html);
+		if (this.isEditable) injectActorSheet(this, html);
 	}
 
 	/* -------------------------------------------- */
@@ -620,7 +639,7 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 	 * Initialize Item list filters by activating the set of filters which are currently applied
 	 * @private
 	 */
-	_initializeFilterItemList(i, ul) {
+	_initializeFilterItemList(ul) {
 		const set = this._filters[ul.dataset.filter];
 		const filters = ul.querySelectorAll(".filter-item");
 		for (let li of filters) {
@@ -642,7 +661,7 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 		const value = input.value;
 		if (["+", "-"].includes(value[0])) {
 			let delta = parseFloat(value);
-			input.value = foundry.utils.getProperty(this.actor.system, input.name) + delta;
+			input.value = foundry.utils.getProperty(this.actor, input.name) + delta;
 		} else if (value[0] === "=") {
 			input.value = value.slice(1);
 		}
@@ -661,22 +680,22 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 		let app;
 		switch (button.dataset.action) {
 			case "armor":
-				app = new ActorArmorConfig(this.object);
+				app = new ActorArmorConfig({ document: this.actor });
 				break;
 			case "movement":
-				app = new ActorMovementConfig(this.object);
+				app = new ActorMovementConfig({ document: this.actor });
 				break;
 			case "flags":
-				app = new ActorSheetFlags(this.object);
+				app = new ActorSheetFlags({ document: this.actor });
 				break;
 			case "senses":
-				app = new ActorSensesConfig(this.object);
+				app = new ActorSensesConfig({ document: this.actor });
 				break;
 			case "type":
-				app = new ActorTypeConfig(this.object);
+				app = new ActorTypeConfig({ document: this.actor });
 				break;
 		}
-		app?.render(true);
+		app?.render({ force: true });
 	}
 
 	/* -------------------------------------------- */
@@ -700,10 +719,28 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 		field.value = levels[next];
 
 		// Update the field value and save the form
-		return this._onSubmit(event);
+		return this.submit();
 	}
 
 	/* -------------------------------------------- */
+
+	async _onDropItem(event, item) {
+		if (!this.isEditable) return null;
+		if (item.parent === this.actor) return super._onDropItem(event, item);
+		const source = item.toObject();
+		if (item.pack) source._stats = { ...source._stats, compendiumSource: item.uuid };
+		const [created] = await this._onDropItemCreate(source, event);
+		return created ?? null;
+	}
+
+	async _onDropFolder(event, folder) {
+		if (!this.isEditable || folder.type !== "Item") return null;
+		for (const entry of folder.contents) {
+			const item = entry instanceof foundry.documents.Item ? entry : await folder.compendium?.getDocument(entry._id);
+			if (item) await this._onDropItem(event, item);
+		}
+		return folder;
+	}
 
 	/** @override */
 	async _onDropItemCreate(itemData, event) {
@@ -726,7 +763,7 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 		}
 
 		// Create a Consumable spell scroll on the Inventory tab
-		if (itemData.type === "spell" && this._tabs[0]?.active === "inventory") {
+		if (itemData.type === "spell" && this.tabGroups.primary === "inventory") {
 			const scroll = await Item5e.createScrollFromSpell(itemData);
 			itemData = scroll;
 		}
@@ -757,7 +794,7 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 		}
 
 		// Create the owned item as normal
-		return super._onDropItemCreate(itemData, event);
+		return this.actor.createEmbeddedDocuments("Item", [itemData]);
 	}
 
 	/* -------------------------------------------- */
@@ -835,23 +872,25 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 	 */
 	async _onItemSummary(event) {
 		event.preventDefault();
-		let li = $(event.currentTarget).parents(".item"),
-			item = this.actor.items.get(li.data("item-id")),
-			chatData = await item.getChatData({ secrets: this.actor.isOwner });
-
-		// Toggle summary
-		if (li.hasClass("expanded")) {
-			let summary = li.children(".item-summary");
-			summary.slideUp(200, () => summary.remove());
-		} else {
-			let div = $(`<div class="item-summary">${chatData.description.value}</div>`);
-			let props = $(`<div class="item-properties"></div>`);
-			chatData.properties.forEach((p) => props.append(`<span class="tag">${p}</span>`));
-			div.append(props);
-			li.append(div.hide());
-			div.slideDown(200);
-		}
-		li.toggleClass("expanded");
+		const row = event.currentTarget.closest(".item");
+		const item = this.actor.items.get(row.dataset.itemId);
+		if (row.classList.toggle("expanded")) {
+			const data = await item.getChatData({ secrets: this.actor.isOwner });
+			if (!row.classList.contains("expanded")) return;
+			const summary = document.createElement("div");
+			summary.className = "item-summary";
+			summary.innerHTML = data.description.value;
+			const properties = document.createElement("div");
+			properties.className = "item-properties";
+			for (const property of data.properties) {
+				const tag = document.createElement("span");
+				tag.className = "tag";
+				tag.textContent = property;
+				properties.append(tag);
+			}
+			summary.append(properties);
+			row.append(summary);
+		} else row.querySelector(".item-summary")?.remove();
 	}
 
 	/* -------------------------------------------- */
@@ -882,7 +921,7 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 		event.preventDefault();
 		const li = event.currentTarget.closest(".item");
 		const item = this.actor.items.get(li.dataset.itemId);
-		return item.sheet.render(true);
+		return item.sheet.render({ force: true });
 	}
 
 	/* -------------------------------------------- */
@@ -907,8 +946,9 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 	 * @private
 	 */
 	async _onPropertyAttribution(event) {
-		const existingTooltip = event.currentTarget.querySelector("div.tooltip");
-		const property = event.currentTarget.dataset.property;
+		const target = event.currentTarget;
+		const existingTooltip = target.querySelector("div.tooltip");
+		const property = target.dataset.property;
 		if (existingTooltip || !property) return;
 		const data = this.actor.system;
 		let attributions;
@@ -919,7 +959,7 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 		}
 		if (!attributions) return;
 		const html = await new PropertyAttribution(this.actor, attributions, property).renderTooltip();
-		event.currentTarget.insertAdjacentElement("beforeend", html[0]);
+		if (target.isConnected && !target.querySelector("div.tooltip")) target.append(html);
 	}
 
 	/* -------------------------------------------- */
@@ -1004,7 +1044,7 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 		const label = a.parentElement.querySelector("label");
 		const options = { name: a.dataset.target, title: label.innerText, type: a.dataset.type };
 		if (options.type === "tool") options.sortCategories = true;
-		return new ProficiencySelector(this.actor, options).render(true);
+		return new ProficiencySelector({ ...options, document: this.actor }).render({ force: true });
 	}
 
 	/* -------------------------------------------- */
@@ -1020,124 +1060,53 @@ export default class ActorSheet5e extends foundry.appv1.sheets.ActorSheet {
 		const label = a.parentElement.querySelector("label");
 		const choices = CONFIG.TRPG[a.dataset.options];
 		const options = { name: a.dataset.target, title: label.innerText, choices };
-		return new TraitSelector(this.actor, options).render(true);
+		return new TraitSelector({ ...options, document: this.actor }).render({ force: true });
 	}
 }
 
-export function injectActorSheet(app, html, data) {
+function injectActorSheet(app, html) {
 	if (!game.settings.get("trpg", "customizeSkills")) return;
-	html.find(".skills-list").addClass("skill-customize");
-
-	const skillRowSelector = ".skills-list .skill";
-
 	const actor = app.actor;
+	html.querySelector(".skills-list")?.classList.add("skill-customize");
+	for (const row of html.querySelectorAll(".skills-list .skill, .attribute .skill")) {
+		const skill = row.dataset.skill;
+		const key = skill ?? row.dataset.save;
+		const anchor = row.querySelector(skill ? ".skill-ability" : ".save-name");
+		if (!key || !anchor) continue;
 
-	html.find(skillRowSelector).each(function () {
-		const skillElem = $(this);
-		const skillKey = $(this).attr("data-skill");
-		const bonusKey = `${skillKey}.skill-bonus`;
-		const selectedAbility = actor.system.skills[skillKey].ability;
-
-		let selectElement = $("<select>");
-		selectElement.addClass("skill-ability-select");
-		const abilities = game.settings.get("trpg", "idjMode") ? Object.keys(actor.system.abilities) : Object.keys(actor.system.abilities).filter((e) => e !== "hon");
-		abilities.forEach((ability) => {
-			let abilityOption = $("<option>");
-			let abilityKey = ability.charAt(0).toUpperCase() + ability.slice(1);
-			let abilityString = game.i18n.localize(`TRPG.Ability${abilityKey}`).slice(0, 3);
-
-			abilityOption.attr("value", ability);
-
-			if (ability === selectedAbility) {
-				abilityOption.attr("selected", "true");
-			}
-
-			abilityOption.text(abilityString);
-			selectElement.append(abilityOption);
-		});
-
-		selectElement.change(function (event) {
-			const changes = {
-				system: {
-					skills: {
-						[skillKey]: {
-							ability: event.target.value
-						}
-					}
+		const input = document.createElement("input");
+		input.type = "text";
+		input.size = 2;
+		input.className = "skill-cust-bonus";
+		const flag = `${key}.skill-bonus`;
+		const restore = () => { input.value = actor.getFlag("trpg", flag) || "-"; };
+		restore();
+		input.addEventListener("click", () => input.select());
+		input.addEventListener("change", async () => {
+			const bonus = input.value.trim();
+			try {
+				if (bonus === "-" || bonus === "0" || bonus === "") {
+					await actor.unsetFlag("trpg", flag);
+				} else {
+					const roll = await new foundry.dice.Roll(`1d20 + ${bonus}`).evaluate({ allowInteractive: false });
+					if (Number.isFinite(roll.total)) await actor.setFlag("trpg", flag, bonus);
 				}
-			};
-			actor.update(changes);
-		});
-
-		let textBoxElement = $('<input type="text" size=2>');
-		textBoxElement.addClass("skill-cust-bonus");
-		textBoxElement.val(actor.getFlag("trpg", bonusKey) || "-");
-
-		textBoxElement.click(function () {
-			$(this).select();
-		});
-
-		textBoxElement.change(async function (event) {
-			const bonusValue = event.target.value;
-			if (bonusValue === "-" || bonusValue === "0") {
-				await actor.unsetFlag("trpg", bonusKey);
-				textBoxElement.val("-");
-			} else {
-				try {
-					const rollResult = await new foundry.dice.Roll(`1d20 + ${bonusValue}`).roll({ async: false });
-					const valid = !isNaN(rollResult._total);
-
-					if (valid) {
-						await actor.setFlag("trpg", bonusKey, bonusValue);
-					} else {
-						textBoxElement.val(actor.getFlag("trpg", bonusKey) || "-");
-					}
-				} catch (err) {
-					textBoxElement.val(actor.getFlag("trpg", bonusKey) || "-");
-				}
+			} catch (error) {
+				ui.notifications.warn(error.message);
+			} finally {
+				restore();
 			}
 		});
-
-		skillElem.find(".skill-ability").after(selectElement);
-		skillElem.find(".skill-ability").detach();
-		selectElement.after(textBoxElement);
-	});
-
-	html.find(".attribute .skill").each(function () {
-		const skillElem = $(this);
-		const skillKey = $(this).attr("data-save");
-		const bonusKey = `${skillKey}.skill-bonus`;
-		const selectedAbility = actor.system.saves[skillKey].ability;
-
-		let textBoxElement = $('<input type="text" size=2>');
-		textBoxElement.addClass("skill-cust-bonus");
-		textBoxElement.val(actor.getFlag("trpg", bonusKey) || "-");
-
-		textBoxElement.click(function () {
-			$(this).select();
-		});
-
-		textBoxElement.change(async function (event) {
-			const bonusValue = event.target.value;
-			if (bonusValue === "-" || bonusValue === "0") {
-				await actor.unsetFlag("trpg", bonusKey);
-				textBoxElement.val("-");
-			} else {
-				try {
-					const rollResult = await new foundry.dice.Roll(`1d20 + ${bonusValue}`).roll({ async: false });
-					const valid = !isNaN(rollResult._total);
-
-					if (valid) {
-						await actor.setFlag("trpg", bonusKey, bonusValue);
-					} else {
-						textBoxElement.val(actor.getFlag("trpg", bonusKey) || "-");
-					}
-				} catch (err) {
-					textBoxElement.val(actor.getFlag("trpg", bonusKey) || "-");
-				}
-			}
-		});
-
-		skillElem.find(".save-name").after(textBoxElement);
-	});
+		anchor.after(input);
+		if (!skill) continue;
+		const select = document.createElement("select");
+		select.className = "skill-ability-select";
+		for (const ability of Object.keys(actor.system.abilities)) {
+			if (ability === "hon" && !game.settings.get("trpg", "idjMode")) continue;
+			const label = CONFIG.TRPG.abilityAbbreviations[ability];
+			select.add(new Option(label, ability, false, ability === actor.system.skills[skill].ability));
+		}
+		select.addEventListener("change", () => actor.update({ [`system.skills.${skill}.ability`]: select.value }));
+		anchor.replaceWith(select);
+	}
 }

@@ -1,17 +1,15 @@
+import ConfigSheet from "./config-sheet.js";
 /**
  * A simple form to set Actor movement speeds.
  * @extends {DocumentSheet}
  */
-export default class ActorSensesConfig extends foundry.appv1.api.DocumentSheet {
+export default class ActorSensesConfig extends ConfigSheet {
 	/** @inheritdoc */
-	static get defaultOptions() {
-		return foundry.utils.mergeObject(super.defaultOptions, {
-			classes: ["dnd5e"],
-			template: "systems/trpg/templates/apps/senses-config.html",
-			width: 300,
-			height: "auto",
-		});
-	}
+	static DEFAULT_OPTIONS = {
+		classes: ["dnd5e"],
+		position: { width: 300 },
+	};
+	static PARTS = { form: { template: "systems/trpg/templates/apps/senses-config.html" } };
 
 	/* -------------------------------------------- */
 
@@ -23,7 +21,7 @@ export default class ActorSensesConfig extends foundry.appv1.api.DocumentSheet {
 	/* -------------------------------------------- */
 
 	/** @inheritdoc */
-	getData(options) {
+	_prepareContext(options) {
 		const senses = this.document.system.attributes.senses;
 		const data = {
 			senses: {},
