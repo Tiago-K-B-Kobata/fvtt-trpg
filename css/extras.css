@@ -4,31 +4,41 @@
 	border: 1px solid transparent;
 }
 
-/*Skill Customization */
+/* Skill customization */
 .dnd5e.sheet.actor .skills-list > .skill > .skill-cust-bonus,
 .dnd5e.sheet.actor .attribute .skill .skill-cust-bonus,
 .dnd5e.sheet.actor .skills-list > .skill > .skill-ability-select {
-	flex: 0 0 1px;
-	margin-right: 2px;
-	font-family: Signika;
-	height: 1rem;
+	box-sizing: border-box;
+	align-self: center;
+	height: 18px;
+	min-height: 0;
+	margin: 0 2px 0 0;
+	border: 1px solid #8e887a;
+	border-radius: 3px;
+	background-color: #fff9;
+	color: #191813;
+	font: inherit;
+	font-size: 11px;
+	line-height: normal;
 }
 
 .dnd5e.sheet.actor .skills-list > .skill > .skill-cust-bonus,
 .dnd5e.sheet.actor .attribute .skill .skill-cust-bonus {
-	border: 1px gray solid;
-	padding: 0;
+	flex: 0 0 22px;
+	width: 22px;
+	min-width: 0;
+	padding: 0 1px;
 	text-align: center;
 }
 
 .dnd5e.sheet.actor .skills-list > .skill > .skill-ability-select {
-	padding: 0 2px;
-	text-align-last: center;
-	-moz-text-align-last: center;
-	-ms-text-align-last: center;
-	-webkit-appearance: none;
-	-moz-appearance: none;
-	appearance: none;
+	flex: 0 0 44px;
+	width: 44px;
+	min-width: 0;
+	padding: 0 1px 0 3px;
+	appearance: auto;
+	background-image: none;
+	cursor: pointer;
 }
 
 .dnd5e.sheet.actor ul.skills-list li.skill .skill-mod {

@@ -43,6 +43,23 @@
 	background: rgba(0, 0, 0, 0.05);
 	color: #191813;
 }
+/* Keep the native dropdown palette readable with the sheet's dark text. */
+.dnd5e select {
+	color-scheme: light;
+	background-color: #f6f1e7;
+}
+
+.dnd5e select option,
+.dnd5e select optgroup {
+	background-color: #f6f1e7;
+	color: #191813;
+}
+
+.dnd5e select option:disabled,
+.dnd5e select optgroup:disabled {
+	color: #625d53;
+}
+
 .dnd5e input[type="text"]:hover,
 .dnd5e input[type="number"]:hover,
 .dnd5e input[type="checkbox"]:hover,
@@ -177,6 +194,27 @@
 	font-size: 13px;
 	color: #191813;
 }
+.dnd5e.sheet .trpg-sheet-body {
+	--trpg-parchment-text: #191813;
+	--trpg-parchment-muted: #575249;
+	--color-text-primary: var(--trpg-parchment-text);
+	--color-text-secondary: var(--trpg-parchment-muted);
+	--color-text-emphatic: var(--trpg-parchment-text);
+	--color-text-subtle: var(--trpg-parchment-muted);
+	--color-form-label: var(--trpg-parchment-text);
+	--color-form-hint: var(--trpg-parchment-muted);
+	--input-text-color: var(--trpg-parchment-text);
+	--input-placeholder-color: var(--trpg-parchment-muted);
+	color-scheme: light;
+	color: var(--trpg-parchment-text);
+}
+.dnd5e.sheet .trpg-sheet-body :is(h1, h2, h3, h4, a, label, input, select, textarea, prose-mirror) {
+	color: inherit;
+}
+.dnd5e.sheet .trpg-sheet-body :is(input, textarea)::placeholder {
+	color: var(--trpg-parchment-muted);
+	opacity: 1;
+}
 .dnd5e.sheet .window-content form,
 .dnd5e.sheet .trpg-sheet-body,
 .dnd5e.sheet .trpg-sheet-body > .flexcol {
@@ -218,7 +256,7 @@
 	margin: 0 1px;
 	display: inline;
 	position: relative;
-	color: #7a7971;
+	color: #575249;
 	font-weight: normal;
 }
 .dnd5e.sheet .editor {
@@ -339,7 +377,7 @@
 .dnd5e.sheet .filter-list .filter-icon {
 	flex: none;
 	font-size: 14px;
-	color: #7a7971;
+	color: #575249;
 }
 .dnd5e.sheet .filter-list .filter-item {
 	text-align: center;
@@ -361,12 +399,36 @@
 .dnd5e.sheet .traits {
 	margin: 5px 0 0;
 }
-.dnd5e.sheet .traits .traits-list {
-	flex: 0 0 100%;
-	line-height: 20px;
+.dnd5e.sheet.actor .traits .form-group:has(> .traits-list) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
+	min-width: 0;
+}
+.dnd5e.sheet.actor .traits .form-group:has(> .traits-list) > label {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.dnd5e.sheet.actor .traits .traits-list {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	min-width: 0;
 	list-style: none;
 	margin: 0;
 	padding: 0;
+}
+.dnd5e.sheet.actor .traits .traits-list:not(:has(> li)) {
+	display: none;
+}
+.dnd5e.sheet.actor .traits .traits-list > .tag {
+	max-width: 100%;
+	box-sizing: border-box;
+	margin: 0;
+	line-height: 1.4;
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 .dnd5e.sheet .trait-selector,
 .dnd5e.sheet .proficiency-selector {
@@ -389,7 +451,7 @@
 	padding: 0;
 	overflow-y: auto;
 	scrollbar-width: thin;
-	color: #7a7971;
+	color: #575249;
 }
 .dnd5e .items-list .item-list {
 	list-style: none;
@@ -908,7 +970,7 @@
 .dnd5e.sheet.actor ul.skills-list li.skill .skill-passive {
 	flex: 0 0 26px;
 	text-align: center;
-	color: #7a7971;
+	color: #575249;
 }
 .dnd5e.sheet.actor .counters {
 	flex: none;
@@ -989,7 +1051,7 @@
 	text-shadow: 0 0 10px red;
 }
 .dnd5e.sheet.actor .traits .inactive {
-	color: #7a7971;
+	color: #575249;
 }
 .dnd5e.sheet.actor .tab.features,
 .dnd5e.sheet.actor .tab.inventory,
@@ -1013,7 +1075,7 @@
 	margin-left: 8px;
 	text-align: right;
 	line-height: 20px;
-	color: #7a7971;
+	color: #575249;
 }
 .dnd5e.sheet.actor .inventory-filters .currency input[type="number"] {
 	flex: 0 0 48px;
@@ -1034,7 +1096,7 @@
 	background-image: url("../../../icons/svg/d20-black.svg") !important;
 }
 .dnd5e.sheet.actor .inventory-list .item .item-name i.attuned {
-	color: #7a7971;
+	color: #575249;
 }
 .dnd5e.sheet.actor .inventory-list .item .item-name i.not-attuned {
 	color: #44191a;
@@ -1171,7 +1233,7 @@
 	flex: none;
 	padding: 0 5px;
 	font-size: 12px;
-	color: #7a7971;
+	color: #575249;
 	border-right: 1px solid #c9c7b8;
 }
 .dnd5e.sheet.actor .spell-slots input {
@@ -1185,14 +1247,14 @@
 .dnd5e.sheet.actor .spellbook .spell-uses {
 	padding-right: 5px;
 	text-align: right;
-	color: #7a7971;
+	color: #575249;
 }
 .dnd5e.sheet.actor .spell-school,
 .dnd5e.sheet.actor .spell-action,
 .dnd5e.sheet.actor .spell-target {
 	flex: 0 0 100px;
 	font-size: 12px;
-	color: #7a7971;
+	color: #575249;
 	text-align: center;
 	border-right: 1px solid #c9c7b8;
 }
@@ -1421,7 +1483,7 @@
 	margin: 0;
 	padding: 5px;
 	text-align: right;
-	color: #7a7971;
+	color: #575249;
 }
 .dnd5e.sheet.item .sheet-header .item-subtitle .item-type {
 	font-size: 24px;
@@ -1565,7 +1627,7 @@
 	line-height: 24px;
 	float: right;
 	text-align: right;
-	color: #7a7971;
+	color: #575249;
 }
 .dnd5e.sheet.item .recharge.form-group span {
 	text-align: right;
@@ -1747,7 +1809,7 @@
 	flex: 0 0 20px;
 	height: 20px;
 	font-size: 18px;
-	color: #7a7971;
+	color: #575249;
 	white-space: nowrap;
 }
 .dnd5e.sheet.actor.character .sheet-header .experience {
@@ -1757,7 +1819,7 @@
 	font-size: 18px;
 }
 .dnd5e.sheet.actor.character .sheet-header .experience span.max {
-	color: #7a7971;
+	color: #575249;
 	flex: none;
 	margin-left: 3px;
 }
@@ -1899,7 +1961,7 @@
 .dnd5e.sheet.actor.npc .header-exp .experience,
 .dnd5e.sheet.actor.npc .header-exp .proficiency {
 	flex: 0 0 18px;
-	color: #7a7971;
+	color: #575249;
 	font-size: 16px;
 }
 .dnd5e.sheet.actor.npc .header-exp .proficiency {

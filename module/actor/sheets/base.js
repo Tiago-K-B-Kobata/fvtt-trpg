@@ -1101,9 +1101,11 @@ function injectActorSheet(app, html) {
 		if (!skill) continue;
 		const select = document.createElement("select");
 		select.className = "skill-ability-select";
+		const skillLabel = row.querySelector(".skill-name")?.textContent?.trim();
+		if (skillLabel) select.setAttribute("aria-label", `${game.i18n.localize("TRPG.Ability")}: ${skillLabel}`);
 		for (const ability of Object.keys(actor.system.abilities)) {
 			if (ability === "hon" && !game.settings.get("trpg", "idjMode")) continue;
-			const label = CONFIG.TRPG.abilityAbbreviations[ability];
+			const label = CONFIG.TRPG.abilityAbbreviations[ability]?.toLocaleUpperCase() ?? ability;
 			select.add(new Option(label, ability, false, ability === actor.system.skills[skill].ability));
 		}
 		select.addEventListener("change", () => actor.update({ [`system.skills.${skill}.ability`]: select.value }));
