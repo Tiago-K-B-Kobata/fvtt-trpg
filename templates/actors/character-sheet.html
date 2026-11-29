@@ -220,18 +220,23 @@
 		<div class="tab effects flexcol" data-group="primary" data-tab="effects">{{> "systems/trpg/templates/actors/parts/active-effects.html"}}</div>
 
 		{{!-- Biography Tab --}}
-		<div class="tab flexrow" data-group="primary" data-tab="biography">
+		<div class="tab biography-pane" data-group="primary" data-tab="biography">
 			<div class="characteristics flexcol">
-				<input named="system.details.appearance" type="text" value="" placeholder="{{ localize 'TRPG.Appearance' }}" />
-				<textarea name="system.details.appearance">{{system.details.appearance}}</textarea>
-				<input named="system.details.trait" type="text" value="" placeholder="{{ localize 'TRPG.PersonalityTraits' }}" />
-				<textarea name="system.details.trait">{{system.details.trait}}</textarea>
-				<input named="system.details.ideal" type="text" value="" placeholder="{{ localize 'TRPG.Ideals' }}" />
-				<textarea name="system.details.ideal">{{system.details.ideal}}</textarea>
-				<input named="system.details.bond" type="text" value="" placeholder="{{ localize 'TRPG.Bonds' }}" />
-				<textarea name="system.details.bond">{{system.details.bond}}</textarea>
-				<input named="system.details.flaw" type="text" value="" placeholder="{{ localize 'TRPG.Flaws' }}" />
-				<textarea name="system.details.flaw">{{system.details.flaw}}</textarea>
+				<label>{{ localize 'TRPG.Appearance' }}
+					<textarea name="system.details.appearance">{{system.details.appearance}}</textarea>
+				</label>
+				<label>{{ localize 'TRPG.PersonalityTraits' }}
+					<textarea name="system.details.trait">{{system.details.trait}}</textarea>
+				</label>
+				<label>{{ localize 'TRPG.Ideals' }}
+					<textarea name="system.details.ideal">{{system.details.ideal}}</textarea>
+				</label>
+				<label>{{ localize 'TRPG.Bonds' }}
+					<textarea name="system.details.bond">{{system.details.bond}}</textarea>
+				</label>
+				<label>{{ localize 'TRPG.Flaws' }}
+					<textarea name="system.details.flaw">{{system.details.flaw}}</textarea>
+				</label>
 			</div>
 			<div class="biography">{{#if editable}}<prose-mirror name="system.details.biography.value" value="{{system.details.biography.value}}" toggled>{{{biographyHTML}}}</prose-mirror>{{else}}{{{biographyHTML}}}{{/if}}</div>
 		</div>
