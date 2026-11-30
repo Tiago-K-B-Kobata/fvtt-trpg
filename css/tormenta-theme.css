@@ -4210,3 +4210,6 @@ details[open] > summary.trpg-accordion-summary .acc-arrow {
 /* ---- Otimização: linhas fora da tela não são desenhadas até rolar (Acervo tem ~840 linhas).
    content-visibility pula estilo/layout/pintura das linhas invisíveis; a altura reservada evita pulos na rolagem. ---- */
 .trpg-acervo .trpg-acervo-row:not([open]) { content-visibility: auto; contain-intrinsic-size: auto 46px; }
+
+/* Cópias pagas de quando a magia era preparada (espontânea agora): texto menor que o contador */
+.dnd5e.sheet .trpg-prep-count.trpg-prep-leftover { font-size: 11px; font-weight: 700; white-space: nowrap; width: auto; min-width: 0; padding: 0 4px; font-family: inherit; }

@@ -4,7 +4,8 @@
  *  - p. 88 (Ofício): fabricar item comum = matéria-prima de 1/3 do preço, 1 semana por 100 TO; CD 15 simples/leve,
  *    20 marcial/média/escudo pesado, 25 exótica/pesada/fogo; aprimoramentos somam CD.
  *  - p. 252: item mágico = preço do item + obra-prima (300 TO) + tabela do bônus total (bônus + poderes);
- *    bônus mágico máx. +5, total máx. +10; poder especial exige bônus +1; obra-prima não acumula com o bônus mágico.
+ *    bônus mágico máx. +5, total máx. +10; obra-prima não acumula com o bônus mágico. Poder sem bônus mágico é permitido
+ *    (decisão da mesa): o poder já conta no bônus total, e todo item mágico é ao menos obra-prima (Magistral também vale).
  *  - Fabricar item mágico (como na calculadora de referência): metade do preço em materiais, 1/25 do preço em XP,
  *    1 semana por 1.000 TO.
  *  - Artífice (também da calculadora): item comum custa preço/4, /6, /8 ou /10 conforme o nível e leva 1 dia por 100 TO
@@ -143,7 +144,6 @@ export function forgeItem(data, sel) {
 	const bonusPoderes = poderes.reduce((s, p) => s + (Number(p.bonus) || 0), 0);
 	const bonusTotal = bonus + bonusPoderes;
 	if (bonusTotal > 10) errors.push(`Bônus total +${bonusTotal}: nenhum item passa de +10 (p. 252).`);
-	if (poderes.length && bonus < 1) errors.push("Poder especial exige bônus mágico de pelo menos +1 (p. 252).");
 	const magic = bonusTotal > 0;
 
 	// Obra-prima: obrigatória em item mágico; obra-prima e magistral não acumulam

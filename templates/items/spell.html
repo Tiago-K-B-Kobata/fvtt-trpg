@@ -69,7 +69,7 @@
 			<div class="form-group">
 				<label>Classe da magia</label>
 				<select name="flags.trpg.classId">
-					<option value="">— atributo padrão da ficha —</option>
+					<option value="">{{#if spellClassAutoName}}— automática: {{spellClassAutoName}} —{{else}}— atributo padrão da ficha —{{/if}}</option>
 					{{selectOptions spellClassOptions selected=spellClassId}}
 				</select>
 				<p class="hint">Define o atributo da CD (10 + círculo + mod) e o modo de conjuração.</p>
