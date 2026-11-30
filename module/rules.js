@@ -345,3 +345,34 @@ export function dcBonusFor(conds = [], { kind = null, list = "", school = "" } =
 	}
 	return total;
 }
+
+/* -------------------------------------------- */
+/*  Modo de conjuração da classe                */
+/* -------------------------------------------- */
+
+const NAME_MODE = [
+	[/^(mago|clerigo|druida|paladino|ranger)\b/, "prepared"],
+	[/^(bardo|feiticeiro)\b/, "spontaneous"],
+];
+
+/**
+ * Modo de conjuração de uma classe: o campo "Conjuração" da classe; vazio = pelo nome das classes do livro
+ * (Mago, Clérigo, Druida, Paladino, Ranger preparam; Bardo, Feiticeiro são espontâneos); senão "".
+ * @returns {"prepared"|"spontaneous"|"mixed"|""}
+ */
+export function classCastingMode(cls) {
+	if (!cls) return "";
+	const flag = cls.flags?.trpg?.castingMode ?? (typeof cls.getFlag === "function" ? cls.getFlag("trpg", "castingMode") : undefined);
+	if (["prepared", "spontaneous", "mixed"].includes(flag)) return flag;
+	const name = String(cls.name ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+	return NAME_MODE.find(([re]) => re.test(name))?.[1] ?? "";
+}
+
+/**
+ * Classe conjuradora "automática" de uma magia sem classe escolhida: a única classe do personagem que conjura
+ * (modo definido, ou progressão de magia). Com duas ou mais, não escolhe (o jogador escolhe na magia).
+ */
+export function autoSpellClass(classes = []) {
+	const casters = classes.filter((c) => classCastingMode(c) || (c.system?.spellcasting?.progression && c.system.spellcasting.progression !== "none"));
+	return casters.length === 1 ? casters[0] : null;
+}

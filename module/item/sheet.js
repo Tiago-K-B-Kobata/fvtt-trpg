@@ -1,4 +1,5 @@
 import { flagList, formulaBonusesTyped } from "../rules.js";
+import { classCastingMode } from "../rules.js";
 import { enhanceA11y, widenForScale } from "../a11y.js";
 import ActiveEffect5e from "../active-effect.js";
 import { confirmDelete } from "../confirm-delete.js";
@@ -65,12 +66,13 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 		const tflags = context.item.flags?.trpg ?? {};
 		context.castingModes = { prepared: "Preparada", spontaneous: "Espontânea" };
 		context.castingModesClass = { "": "— não conjura / não definido —", prepared: "Prepara magias", spontaneous: "Espontâneo", mixed: "Misto (cada magia escolhe)" };
-		context.classCastingMode = tflags.castingMode ?? "";
+		context.classCastingMode = this.item.type === "class" ? classCastingMode(this.item) : (tflags.castingMode ?? "");
 		if (this.item.type === "spell") {
 			const actorClasses = this.item.actor?.items?.filter((i) => i.type === "class") ?? [];
 			context.spellClassOptions = Object.fromEntries(actorClasses.map((c) => [c.id, `${c.name} (${(CONFIG.TRPG.abilityAbbreviations[c.system.spellcasting?.ability] || "—").toLocaleUpperCase()})`]));
 			context.spellClassId = tflags.classId ?? "";
-			const clsMode = this.item.spellClass?.getFlag("trpg", "castingMode");
+			const clsMode = classCastingMode(this.item.spellClass);
+			context.spellClassAutoName = this.item.getFlag("trpg", "classId") ? "" : (this.item.spellClassAuto?.name ?? "");
 			context.spellModeFromClass = clsMode === "prepared" || clsMode === "spontaneous";
 			context.spellCastingMode = this.item.castingMode;
 			context.spellModeLabel = context.castingModes[this.item.castingMode];
