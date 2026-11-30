@@ -13,6 +13,18 @@ import { getMessageMode } from "./message-mode.js";
  * @param {boolean} [options.halflingLucky=false]      Allow Halfling Luck to modify this roll?
  * @param {boolean} [options.reliableTalent=false]     Allow Reliable Talent to modify this roll?
  */
+/** Monta um termo de fórmula digitada pelo jogador; fórmula inválida vira aviso em vez de quebrar a rolagem. */
+function safeRoll(formula, data, label) {
+	try {
+		const r = new foundry.dice.Roll(formula, data);
+		r.terms; // força a análise
+		return r;
+	} catch (err) {
+		ui.notifications?.warn(`Fórmula inválida ignorada${label ? ` (${label})` : ""}: ${formula}`);
+		return null;
+	}
+}
+
 export default class D20Roll extends foundry.dice.Roll {
 	constructor(formula, data, options) {
 		super(formula, data, options);
@@ -137,7 +149,8 @@ export default class D20Roll extends foundry.dice.Roll {
 	 * @param {object} options                  Additional Dialog customization options
 	 * @returns {Promise<D20Roll|null>}         A resulting D20Roll object constructed with the dialog, or null if the dialog was closed
 	 */
-	async configureDialog({ title, defaultRollMode, defaultAction = D20Roll.ADV_MODE.NORMAL, chooseModifier = false, defaultAbility, template } = {}, options = {}) {
+	async configureDialog({ title, defaultRollMode, defaultAction = D20Roll.ADV_MODE.NORMAL, chooseModifier = false, defaultAbility, conditionals = [], template } = {}, options = {}) {
+		this._conditionals = conditionals;
 		// Render the Dialog inner HTML
 		const content = await foundry.applications.handlebars.renderTemplate(template ?? this.constructor.EVALUATION_TEMPLATE, {
 			formula: `${this.formula} + @bonus`,
@@ -146,34 +159,49 @@ export default class D20Roll extends foundry.dice.Roll {
 			chooseModifier,
 			defaultAbility,
 			abilities: CONFIG.TRPG.abilities,
+			conditionals,
 		});
 
-		let defaultButton = "normal";
-		switch (defaultAction) {
-			case D20Roll.ADV_MODE.ADVANTAGE:
-				defaultButton = "advantage";
-				break;
-			case D20Roll.ADV_MODE.DISADVANTAGE:
-				defaultButton = "disadvantage";
-				break;
-		}
-
+		// Tormenta RPG não tem vantagem/desvantagem (só existiam por herança do D&D 5e): um botão "Rolar".
 		return foundry.applications.api.DialogV2.wait({
 			...options,
 			window: { ...options.window, title },
+			classes: ["dnd5e", "trpg-config-app", "trpg-roll-dialog"], // dnd5e: variáveis de cor do tema
 			content: content.replace(/<\/?form\b[^>]*>/gi, ""),
 			rejectClose: false,
 			buttons: [
-				["advantage", "TRPG.Advantage", D20Roll.ADV_MODE.ADVANTAGE],
-				["normal", "TRPG.Normal", D20Roll.ADV_MODE.NORMAL],
-				["disadvantage", "TRPG.Disadvantage", D20Roll.ADV_MODE.DISADVANTAGE],
-			].map(([action, label, value]) => ({
-				action,
-				label: game.i18n.localize(label),
-				default: action === (defaultButton),
-				callback: (_event, button) => this._onDialogSubmit(button.form, value),
-			})),
+				{
+					action: "roll",
+					label: "Rolar",
+					icon: "fas fa-dice-d20",
+					default: true,
+					callback: (_event, button) => this._onDialogSubmit(button.form, defaultAction),
+				},
+			],
 		});
+	}
+
+	/* -------------------------------------------- */
+
+	/**
+	 * Soma condicionais à rolagem e acrescenta seus nomes ao texto do chat.
+	 * @param {{name: string, value: string|number}[]} list
+	 */
+	applyConditionals(list = []) {
+		const used = [];
+		for (const c of list) {
+			const value = String(c.value ?? "").trim();
+			if (!value || value === "0") continue;
+			const extra = safeRoll(value, this.data, c.name);
+			if (!extra) continue;
+			if (!(extra.terms[0] instanceof foundry.dice.terms.OperatorTerm)) this.terms.push(new foundry.dice.terms.OperatorTerm({ operator: "+" }));
+			this.terms = this.terms.concat(extra.terms);
+			used.push(`${c.name} ${/^[+-]/.test(value) ? value : `+${value}`}`);
+		}
+		if (used.length) {
+			this.options.flavor = `${this.options.flavor ?? ""} [${used.join("; ")}]`;
+			this._formula = this.constructor.getFormula(this.terms);
+		}
 	}
 
 	/* -------------------------------------------- */
@@ -188,10 +216,14 @@ export default class D20Roll extends foundry.dice.Roll {
 
 		// Append a situational bonus term
 		if (form.bonus.value) {
-			const bonus = new foundry.dice.Roll(form.bonus.value, this.data);
-			if (!(bonus.terms[0] instanceof foundry.dice.terms.OperatorTerm)) this.terms.push(new foundry.dice.terms.OperatorTerm({ operator: "+" }));
-			this.terms = this.terms.concat(bonus.terms);
+			const bonus = safeRoll(form.bonus.value, this.data, "bônus");
+			if (bonus && !(bonus.terms[0] instanceof foundry.dice.terms.OperatorTerm)) this.terms.push(new foundry.dice.terms.OperatorTerm({ operator: "+" }));
+			if (bonus) this.terms = this.terms.concat(bonus.terms);
 		}
+
+		// Condicionais marcados na janela
+		const checked = [...form.querySelectorAll('input[name^="conditional."]:checked')].map((el) => this._conditionals?.[Number(el.dataset.index)]).filter(Boolean);
+		this.applyConditionals(checked);
 
 		// Customize the modifier
 		if (form.ability?.value) {

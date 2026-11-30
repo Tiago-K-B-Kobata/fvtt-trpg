@@ -31,7 +31,7 @@
 	<section class="sheet-body">
 		{{!-- Description Tab --}}
 		<div class="tab flexrow" data-group="primary" data-tab="description">
-			{{#if editable}}<prose-mirror name="system.description.value" value="{{system.description.value}}" toggled>{{{descriptionHTML}}}</prose-mirror>{{else}}{{{descriptionHTML}}}{{/if}}
+			{{#if editable}}<prose-mirror name="system.description.value" value="{{system.description.value}}" toggled>{{{descriptionHTML}}}</prose-mirror>{{else}}<div class="editor"><div class="editor-content">{{{descriptionHTML}}}</div></div>{{/if}}
 		</div>
 
 		{{!-- Details Tab --}}
@@ -98,6 +98,17 @@
 						{{selectOptions config.abilities selected=system.spellcasting.ability blank=""}}
 					</select>
 				</div>
+				<p class="hint">Habilidade-chave das magias desta classe (CD = 10 + círculo + mod).</p>
+			</div>
+
+			<div class="form-group">
+				<label>Conjuração</label>
+				<div class="form-fields">
+					<select name="flags.trpg.castingMode">
+						{{selectOptions castingModesClass selected=classCastingMode}}
+					</select>
+				</div>
+				<p class="hint">Prepara: Clérigo, Druida, Mago, Paladino, Ranger (pagam PM ao preparar). Espontâneo: Bardo, Feiticeiro (pagam PM ao lançar). Misto: cada magia escolhe.</p>
 			</div>
 
 			<!-- {{!-- Proficiencies --}}

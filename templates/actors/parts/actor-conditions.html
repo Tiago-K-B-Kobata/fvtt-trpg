@@ -1,0 +1,34 @@
+{{!-- Condições de Tormenta (p. 239): ativas como etiquetas + menu para ligar/desligar.
+      Ligam o efeito de status do Foundry (ícone no token) e o sistema aplica as penalidades. --}}
+<div class="trpg-conditions-strip" aria-label="Condições">
+	{{#each activeConditions as |c|}}
+	<button type="button" class="trpg-condition-chip" data-condition-toggle="{{c.id}}" title="{{c.label}}{{#if c.notes}} — {{c.notes}}{{/if}} (clique para remover)">
+		<img src="{{c.img}}" alt="" />
+		<span>{{c.label}}</span>
+		{{#if c.roundsLeft}}<span class="trpg-condition-rounds" title="{{c.roundsHint}}">{{c.roundsLeft}}</span>{{/if}}
+		<i class="fas fa-xmark" aria-hidden="true"></i>
+	</button>
+	{{else}}
+	<span class="trpg-conditions-none">Sem condições</span>
+	{{/each}}
+	{{#if owner}}
+	<details class="trpg-conditions-menu">
+		<summary class="trpg-condition-add" title="Ligar ou desligar condições (Abalado, Caído, Cego…)">
+			<i class="fas fa-plus" aria-hidden="true"></i> Condições
+		</summary>
+		<div class="trpg-conditions-panel" role="group" aria-label="Lista de condições">
+			<label class="trpg-condition-duration" title="Ao ligar uma condição: quantas rodadas dura. Vazio = até alguém tirar. No combate, sai sozinha e avisa no chat.">
+				<i class="fas fa-hourglass-half" aria-hidden="true"></i> Duração
+				<input type="number" min="0" step="1" placeholder="—" data-condition-duration aria-label="Duração em rodadas" />
+				rodadas <small>(vazio = até tirar)</small>
+			</label>
+			{{#each conditionList as |c|}}
+			<button type="button" class="trpg-condition-option {{#if c.active}}active{{/if}}" data-condition-toggle="{{c.id}}" aria-pressed="{{#if c.active}}true{{else}}false{{/if}}" title="{{c.notes}}">
+				<img src="{{c.img}}" alt="" />
+				<span>{{c.label}}</span>
+			</button>
+			{{/each}}
+		</div>
+	</details>
+	{{/if}}
+</div>

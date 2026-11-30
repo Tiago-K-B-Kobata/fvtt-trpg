@@ -1,0 +1,39 @@
+{{!-- Rolagens personalizadas (fim da aba Perícias): "tipo perícia" (atributo + treino + bônus, com
+      ½ nível/nível + 3, condições e níveis negativos) ou "fórmula livre" com variáveis em português. --}}
+<details class="trpg-panel trpg-custom-rolls-panel trpg-accordion" data-trpg-remember="customRolls" data-trpg-default="open">
+	<summary class="trpg-section-bar trpg-bar-with-action" title="Abrir ou fechar as rolagens personalizadas">
+		<span><i class="fas fa-dice" aria-hidden="true"></i> Rolagens personalizadas <small>({{customRolls.length}})</small></span>
+		{{#if owner}}
+		<a class="trpg-bar-link" data-custom-roll-add role="button" tabindex="0" title="Criar rolagem personalizada"><i class="fas fa-plus"></i> Nova</a>
+		{{/if}}
+		<i class="fas fa-chevron-down trpg-accordion-chevron" aria-hidden="true"></i>
+	</summary>
+	{{#if customRolls.length}}
+	<ol class="trpg-custom-list">
+		{{#each customRolls as |r|}}
+		<li class="trpg-custom-row {{#if r.isFormula}}is-formula{{/if}}" data-custom-roll-id="{{r.id}}">
+			<button type="button" class="trpg-custom-roll-btn" data-custom-roll="{{r.id}}" title="Rolar {{r.name}}">
+				{{#if r.isFormula}}<i class="fas fa-dice" aria-hidden="true"></i>{{else}}{{numberFormat r.total decimals=0 sign=true}}{{/if}}
+			</button>
+			<input type="text" class="trpg-custom-name" name="flags.trpg.customRolls.{{r.id}}.name" value="{{r.name}}" placeholder="Nome (ex.: Rugido)" aria-label="Nome" />
+			<select class="trpg-custom-type" name="flags.trpg.customRolls.{{r.id}}.type" aria-label="Tipo">
+				{{selectOptions ../customRollTypes selected=r.type}}
+			</select>
+			{{#if r.isFormula}}
+			<input type="text" class="trpg-custom-formula" name="flags.trpg.customRolls.{{r.id}}.formula" value="{{r.formula}}" placeholder="1d20 + @for + @meionivel" aria-label="Fórmula" />
+			{{else}}
+			<select name="flags.trpg.customRolls.{{r.id}}.ability" aria-label="Atributo">{{selectOptions ../abilityOptions selected=r.ability}}</select>
+			<label class="trpg-custom-trained" title="Treinada: nível + 3 (sem treino: ½ nível)">
+				<input type="checkbox" name="flags.trpg.customRolls.{{r.id}}.trained" {{checked r.trained}} /> Treinada
+			</label>
+			<input type="text" class="trpg-custom-bonus" name="flags.trpg.customRolls.{{r.id}}.bonus" value="{{r.bonus}}" placeholder="+0" aria-label="Bônus" />
+			{{/if}}
+			<a class="trpg-row-delete" data-custom-roll-delete="{{r.id}}" role="button" tabindex="0" title="Apagar rolagem" aria-label="Apagar rolagem"><i class="fas fa-trash"></i></a>
+		</li>
+		{{/each}}
+	</ol>
+	<p class="trpg-panel-hint">Fórmula livre: <code>@for @des @con @int @sab @car @nivel @meionivel @bba</code></p>
+	{{else}}
+	<p class="trpg-empty-hint">Nenhuma rolagem. Use <strong>Nova</strong> para criar uma perícia própria ou uma fórmula (ex.: Rugido = 1d20 + @car + @meionivel).</p>
+	{{/if}}
+</details>

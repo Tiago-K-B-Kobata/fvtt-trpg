@@ -11,13 +11,13 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 	 * Define default rendering options for the NPC sheet
 	 * @return {Object}
 	 */
-	static DEFAULT_OPTIONS = { classes: ["character"], position: { width: 720, height: 680 } };
+	static DEFAULT_OPTIONS = { classes: ["character"], position: { width: 780, height: 740 } };
 
 	constructor(options) {
 		super(options);
 		if (game.settings.get("trpg", "idjMode")) {
 			this.options.classes.push("idj");
-			this.position.height = 730;
+			this.position.height = 770;
 		}
 	}
 
@@ -37,10 +37,11 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 		if (mp.temp === 0) delete mp.temp;
 		if (mp.tempmax === 0) delete mp.tempmax;
 
-		// Resources
+		// Resources (including lr = recover on rest flag)
 		context.resources = ["primary", "secondary"].reduce((arr, r) => {
 			const res = context.system.resources[r] || {};
 			res.name = r;
+			res.lr = Boolean(res.lr);
 			res.placeholder = game.i18n.localize("TRPG.Resource" + r.titleCase());
 			if (res && res.value === 0) delete res.value;
 			if (res && res.max === 0) delete res.max;
@@ -74,8 +75,7 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 			weapon: { label: "TRPG.ItemTypeWeaponPl", items: [], dataset: { type: "weapon" } },
 			equipment: { label: "TRPG.ItemTypeEquipmentPl", items: [], dataset: { type: "equipment" } },
 			consumable: { label: "TRPG.ItemTypeConsumablePl", items: [], dataset: { type: "consumable" } },
-			// tool: { label: "TRPG.ItemTypeToolPl", items: [], dataset: { type: "tool" } },
-			// backpack: { label: "TRPG.ItemTypeContainerPl", items: [], dataset: { type: "backpack" } },
+			backpack: { label: "TRPG.ItemTypeContainerPl", items: [], dataset: { type: "backpack" } },
 			loot: { label: "TRPG.ItemTypeLootPl", items: [], dataset: { type: "loot" } },
 		};
 
@@ -135,11 +135,10 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 
 		// Organize Spellbook and count the number of prepared spells (excluding always, at will, etc...)
 		const spellbook = this._prepareSpellbook(data, spells);
-		const nPrepared = spells.filter((s) => {
-			return s.system.level > 0 && s.system.preparation.mode === "prepared" && s.system.preparation.prepared;
-		}).length;
+		// Cópias preparadas (Tormenta: contador por magia, não "preparada sim/não")
+		const nPrepared = spells.reduce((n, s) => n + (s.isPreparedMode ? Number(s.preparedCount) || 0 : 0), 0);
 
-		// Organize Features
+		// Organize Features by Tormenta Origin: Classes, Racial, Class Features, Talents
 		const features = {
 			classes: {
 				label: "TRPG.ItemTypeClassPl",
@@ -148,23 +147,81 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 				dataset: { type: "class" },
 				isClass: true,
 			},
-			active: {
-				label: "TRPG.FeatureActive",
+			racial: {
+				label: "TRPG.FeatureRacial",
 				items: [],
 				hasActions: true,
-				dataset: { type: "feat", "activation.type": "action" },
+				dataset: { type: "feat", "feat-category": "racial" },
 			},
-			passive: { label: "TRPG.FeaturePassive", items: [], hasActions: false, dataset: { type: "feat" } },
+			classFeatures: {
+				label: "TRPG.FeatureClass",
+				items: [],
+				hasActions: true,
+				dataset: { type: "feat", "feat-category": "class" },
+			},
+			talents: {
+				label: "TRPG.FeatureTalents",
+				items: [],
+				hasActions: true,
+				dataset: { type: "feat", "feat-category": "talent" },
+			},
 		};
+		const tagSet = new Set();
 		for (let f of feats) {
-			if (f.system.activation.type) features.active.items.push(f);
-			else features.passive.items.push(f);
+			const explicitCat = f.flags?.trpg?.featCategory;
+			const srcId = String(f._stats?.compendiumSource || f.flags?.core?.sourceId || "").toLowerCase();
+			const rawType = String(f.system?.type || "").trim();
+			const parsedTags = rawType
+				.split(/[,;/]+/)
+				.map((t) => t.trim())
+				.filter(Boolean);
+			f.tagList = parsedTags;
+			f.tagData = parsedTags.map((t) => t.toLocaleLowerCase()).join("|");
+			parsedTags.forEach((t) => tagSet.add(t));
+			f.recoverOnRest = f.system?.uses?.per === "lr" || f.system?.uses?.per === "day";
+
+			const lowerType = rawType.toLowerCase();
+			let bucket = "classFeatures";
+			if (explicitCat === "racial" || lowerType.includes("raça") || lowerType.includes("racial")) bucket = "racial";
+			else if (explicitCat === "talent" || srcId.includes(".talentos") || lowerType.includes("talento") || Boolean(f.system?.requirements)) bucket = "talents";
+			else if (explicitCat === "class" || srcId.includes(".habilidades-de-classe")) bucket = "classFeatures";
+			features[bucket].items.push(f);
 		}
+		data.featTags = [...tagSet].sort((a, b) => a.localeCompare(b, "pt-BR"));
 		classes.sort((a, b) => b.system.levels - a.system.levels);
 		features.classes.items = classes;
 
 		// Assign and return
 		data.inventory = Object.values(inventory);
+		data.equippedWeapons = inventory.weapon.items
+			.filter((w) => w.system.equipped)
+			.map((w) => {
+				const realItem = this.actor.items.get(w._id);
+				const thr = w.system.critical?.threshold || 20;
+				const mult = w.system.critical?.multiplier || 2;
+				const critRange = thr < 20 ? `${thr}-20` : "20";
+				// Mostra o que de fato rola: fórmula + ½ nível + For do dano automático (mesma conta da rolagem)
+				const ex = realItem?.weaponAutoDamageExtras?.() ?? { halfLevel: 0, str: 0 };
+				const extraTxt = [ex.halfLevel, ex.str].filter((n) => n).map((n) => (n > 0 ? ` + ${n}` : ` - ${-n}`)).join("");
+				const dmgFormula = ((w.system.damage?.parts || []).map((p) => p[0]).filter(Boolean).join(" + ") || "—") + (extraTxt && w.system.damage?.parts?.length ? extraTxt : "");
+				return {
+					...w,
+					toHitLabel: w.labels?.toHit || "+0",
+					hasAttack: realItem ? realItem.hasAttack : true,
+					hasDamage: realItem ? realItem.hasDamage : Boolean(w.system.damage?.parts?.length),
+					critLabel: `${critRange}/×${mult}`,
+					damageFormula: extraTxt ? dmgFormula : w.labels?.damage || dmgFormula,
+					rangeLabel: w.labels?.range || (w.system.range?.value ? `${w.system.range.value} ${w.system.range.units || "m"}` : "Corpo-a-Corpo"),
+				};
+			});
+		data.equippedDefenses = [this.actor.armor, this.actor.shield].filter(Boolean).map((eq) => ({
+			_id: eq.id,
+			name: eq.name,
+			img: eq.img,
+			ac: eq.system.armor?.value ?? 0,
+			maxDex: eq.system.armor?.dex ?? "—",
+			pda: eq.system.stealth ?? 0,
+		}));
 		data.spellbook = spellbook;
 		data.preparedSpells = nPrepared;
 		data.features = Object.values(features);
@@ -213,7 +270,8 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 		for (const element of html.querySelectorAll(".long-rest")) element.addEventListener("click", this._onLongRest.bind(this));
 
 		// Rollable sheet actions
-		for (const element of html.querySelectorAll(".rollable[data-action]")) element.addEventListener("click", this._onSheetAction.bind(this));
+		// (.currency-convert não é "rollable": não rola dado, só abre a confirmação de conversão)
+		for (const element of html.querySelectorAll(".rollable[data-action], .currency-convert[data-action]")) element.addEventListener("click", this._onSheetAction.bind(this));
 	}
 
 	/* -------------------------------------------- */

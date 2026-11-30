@@ -1,3 +1,4 @@
+import { applyDamageMessage } from "./target-results.js";
 /**
  * Highlight critical success or failure on d20 rolls
  */
@@ -68,7 +69,8 @@ export const displayChatActionButtons = function (message, html) {
 export const addChatMessageContextOptions = function (html, options) {
 	let canApply = (li) => {
 		const message = game.messages.get(li.dataset.messageId);
-		return message?.isRoll && message?.isContentVisible && canvas?.tokens?.controlled.length;
+		const type = message?.flags?.trpg?.roll?.type;
+		return message?.isRoll && message?.isContentVisible && (!type || type === "damage") && (canvas?.tokens?.controlled.length || game.user?.targets?.size);
 	};
 	options.push(
 		{
@@ -112,13 +114,8 @@ export const addChatMessageContextOptions = function (html, options) {
 function applyChatCardDamage(li, multiplier) {
 	const message = game.messages.get(li.dataset.messageId);
 	if (!message?.isRoll || !message.isContentVisible) return;
-	const roll = message.rolls[0];
-	return Promise.all(
-		canvas.tokens.controlled.map((t) => {
-			const a = t.actor;
-			return a?.isOwner ? a.applyDamage(roll.total, multiplier) : undefined;
-		})
-	);
+	// Alvos marcados (T) ou, sem alvo, os tokens selecionados; RD/RE descontadas por parte do dano
+	return applyDamageMessage(message, multiplier);
 }
 
 /* -------------------------------------------- */

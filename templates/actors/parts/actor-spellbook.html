@@ -1,117 +1,125 @@
-<div class="inventory-filters spellbook-filters flexrow">
-    <div class="form-group spellcasting-ability">
-        {{#unless isNPC}}
-        <label>{{localize "TRPG.Spellcasting"}}</label>
-        {{else}}
-        <label>{{localize "TRPG.Level"}}</label>
-        <input class="spellcasting-level" type="text" name="system.details.spellLevel"
-               value="{{system.details.spellLevel}}" data-dtype="Number" placeholder="0"/>
-        {{/unless}}
-        <select name="system.attributes.spellcasting" data-type="String">
-            <option value="">{{localize "TRPG.None"}}</option>
-            {{selectOptions system.abilities selected=system.attributes.spellcasting labelAttr="label"}}
-        </select>
-        <span>{{localize "TRPG.AbbreviationDC"}} {{system.attributes.spelldc}}</span>
-    </div>
+{{!-- Grimório de Tormenta (Cap. 8): sem espaços de magia. Preparador paga PM ao preparar cada cópia
+      (botão +) e lançar gasta 1 cópia; espontâneo paga PM ao lançar. Nível 0 = grátis. --}}
+<div class="trpg-spellbook-toolbar">
+	<div class="trpg-spellbook-stats">
+		<span class="trpg-stat-chip" title="Pontos de Magia atuais / máximo">
+			<span class="chip-tag">PM</span>
+			<strong>{{system.attributes.mp.value}}</strong><span class="sep">/</span>{{system.attributes.mp.max}}
+		</span>
+		<span class="trpg-stat-chip" title="Cópias de magias preparadas no momento">
+			<span class="chip-tag">Preparadas</span>
+			<strong>{{preparedSpells}}</strong>
+		</span>
+		<label class="trpg-default-ability" title="Atributo usado pelas magias que não escolheram uma classe">
+			<span>Atributo padrão</span>
+			<select name="system.attributes.spellcasting" data-type="String" aria-label="Atributo padrão de conjuração">
+				<option value="">{{localize "TRPG.None"}}</option>
+				{{selectOptions system.abilities selected=system.attributes.spellcasting labelAttr="label"}}
+			</select>
+		</label>
+		{{#if isNPC}}
+		<label class="trpg-default-ability" title="Nível de conjurador do NPC">
+			<span>{{localize "TRPG.Level"}}</span>
+			<input class="spellcasting-level" type="text" name="system.details.spellLevel" value="{{system.details.spellLevel}}" data-dtype="Number" placeholder="0" />
+		</label>
+		{{/if}}
+	</div>
 
-    <ul class="filter-list flexrow" data-filter="spellbook">
-        <li class="filter-item" data-filter="full">{{localize "TRPG.FullAction"}}</li>
-        <li class="filter-item" data-filter="action">{{localize "TRPG.Action"}}</li>
-        <li class="filter-item" data-filter="bonus">{{localize "TRPG.BonusAction"}}</li>
-        <li class="filter-item" data-filter="reaction">{{localize "TRPG.Reaction"}}</li>
-        <li class="filter-item" data-filter="concentration">{{localize "TRPG.AbbreviationConc"}}</li>
-        <!-- <li class="filter-item" data-filter="ritual">{{localize "TRPG.Ritual"}}</li> -->
-        <li class="filter-item" data-filter="prepared">{{localize "TRPG.Prepared"}}{{#if preparedSpells}} ({{preparedSpells}}){{/if}}</li>
-    </ul>
+	<div class="trpg-spellbook-filters">
+		<div class="trpg-search-box">
+			<i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+			<input type="search" data-spell-search placeholder="Buscar magia..." aria-label="Buscar magia" />
+		</div>
+		<div class="trpg-segmented" role="group" aria-label="Filtrar magias">
+			<button type="button" class="trpg-seg-btn active" data-spell-filter="all" aria-pressed="true">Todas</button>
+			<button type="button" class="trpg-seg-btn" data-spell-filter="prepared" aria-pressed="false" title="Preparadas com cópia disponível (e as que não precisam de preparo)">Prontas</button>
+			<button type="button" class="trpg-seg-btn" data-spell-filter="unprepared" aria-pressed="false" title="Precisam ser preparadas">Não preparadas</button>
+		</div>
+		{{#if owner}}
+		<div class="trpg-quick-spell-creator">
+			<select data-quick-spell-level aria-label="Círculo da nova magia">
+				{{selectOptions config.spellLevels selected=1}}
+			</select>
+			<button type="button" class="trpg-quick-spell-btn" data-quick-spell-create title="{{localize 'TRPG.SpellCreate'}}">
+				<i class="fas fa-plus"></i> Nova magia
+			</button>
+			<button type="button" class="trpg-quick-spell-btn trpg-acervo-open" data-open-acervo title="Pesquisar e adicionar magias do livro">
+				<i class="fas fa-book-open"></i> Acervo
+			</button>
+		</div>
+		{{/if}}
+	</div>
 </div>
 
-<ol class="items-list inventory-list">
-{{#each spellbook as |section|}}
-    <li class="items-header spellbook-header flexrow">
-        <div class="item-name flexrow">
-            <h3>{{section.label}}</h3>
-            <!-- <div class="spell-slots">
-                {{#if section.usesSlots}}
-                <input type="text" name="system.spells.{{section.prop}}.value" value="{{section.uses}}" placeholder="0"
-                       data-dtype="Number"/>
-                <span class="sep"> / </span>
-                <span class="spell-max" data-level="{{section.prop}}" data-slots="{{section.slots}}">
-                    {{{section.slots}}}
-                    {{#if ../editable}}
-                    <a class="slot-max-override" title="{{localize 'TRPG.SpellProgOverride'}}">
-                        <i class="fas fa-edit"></i>
-                    </a>
-                    {{/if}}
-                </span>
-                {{ else }}
-                <span>{{{section.uses}}}</span>
-                <span class="sep"> / </span>
-                <span class="spell-max">{{{section.slots}}}</span>
-                {{/if}}
-            </div> -->
-        </div>
-        <div class="spell-school">{{localize "TRPG.SpellSchool"}}</div>
-        <div class="spell-action">{{localize "TRPG.SpellUsage"}}</div>
-        <div class="spell-target">{{localize "TRPG.SpellTarget"}}</div>
+<ol class="items-list inventory-list trpg-spellbook-list">
+	{{#each spellbook as |section|}}
+	<li class="trpg-spell-section" data-spell-section="{{section.order}}">
+		<div class="items-header spellbook-header flexrow">
+			<h3 class="item-name">{{section.label}}</h3>
+			{{#if (ne section.mpCost null)}}
+			<span class="trpg-circle-meta" title="Custo base do círculo · CD com o atributo padrão (10 + círculo + mod)">{{#if section.mpCost}}{{section.mpCost}} PM{{else}}Grátis{{/if}} · CD {{section.circleDC}}</span>
+			{{/if}}
+			{{#if section.canCreate}}
+			<a class="item-control item-create" title="{{localize 'TRPG.SpellCreate'}}" {{#each section.dataset as |v k|}}data-{{k}}="{{v}}"{{/each}}>
+				<i class="fas fa-plus"></i>
+			</a>
+			{{/if}}
+		</div>
 
-        <div class="item-controls flexrow">
-            {{#if section.canCreate}}
-            <a class="item-control item-create" title="{{localize 'TRPG.SpellCreate'}}" {{#each section.dataset as |v k|}}data-{{k}}="{{v}}"{{/each}}>
-                <i class="fas fa-plus"></i> {{localize "TRPG.Add"}}
-            </a>
-            {{/if}}
-        </div>
-    </li>
+		<ol class="item-list">
+			{{#each section.spells as |item i|}}
+			<li class="item trpg-spell-row {{#unless item.isReady}}is-unready{{/unless}}" data-item-id="{{item._id}}" data-spell-state="{{item.filterState}}">
+				<div class="item-name rollable trpg-spell-main" title="Clique no ícone para lançar (gasta {{#if item.isPreparedMode}}1 cópia{{else}}{{item.costPM}} PM{{/if}}) · no nome para ver a descrição">
+					<div class="item-image" style="background-image: url('{{item.img}}')"></div>
+					<div class="trpg-weapon-meta">
+						<h4>{{item.name}}</h4>
+						<small>{{item.labels.school}}{{#if item.labels.range}} • {{item.labels.range}}{{/if}}{{#if item.labels.activation}} • {{item.labels.activation}}{{/if}}</small>
+						{{#if item.metamagic}}<small class="trpg-metamagic-line" title="Metamagias: {{item.metamagic}} (total +{{item.metamagicPM}} PM)"><i class="fas fa-wand-sparkles" aria-hidden="true"></i> {{item.metamagic}}{{#if item.metamagicPM}} PM{{/if}}</small>{{/if}}
+					</div>
+				</div>
 
-    <ol class="item-list">
-    {{#each section.spells as |item i|}}
-        <li class="item flexrow" data-item-id="{{item._id}}">
-            <div class="item-name flexrow rollable">
-                <div class="item-image" style="background-image: url('{{item.img}}')"></div>
-                <h4>{{item.name}}</h4>
-                {{#if item.system.uses.per }}
-                <div class="item-detail spell-uses">Uses {{item.system.uses.value}} / {{item.system.uses.max}}</div>
-                {{/if}}
-                <div class="spell-comps">
-                    {{#each labels.components}}
-                    <span class="spell-component {{this}}">{{this}}</span>
-                    {{/each}}
-                </div>
-            </div>
-            <div class="spell-school">{{labels.school}}</div>
-            <div class="spell-action">{{labels.activation}}</div>
-            <div class="spell-target" title="{{localize 'TRPG.Range'}}: {{labels.range}}">
-                {{#if labels.target}}
-                {{labels.target}}
-                {{else}}{{localize 'TRPG.None'}}
-                {{/if}}
-            </div>
+				<div class="trpg-spell-tags">
+					{{#if item.className}}<span class="tag" title="Classe da magia (define o atributo)">{{item.className}}</span>{{/if}}
+					<span class="tag trpg-mode-tag {{item.castingMode}}">{{#if item.atWill}}À vontade{{else}}{{#if item.isPreparedMode}}Preparada{{else}}Espontânea{{/if}}{{/if}}</span>
+				</div>
 
-            {{#if ../../owner}}
-            <div class="item-controls flexrow">
-                {{#if section.canPrepare}}
-                <a class="item-control item-toggle {{item.toggleClass}}" title="{{item.toggleTitle}}"><i class="fas fa-sun"></i></a>
-                {{/if}}
-                <a class="item-control item-edit" title="Editar Item"><i class="fas fa-edit"></i></a>
-                <a class="item-control item-delete" title="Deletar Item"><i class="fas fa-trash"></i></a>
-            </div>
-            {{/if}}
-        </li>
-    {{/each}}
-    </ol>
-{{else}}
-    {{#if owner}}
-    {{#if filters.spellbook.size}}
-    <li class="item flexrow"><p class="notes">{{localize "TRPG.FilterNoSpells"}}</p></li>
-    {{else}}
-    <li class="item flexrow inventory-header spellbook-header spellbook-empty">
-        <div class="item-controls flexrow">
-            <a class="item-control item-create" title="{{localize 'TRPG.SpellCreate'}}" data-type="spell"
-               data-level="{{lvl}}"><i class="fas fa-plus"></i> {{localize "TRPG.SpellAdd"}}</a>
-        </div>
-    </li>
-    <li class="item flexrow"><p class="notes">{{localize "TRPG.NoSpellLevels"}}</p></li>
-    {{/if}}
-    {{/if}}
-{{/each}}
+				<span class="trpg-spell-cost" title="Custo: círculo + metamagia">{{#if item.costPM}}{{item.costPM}} PM{{else}}0 PM{{/if}}</span>
+
+				<div class="trpg-spell-prep">
+					{{#if item.isPreparedMode}}{{#unless item.atWill}}
+					<button type="button" class="trpg-step-btn" data-spell-prepare="-1" title="Desfazer uma cópia (não devolve PM)" aria-label="Desfazer uma cópia de {{item.name}}">−</button>
+					<span class="trpg-prep-count" title="Cópias preparadas">{{item.preparedCount}}</span>
+					<button type="button" class="trpg-step-btn" data-spell-prepare="1" title="Preparar mais uma cópia (gasta {{item.costPM}} PM)" aria-label="Preparar uma cópia de {{item.name}}">+</button>
+					{{/unless}}{{/if}}
+				</div>
+
+				<div class="trpg-spell-quick-rolls">
+					{{#if item.saveLabel}}<span class="trpg-save-chip" title="Teste de resistência do alvo">{{item.saveLabel}}</span>{{/if}}
+					{{#if item.hasAttack}}
+					<button type="button" class="trpg-qroll-btn atk" data-item-roll="attack" title="Só rola o ataque (toque: For · raio: Des) — não gasta PM nem cópia. Para lançar, clique no ícone da magia.">
+						<i class="fas fa-crosshairs"></i> {{item.toHitLabel}}
+					</button>
+					{{/if}}
+					{{#if item.hasDamage}}
+					<button type="button" class="trpg-qroll-btn dmg" data-item-roll="damage" title="{{#if item.isHealing}}Só rola a cura{{else}}Só rola o dano (+½ nível se houver dados){{/if}} — não gasta PM nem cópia. Para lançar, clique no ícone da magia.">
+						<i class="fas {{#if item.isHealing}}fa-heart-pulse{{else}}fa-fire{{/if}}"></i> {{item.damageFormula}}
+					</button>
+					{{/if}}
+				</div>
+
+				{{#if ../../owner}}
+				<div class="item-controls">
+					<a class="item-control item-edit" title="Editar magia (classe, metamagia)"><i class="fas fa-pen-to-square"></i></a>
+					<a class="item-control item-delete" title="Apagar magia"><i class="fas fa-trash"></i></a>
+				</div>
+				{{/if}}
+			</li>
+			{{/each}}
+		</ol>
+	</li>
+	{{else}}
+	<li class="trpg-empty-hint">
+		Nenhuma magia. Use <strong>+ Nova magia</strong> acima para escolher o círculo e cadastrar.
+	</li>
+	{{/each}}
 </ol>

@@ -140,6 +140,7 @@ TRPG.abilityConsumptionTypes = {
 	attribute: "TRPG.ConsumeAttribute",
 	material: "TRPG.ConsumeMaterial",
 	charges: "TRPG.ConsumeCharges",
+	resource: "Recurso da ficha (Golpe Divino, Canalizar…)",
 };
 
 /* -------------------------------------------- */
@@ -200,11 +201,24 @@ TRPG.creatureTypes = {
  * Classification types for item action types
  * @type {Object}
  */
+/** Tipos de ferramenta (ficha de ferramenta). */
+TRPG.toolTypes = {
+	art: "TRPG.ToolArtisans",
+	disg: "TRPG.ToolDisguiseKit",
+	forg: "TRPG.ToolForgeryKit",
+	game: "TRPG.ToolGamingSet",
+	herb: "TRPG.ToolHerbalismKit",
+	music: "TRPG.ToolMusicalInstrument",
+	navg: "TRPG.ToolNavigators",
+	pois: "TRPG.ToolPoisonersKit",
+	thief: "TRPG.ToolThieves",
+};
+
 TRPG.itemActionTypes = {
 	mwak: "TRPG.ActionMWAK",
 	rwak: "TRPG.ActionRWAK",
-	// "msak": "TRPG.ActionMSAK",
-	// "rsak": "TRPG.ActionRSAK",
+	msak: "TRPG.ActionMSAK", // magia de toque (corpo a corpo: For)
+	rsak: "TRPG.ActionRSAK", // raio (toque à distância: Des)
 	save: "TRPG.ActionSave",
 	heal: "TRPG.ActionHeal",
 	abil: "TRPG.ActionAbil",
@@ -385,12 +399,49 @@ TRPG.currencies = {
  * Define the upwards-conversion rules for registered currency types
  * @type {{string, object}}
  */
+// Tormenta (p. 128): T$ (cobre) → TP → TO, 10 para 1. O botão "Converter" para no TO (moeda dos
+// aventureiros e dos preços); o TL (platina) nunca é criado automaticamente.
 TRPG.currencyConversion = {
 	cp: { into: "sp", each: 10 },
 	sp: { into: "gp", each: 10 },
-	// ep: {into: "gp", each: 2 },
-	gp: { into: "pp", each: 10 },
 };
+
+/** Manobras de combate (p. 226–227). Fintar é teste de Enganação. */
+TRPG.maneuvers = {
+	agarrar: "Agarrar",
+	atropelar: "Atropelar",
+	derrubar: "Derrubar",
+	desarmar: "Desarmar",
+	empurrar: "Empurrar",
+	separar: "Separar",
+	fintar: "Fintar",
+};
+
+/** Alvos possíveis de um condicional (lista da aba Combate). */
+TRPG.conditionalTargets = {
+	all: "Todos os testes",
+	attack: "Ataques",
+	"attack.melee": "Ataques corpo a corpo",
+	"attack.ranged": "Ataques à distância",
+	save: "Resistências",
+	"save.fortitude": "Fortitude",
+	"save.reflex": "Reflexos",
+	"save.will": "Vontade",
+	skill: "Perícias",
+	ability: "Testes de habilidade",
+	maneuver: "Manobras",
+	dc: "CD: todas (habilidades e magias)",
+	"dc.ability": "CD: habilidades e talentos",
+	"dc.spell": "CD: todas as magias",
+	"dc.list.arcana": "CD: magias arcanas",
+	"dc.list.divina": "CD: magias divinas",
+};
+
+/**
+ * Custo em PM por círculo no Império de Jade (índice = círculo). DÚVIDA PARA O MESTRE: 6º–9º = 15?
+ * @type {number[]}
+ */
+TRPG.idjSpellCost = [0, 1, 3, 6, 10, 15, 15, 15, 15, 15];
 
 /* -------------------------------------------- */
 

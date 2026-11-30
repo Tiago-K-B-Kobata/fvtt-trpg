@@ -1,106 +1,101 @@
-<div class="inventory-filters flexrow">
-    <ul class="filter-list flexrow" data-filter="features">
-        <li class="filter-item" data-filter="full">{{localize "TRPG.FullAction"}}</li>
-        <li class="filter-item" data-filter="action">{{localize "TRPG.Action"}}</li>
-        <li class="filter-item" data-filter="bonus">{{localize "TRPG.BonusAction"}}</li>
-        <li class="filter-item" data-filter="reaction">{{localize "TRPG.Reaction"}}</li>
-    </ul>
+{{#unless hideToolbar}}
+<div class="trpg-skills-toolbar trpg-feats-toolbar flexrow">
+	<div class="trpg-search-box">
+		<i class="fas fa-magnifying-glass"></i>
+		<input type="search" data-feat-search placeholder="Filtrar habilidade, talento ou tag..." aria-label="Filtrar talentos e habilidades" />
+	</div>
+	{{#if featTags.length}}
+	<div class="trpg-tag-filters">
+		{{#each featTags as |tag|}}
+		<button type="button" class="trpg-filter-chip trpg-tag-chip" data-feat-tag="{{tag}}">
+			<i class="fas fa-tag"></i> {{tag}}
+		</button>
+		{{/each}}
+	</div>
+	{{/if}}
+	<button type="button" class="trpg-filter-chip trpg-toggle-all" data-trpg-toggle-all title="Abrir ou recolher todas as seções desta aba"><i class="fas fa-up-down" aria-hidden="true"></i> Abrir/recolher tudo</button>
 </div>
+{{/unless}}
 
-<ol class="items-list inventory-list">
-{{#each sections as |section sid|}}
-    <li class="items-header flexrow">
-        <h3 class="item-name flexrow">{{localize section.label}}</h3>
+<div class="items-list inventory-list trpg-feat-accordions">
+	{{#each sections as |section sid|}}
+	<details class="trpg-panel trpg-feat-accordion" data-trpg-remember="feat-{{sid}}" data-trpg-default="{{#if section.items.length}}open{{/if}}">
+		<summary class="items-header trpg-accordion-summary flexrow" style="margin-top:0;">
+			<h3 class="item-name flexrow" style="align-items:center; gap:6px;">
+				<i class="fas fa-chevron-right acc-arrow"></i>
+				{{localize section.label}} ({{section.items.length}})
+			</h3>
 
-        {{#if section.hasActions}}
-        <div class="item-detail item-uses">{{localize "TRPG.Uses"}}</div>
-        <div class="item-detail item-action">{{localize "TRPG.Usage"}}</div>
-        {{/if}}
+			{{#if section.hasActions}}
+			<div class="item-detail item-uses" title="Usos restantes · ↻ = recupera ao descansar">Usos</div>
+			<div class="item-detail item-action">{{localize "TRPG.Usage"}}</div>
+			{{/if}}
 
-        {{#if section.columns}}
-            {{#each section.columns}}
-                <div class="item-detail {{css}}">{{label}}</div>
-            {{/each}}
-        {{/if}}
+			{{#if ../owner}}
+			<div class="item-controls flexrow" onclick="event.stopPropagation();">
+				<a class="item-control item-create" title="{{localize 'TRPG.FeatureAdd'}}" {{#each section.dataset as |v k|}}data-{{k}}="{{v}}"{{/each}}>
+					<i class="fas fa-plus"></i> {{localize "TRPG.Add"}}
+				</a>
+			</div>
+			{{/if}}
+		</summary>
 
-        {{#if ../owner}}
-        <div class="item-controls flexrow">
-            <a class="item-control item-create" title="{{localize 'TRPG.FeatureAdd'}}" {{#each section.dataset as |v k|}}data-{{k}}="{{v}}"{{/each}}>
-                <i class="fas fa-plus"></i> {{localize "TRPG.Add"}}
-            </a>
-        </div>
-        {{/if}}
-    </li>
+		<ol class="item-list">
+			{{#each section.items as |item iid|}}
+			<li class="item flexrow {{#if isDepleted}}depleted{{/if}}" data-item-id="{{item._id}}" data-tags="{{item.tagData}}">
+				<div class="item-name flexrow rollable" title="Clique no ícone para usar no Chat ou no nome para abrir/fechar a descrição">
+					<div class="item-image" style="background-image: url('{{item.img}}')"></div>
+					<h4>
+						{{item.name}}
+						{{#if item.isOriginalClass}} <i class="original-class fas fa-sun" title="{{localize 'TRPG.ClassOriginal'}}"></i>{{/if}}
+					</h4>
+					{{#if item.tagList.length}}
+					<div class="trpg-inline-tags">
+						{{#each item.tagList as |tg|}}
+						<span class="tag">{{tg}}</span>
+						{{/each}}
+					</div>
+					{{/if}}
+				</div>
 
-    <ol class="item-list">
-    {{#each section.items as |item iid|}}
-        <li class="item flexrow {{#if isDepleted}}depleted{{/if}}" data-item-id="{{item._id}}">
-            <div class="item-name flexrow rollable">
-                <div class="item-image" style="background-image: url('{{item.img}}')"></div>
-                <h4>
-                    {{item.name}}
-                    {{#if item.isOriginalClass}} <i class="original-class fas fa-sun" title="{{localize 'TRPG.ClassOriginal'}}"></i>{{/if}}
-                </h4>
-            </div>
+				{{#if section.hasActions}}
+				<div class="item-detail item-uses trpg-uses-with-rest">
+					{{#if item.isOnCooldown}}
+					<a class="item-recharge rollable">{{item.labels.recharge}}</a>
+					{{else if item.system.recharge.value}}
+					{{localize "TRPG.Charged"}}
+					{{else if item.hasUses}}
+					<input type="text" value="{{item.system.uses.value}}" placeholder="0" /> / {{item.system.uses.max}}
+					{{/if}}
+					{{#if ../../owner}}
+					<button
+						type="button"
+						class="trpg-rest-recover-toggle {{#if item.recoverOnRest}}active{{/if}}"
+						data-toggle-item-lr
+						title="Quando marcado (↻), volta ao máximo de usos ao clicar em Descansar"
+					>
+						<i class="fas fa-rotate-right"></i>
+					</button>
+					{{/if}}
+				</div>
+				<div class="item-detail item-action">
+					{{#if item.system.activation.type}}{{item.labels.activation}}{{/if}}
+				</div>
 
-            {{#if section.hasActions}}
-            <div class="item-detail item-uses">
-                {{#if item.isOnCooldown}}
-                <a class="item-recharge rollable">{{item.labels.recharge}}</a>
-                {{else if item.system.recharge.value}}
-                {{localize "TRPG.Charged"}}
+				{{else if section.isClass}}
+				<div class="item-detail player-class">{{item.system.subclass}}</div>
+				<div class="item-detail item-action">{{localize "TRPG.Level"}} {{item.system.levels}}</div>
+				{{/if}}
 
-                {{else if item.hasUses}}
-                <input type="text" value="{{item.system.uses.value}}" placeholder="0"/>/ {{item.system.uses.max}}
-                {{/if}}
-            </div>
-            <div class="item-detail item-action">
-                {{#if item.system.activation.type }}
-                {{item.labels.activation}}
-                {{/if}}
-            </div>
-
-            {{else if section.isClass}}
-            <!-- <div class="item-detail" style="flex: 0 0 100px;">
-                BBA: {{item.system.bab}}
-            </div> -->
-            <div class="item-detail player-class">
-                {{item.system.subclass}}
-            </div>
-            <div class="item-detail item-action">
-                {{localize "TRPG.Level"}} {{item.system.levels}}
-            </div>
-            {{/if}}
-
-            {{#if section.columns}}
-                {{#each section.columns}}
-                    <div class="item-detail {{css}}">
-                        {{#with (getProperty item property)}}
-                            {{#if ../editable}}
-                                <input type="text" value="{{this}}" placeholder="&mdash;"
-                                       data-dtype="{{../editable}}">
-                            {{else}}
-                                {{this}}
-                            {{/if}}
-                        {{/with}}
-                    </div>
-                {{/each}}
-            {{/if}}
-
-            {{#if ../../owner}}
-            <div class="item-controls flexrow">
-                {{#if section.crewable}}
-                <a class="item-control item-toggle {{item.toggleClass}}"
-                   title="{{item.toggleTitle}}">
-                    <i class="fas fa-sun"></i>
-                </a>
-                {{/if}}
-                <a class="item-control item-edit" title="{{localize 'TRPG.ItemEdit'}}"><i class="fas fa-edit"></i></a>
-                <a class="item-control item-delete" title="{{localize 'TRPG.ItemDelete'}}"><i class="fas fa-trash"></i></a>
-            </div>
-            {{/if}}
-        </li>
-    {{/each}}
-    </ol>
-{{/each}}
-</ol>
+				{{#if ../../owner}}
+				<div class="item-controls flexrow">
+					<a class="item-control item-edit" title="{{localize 'TRPG.ItemEdit'}}"><i class="fas fa-edit"></i></a>
+					<a class="item-control item-delete" title="{{localize 'TRPG.ItemDelete'}}"><i class="fas fa-trash"></i></a>
+				</div>
+				{{/if}}
+			</li>
+			{{/each}}
+		</ol>
+	</details>
+	{{/each}}
+</div>

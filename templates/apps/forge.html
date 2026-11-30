@@ -1,0 +1,31 @@
+<section class="trpg-forge-root">
+	<div class="trpg-forge-body">
+		<div class="trpg-forge-form">
+			<div class="trpg-segmented" role="group" aria-label="Tipo de item">
+				<button type="button" class="trpg-seg-btn active" data-forge-kind="arma" aria-pressed="true"><i class="fas fa-khanda"></i> Arma</button>
+				<button type="button" class="trpg-seg-btn" data-forge-kind="armadura" aria-pressed="false"><i class="fas fa-shield-halved"></i> Armadura / escudo</button>
+			</div>
+			<label class="trpg-forge-field"><span>1. Item base</span><select data-forge-base aria-label="Item base"></select></label>
+			<div class="trpg-forge-row">
+				<label class="trpg-forge-field"><span>2. Material</span><select data-forge-material aria-label="Material"></select></label>
+				<label class="trpg-forge-field trpg-forge-bonus"><span>3. Bônus mágico</span>
+					<select data-forge-bonus aria-label="Bônus mágico">{{#each bonuses}}<option value="{{this}}">{{#if this}}+{{this}}{{else}}Nenhum{{/if}}</option>{{/each}}</select>
+				</label>
+			</div>
+			<div class="trpg-forge-field"><span>4. Aprimoramentos</span><div class="trpg-forge-checks" data-forge-aprims></div></div>
+			<div class="trpg-forge-field"><span>5. Poderes especiais <small>(exigem bônus +1 e somam no bônus total)</small></span><div class="trpg-forge-poderes" data-forge-poderes></div></div>
+		</div>
+
+		<aside class="trpg-forge-side">
+			<label class="trpg-forge-field"><span>Nome</span><input type="text" data-forge-name placeholder="Nome do item" /></label>
+			<div class="trpg-forge-result" data-forge-result aria-live="polite"></div>
+			<div class="trpg-forge-actions">
+				<button type="button" data-forge-save title="Guardar como “planejando”"><i class="fas fa-bookmark"></i> Salvar no histórico</button>
+				<button type="button" data-forge-create class="primary" title="Cria o item no inventário e marca como “forjado”"><i class="fas fa-hammer"></i> Criar na ficha</button>
+			</div>
+			<h3 class="trpg-forge-hist-title">Histórico</h3>
+			<ol class="trpg-forge-history" data-forge-history></ol>
+		</aside>
+	</div>
+	<footer class="trpg-acervo-footer">{{origem}}</footer>
+</section>

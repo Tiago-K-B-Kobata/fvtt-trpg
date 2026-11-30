@@ -1,0 +1,42 @@
+{{!-- Resumo do grupo (só o mestre): PV, PM, CA, resistências, RD/RE e condições. Clique no nome abre a ficha. --}}
+<div class="trpg-party">
+	{{#each sections as |sec|}}
+	<section class="trpg-party-section">
+		<h3 class="trpg-section-bar">{{sec.label}} <small>{{sec.rows.length}}</small></h3>
+		{{#if sec.rows.length}}
+		<div class="trpg-party-head" aria-hidden="true">
+			<span></span><span>Personagem</span><span>PV</span><span>PM</span><span>CA</span><span>Fort</span><span>Ref</span><span>Von</span><span>RD / RE</span>
+		</div>
+		<ol class="trpg-party-list">
+			{{#each sec.rows as |r|}}
+			<li class="trpg-party-row {{#if r.hp.state}}is-{{r.hp.state}}{{/if}}">
+				<img class="trpg-party-img" src="{{r.img}}" alt="" />
+				<div class="trpg-party-who">
+					<button type="button" class="trpg-party-name" data-open-actor="{{r.uuid}}" title="{{r.name}} — abrir a ficha">{{r.name}}</button>
+					<div class="trpg-party-conds">
+						{{#each r.conds as |c|}}<span class="trpg-party-cond">{{c.label}}{{#if c.left}} <b title="rodadas que faltam">{{c.left}}</b>{{/if}}</span>{{else}}<span class="trpg-party-nocond">sem condições</span>{{/each}}
+					</div>
+				</div>
+				<div class="trpg-party-vital" title="PV {{r.hp.value}} de {{r.hp.max}}{{#if r.hp.temp}} (+{{r.hp.temp}} temporários){{/if}}{{#if r.hp.state}} — morre em {{r.hp.deathAt}}{{/if}}">
+					<span class="trpg-party-num">{{r.hp.value}}<small>/{{r.hp.max}}</small>{{#if r.hp.temp}} <em>+{{r.hp.temp}}</em>{{/if}}</span>
+					<span class="trpg-party-bar hp"><span style="width: {{r.hp.pct}}%"></span></span>
+					{{#if r.hp.state}}<span class="trpg-party-state">{{#if (eq r.hp.state "morto")}}Morto{{else}}Morre em {{r.hp.deathAt}}{{/if}}</span>{{/if}}
+				</div>
+				{{#if r.mp.max}}<div class="trpg-party-vital" title="PM {{r.mp.value}} de {{r.mp.max}}">
+					<span class="trpg-party-num">{{r.mp.value}}<small>/{{r.mp.max}}</small>{{#if r.mp.temp}} <em>+{{r.mp.temp}}</em>{{/if}}</span>
+					<span class="trpg-party-bar mp"><span style="width: {{r.mp.pct}}%"></span></span>
+				</div>{{else}}<span class="trpg-party-stat" title="Sem PM">—</span>{{/if}}
+				<span class="trpg-party-stat">{{r.ac}}</span>
+				<span class="trpg-party-stat">{{r.saves.fort}}</span>
+				<span class="trpg-party-stat">{{r.saves.ref}}</span>
+				<span class="trpg-party-stat">{{r.saves.von}}</span>
+				<span class="trpg-party-rdre">{{#if r.rd}}<span>RD {{r.rd}}</span>{{/if}}{{#if r.re}}<span>RE {{r.re}}</span>{{/if}}{{#unless r.rd}}{{#unless r.re}}—{{/unless}}{{/unless}}</span>
+			</li>
+			{{/each}}
+		</ol>
+		{{else}}
+		<p class="trpg-empty-hint">{{sec.empty}}</p>
+		{{/if}}
+	</section>
+	{{/each}}
+</div>

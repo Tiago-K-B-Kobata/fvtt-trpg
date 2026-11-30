@@ -11,6 +11,18 @@
 		</select>
 	</div>
 	{{/if}}
+	{{#if conditionals.length}}
+	<fieldset class="trpg-roll-conditionals">
+		<legend>Condicionais <small>(marque os que valem agora)</small></legend>
+		{{#each conditionals as |c i|}}
+		<label class="trpg-roll-conditional">
+			<input type="checkbox" name="conditional.{{i}}" data-index="{{i}}" {{#if c.active}}checked{{/if}} />
+			<span class="trpg-roll-conditional-name">{{c.name}}</span>
+			<strong class="trpg-roll-conditional-value">{{c.value}}</strong>
+		</label>
+		{{/each}}
+	</fieldset>
+	{{/if}}
 	<div class="form-group">
 		<label>{{ localize "TRPG.RollSituationalBonus" }}</label>
 		<input type="text" name="bonus" value="" placeholder="{{ localize 'TRPG.RollExample' }}" />

@@ -7,7 +7,7 @@
 export const _getInitiativeFormula = function () {
 	const actor = this.actor;
 	if (!actor) return "1d20";
-	const init = actor.system.skills.init;
+	const init = actor.system.skills?.init ?? {};
 
 	// Construct initiative formula parts
 	let nd = 1;
@@ -17,7 +17,12 @@ export const _getInitiativeFormula = function () {
 		nd = 2;
 		mods += "kh";
 	}
-	const parts = [`${nd}d20${mods}`, init.mod, init.prof !== 0 ? init.prof : null, init.bonus !== 0 ? init.bonus : null];
+	// Mesmo total que a ficha mostra em Iniciativa (treino, condições, níveis negativos, bônus manual)
+	const total = Number.isFinite(Number(init.total)) ? Number(init.total) : (Number(init.mod) || 0) + (Number(init.prof) || 0) + (Number(init.bonus) || 0);
+	const parts = [`${nd}d20${mods}`, total];
+	// Bônus manual de Iniciativa com dado ("1d4") entra na rolagem, como em rolar a perícia
+	const initBonus = String(actor.getFlag("trpg", "init.skill-bonus") ?? "").replace(/\s+/g, "");
+	if (initBonus && !/^[+-]?\d+$/.test(initBonus)) parts.push(initBonus.replace(/^\+/, ""));
 
 	// Optionally apply Dexterity tiebreaker
 	const tiebreaker = game.settings.get("trpg", "initiativeDexTiebreaker");

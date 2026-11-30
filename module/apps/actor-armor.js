@@ -38,7 +38,8 @@ export default class ActorArmorConfig extends ConfigSheet {
 		return {
 			ac: ac,
 			calculations: CONFIG.TRPG.armorClasses,
-			value: this.document._computeArmorClass(actorData).value,
+			// Fixa/Natural: o campo edita a BASE gravada; mostrar a CA calculada (com condições) e salvar a gravaria como base
+			value: ["flat", "natural"].includes(ac.calc) ? (this.document._source?.system?.attributes?.ac?.flat ?? ac.flat) : this.document._computeArmorClass(actorData).value,
 			valueDisabled: !["flat", "natural"].includes(ac.calc),
 			formula: ac.calc === "custom" ? ac.formula : cfg.formula,
 			formulaDisabled: ac.calc !== "custom",

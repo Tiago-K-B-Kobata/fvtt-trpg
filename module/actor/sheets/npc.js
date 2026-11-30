@@ -8,7 +8,7 @@ import ActorSheet5e from "../sheets/base.js";
  */
 export default class ActorSheet5eNPC extends ActorSheet5e {
 	/** @override */
-	static DEFAULT_OPTIONS = { classes: ["npc"], position: { width: 605, height: 680 } };
+	static DEFAULT_OPTIONS = { classes: ["npc"], position: { width: 690, height: 730 } };
 
 	constructor(options) {
 		super(options);

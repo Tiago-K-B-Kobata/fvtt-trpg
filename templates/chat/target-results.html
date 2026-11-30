@@ -1,0 +1,29 @@
+{{!-- Resultado contra alvos (ataque × CA, teste × CD, dano aplicado com RD/RE). Mostra sempre o que foi rolado
+      e a comparação. CA e conta de RD/RE só vão no cartão sussurrado ao mestre (nunca no cartão público). --}}
+<div class="trpg-target-results trpg-kind-{{kind}}">
+	<header class="trpg-tr-head">
+		<i class="fas {{icon}}" aria-hidden="true"></i>
+		<span class="trpg-tr-title">{{title}}</span>
+		{{#if subtitle}}<span class="trpg-tr-sub">{{subtitle}}</span>{{/if}}
+	</header>
+	<ol class="trpg-tr-list">
+		{{#each rows as |r|}}
+		<li class="trpg-tr-row {{r.cls}}">
+			<img class="trpg-tr-img" src="{{r.img}}" alt="" />
+			<div class="trpg-tr-body">
+				<div class="trpg-tr-line1">
+					<strong class="trpg-tr-name">{{r.name}}</strong>
+					<span class="trpg-tr-outcome {{r.cls}}">{{#if r.outcomeIcon}}<i class="fas {{r.outcomeIcon}}" aria-hidden="true"></i> {{/if}}{{r.outcome}}</span>
+				</div>
+				<div class="trpg-tr-line2">
+					<span class="trpg-tr-roll" title="O que foi rolado">{{r.rollText}}</span>
+					{{#if r.vsText}}<span class="trpg-tr-vs">{{r.vsText}}</span>{{/if}}
+				</div>
+				{{#if r.detail}}<div class="trpg-tr-detail">{{r.detail}}</div>{{/if}}
+				{{#if r.note}}<div class="trpg-tr-note"><i class="fas fa-circle-info" aria-hidden="true"></i> {{r.note}}</div>{{/if}}
+				{{#if r.applyRd}}<button type="button" class="trpg-tr-undo trpg-gm-only" data-trpg-apply-rd="{{r.applyRd}}" data-actor-uuid="{{r.actorUuid}}">Aplicar os {{r.applyRd}} de RD — a exceção furou</button>{{/if}}
+			</div>
+		</li>
+		{{/each}}
+	</ol>
+</div>

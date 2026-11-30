@@ -17,7 +17,7 @@
 				<li>{{lookup config.equipmentTypes system.armor.type }}</li>
 				<li>
 					<select name="system.rarity">
-						{{selectOptions config.itemRarity selected=system.rarity blank=""}}
+						{{selectOptions config.itemRarity selected=system.rarity blank=(localize "TRPG.Rarity")}}
 					</select>
 				</li>
 				<li>

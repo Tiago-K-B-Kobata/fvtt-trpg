@@ -11,7 +11,8 @@
 // Import Modules
 import { _getInitiativeFormula } from "./module/combat.js";
 import { TRPG } from "./module/config.js";
-import { registerSystemSettings } from "./module/settings.js";
+import { CONDITIONS } from "./module/rules.js";
+import { applyTrpgThemeSettings, registerSystemSettings } from "./module/settings.js";
 import { preloadHandlebarsTemplates } from "./module/templates.js";
 
 // Import Documents
@@ -33,6 +34,9 @@ import AbilityTemplate from "./module/pixi/ability-template.js";
 // Import Helpers
 import ActiveEffect5e from "./module/active-effect.js";
 import * as chat from "./module/chat.js";
+import PartySummary from "./module/apps/party-summary.js";
+import { durationCombat, durationData, durationOf, roundsStatus } from "./module/combat-rules.js";
+import { bindTargetResults } from "./module/target-results.js";
 import * as dice from "./module/dice.js";
 import * as macros from "./module/macros.js";
 
@@ -55,6 +59,7 @@ Hooks.once("init", function () {
 			ActorMovementConfig,
 			ActorSensesConfig,
 		},
+		openPartySummary: () => PartySummary.open(), // macro: game.trpg.openPartySummary()
 		canvas: {
 			AbilityTemplate,
 		},
@@ -79,6 +84,25 @@ Hooks.once("init", function () {
 	CONFIG.Token.objectClass = Token5e;
 	CONFIG.time.roundTime = 6;
 
+	// Condições de Tormenta (p. 239) como efeitos de status: aparecem no token e no menu do token,
+	// e Actor5e.prepareDerivedData aplica as penalidades (module/rules.js → CONDITIONS).
+	// Só ícones da lista padrão de status do Foundry (icons/svg/*). Provisórios: o mestre pode trocar aqui.
+	const conditionIcons = {
+		abalado: "icons/svg/terror.svg", agarrado: "icons/svg/net.svg", apavorado: "icons/svg/lightning.svg",
+		atordoado: "icons/svg/daze.svg", caido: "icons/svg/falling.svg", cego: "icons/svg/blind.svg",
+		confuso: "icons/svg/biohazard.svg", desprevenido: "icons/svg/target.svg", enjoado: "icons/svg/poison.svg",
+		enredado: "icons/svg/acid.svg", exausto: "icons/svg/degen.svg", fascinado: "icons/svg/eye.svg",
+		fatigado: "icons/svg/downgrade.svg", inconsciente: "icons/svg/unconscious.svg", indefeso: "icons/svg/sleep.svg",
+		invisivel: "icons/svg/invisible.svg", lento: "icons/svg/frozen.svg", ofuscado: "icons/svg/sun.svg",
+		paralisado: "icons/svg/paralysis.svg", pasmo: "icons/svg/silenced.svg", sangrando: "icons/svg/blood.svg",
+		surdo: "icons/svg/deaf.svg", surpreendido: "icons/svg/upgrade.svg",
+	};
+	const dead = CONFIG.statusEffects.find((s) => s.id === "dead");
+	CONFIG.statusEffects = [
+		...(dead ? [dead] : []),
+		...Object.entries(CONDITIONS).map(([id, c]) => ({ id, name: c.label, img: conditionIcons[id] ?? "icons/svg/aura.svg" })),
+	];
+
 	CONFIG.Dice.DamageRoll = dice.DamageRoll;
 	CONFIG.Dice.D20Roll = dice.D20Roll;
 
@@ -86,7 +110,7 @@ Hooks.once("init", function () {
 	registerSystemSettings();
 
 	// Patch Core Functions
-	CONFIG.Combat.initiative.formula = "1d20 + @skills.init.mod + @skills.init.prof + @bonus";
+	CONFIG.Combat.initiative.formula = "1d20 + @skills.init.total";
 	foundry.documents.Combatant.prototype._getInitiativeFormula = _getInitiativeFormula;
 
 	// Register Roll Extensions
@@ -124,6 +148,7 @@ Hooks.once("init", function () {
 Hooks.once("i18nInit", function () {
 	// Localize CONFIG objects once up-front
 	const toLocalize = [
+		"toolTypes",
 		"abilities",
 		"abilityAbbreviations",
 		"abilityActivationTypes",
@@ -206,6 +231,7 @@ Hooks.once("i18nInit", function () {
  * Initialize hotbar handling and record the system version for a fresh world.
  */
 Hooks.once("ready", function () {
+	applyTrpgThemeSettings();
 	// Wait to register hotbar drop hook on ready so that modules could register earlier if they want to
 	Hooks.on("hotbarDrop", (bar, data, slot) => {
 		if (data.type === "Item" && data.uuid) {
@@ -226,6 +252,7 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
 		html.querySelectorAll(".card-content").forEach((content) => { content.hidden = true; });
 	}
 	Item5e.chatListeners(html);
+	bindTargetResults(html, message);
 });
 Hooks.on("getChatMessageContextOptions", chat.addChatMessageContextOptions);
 Hooks.on("renderSettings", (app, html) => {
@@ -242,4 +269,67 @@ Hooks.on("renderSettings", (app, html) => {
 // FIXME: This helper is needed for the vehicle sheet. It should probably be refactored.
 Handlebars.registerHelper("getProperty", function (data, property) {
 	return foundry.utils.getProperty(data, property);
+});
+
+/* -------------------------------------------- */
+/*  Condições com duração em rodadas            */
+/* -------------------------------------------- */
+
+// A cada rodada/turno: condição com N rodadas aplicada fora do combate passa a contar; a que completou sai e avisa.
+const _trpgEnding = new Set(); // efeitos sendo removidos (o hook pode disparar de novo antes de terminar)
+Hooks.on("updateCombat", async (combat, changed) => {
+	if (!game.users.activeGM?.isSelf) return;
+	if (!("round" in changed || "turn" in changed) || !combat.started) return;
+	const now = { round: combat.round, turn: combat.turn };
+	const seen = new Set();
+	for (const cb of combat.combatants) {
+		const actor = cb.actor;
+		if (!actor || seen.has(actor.uuid)) continue;
+		seen.add(actor.uuid);
+		for (const fx of [...actor.effects]) {
+			const d = durationOf(fx);
+			if (!(d.rounds > 0) || _trpgEnding.has(fx.uuid)) continue;
+			const fxCombat = durationCombat(fx);
+			// Sem início, ou veio de outro combate: a contagem começa neste
+			if (d.startRound === null || (fxCombat && fxCombat !== combat.id)) {
+				await fx.update(durationData(d.rounds, combat));
+				continue;
+			}
+			if (!roundsStatus(d, now).expired) continue;
+			const name = fx.name;
+			_trpgEnding.add(fx.uuid);
+			try {
+				await fx.delete();
+			} catch (err) {
+				console.warn("TRPG | não removeu a condição vencida", err);
+				continue;
+			} finally {
+				_trpgEnding.delete(fx.uuid);
+			}
+			await foundry.documents.ChatMessage.create({
+				// NPC: aviso só para o mestre (não revela inimigo escondido)
+				...(actor.hasPlayerOwner ? {} : { whisper: game.users.filter((u) => u.isGM).map((u) => u.id) }),
+				speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
+				content: `<p><i class="fas fa-hourglass-end"></i> <strong>${foundry.utils.escapeHTML(name)}</strong> terminou em <strong>${foundry.utils.escapeHTML(actor.name)}</strong> (${d.rounds} rodada${d.rounds > 1 ? "s" : ""}).</p>`,
+			});
+		}
+	}
+});
+
+/* -------------------------------------------- */
+/*  Resumo do grupo (botão na aba Atores, só o mestre) */
+/* -------------------------------------------- */
+Hooks.on("renderActorDirectory", (app, html) => {
+	if (!game.user.isGM) return;
+	const root = html instanceof HTMLElement ? html : html?.[0];
+	if (!root || root.querySelector("[data-trpg-party]")) return;
+	const where = root.querySelector(".header-actions") ?? root.querySelector(".directory-header");
+	if (!where) return;
+	const btn = document.createElement("button");
+	btn.type = "button";
+	btn.dataset.trpgParty = "1";
+	btn.className = "trpg-party-open";
+	btn.innerHTML = '<i class="fas fa-users" aria-hidden="true"></i> Resumo do grupo';
+	btn.addEventListener("click", () => PartySummary.open());
+	where.append(btn);
 });
