@@ -1383,7 +1383,7 @@ export default class Actor5e extends foundry.documents.Actor {
 		return withSpendLock(this, async () => {
 			const result = await this._rest(chat, newDay, true);
 			const fresh = this._preparedSpellPlan();
-			if (fresh.spells.length || fresh.free.length) await this._restPrepareSpells(fresh, reprepare, chat);
+			if (fresh.spells.length || fresh.free.length || fresh.stale.length) await this._restPrepareSpells(fresh, reprepare, chat);
 			return result;
 		});
 	}
@@ -1404,7 +1404,12 @@ export default class Actor5e extends foundry.documents.Actor {
 		// Truque/prece sem metamagia é à vontade: não se reprepara (as cópias velhas são zeradas no descanso)
 		const free = spells.filter((s) => s.cost === 0 && s.level === 0);
 		const paid = spells.filter((s) => !(s.cost === 0 && s.level === 0));
-		return { spells: paid, free, copies: paid.reduce((n, s) => n + s.planned, 0), cost: paid.reduce((n, s) => n + s.planned * s.cost, 0) };
+		// Magia que deixou de ser preparada (classe virou espontânea) com cópias/plano antigos: zera no descanso
+		const stale = this.items
+			.filter((i) => i.type === "spell" && i.castingMode !== "prepared")
+			.filter((i) => (Number(i.preparedCount) || 0) > 0 || (parseInt(i.getFlag("trpg", "preparedPlanned")) || 0) > 0 || (i.getFlag("trpg", "preparedCosts") ?? []).length)
+			.map((i) => ({ id: i.id, name: i.name }));
+		return { spells: paid, free, stale, copies: paid.reduce((n, s) => n + s.planned, 0), cost: paid.reduce((n, s) => n + s.planned * s.cost, 0) };
 	}
 
 	/**
@@ -1420,7 +1425,7 @@ export default class Actor5e extends foundry.documents.Actor {
 			"flags.trpg.preparedPlanned": reprepare ? s.planned : 0,
 			"flags.trpg.preparedCosts": Array(outcome.counts[s.id] ?? 0).fill(s.cost),
 		}));
-		for (const f of plan.free ?? []) updates.push({ _id: f.id, "flags.trpg.preparedCount": 0, "flags.trpg.preparedPlanned": 0, "flags.trpg.preparedCosts": [] });
+		for (const f of [...(plan.free ?? []), ...(plan.stale ?? [])]) updates.push({ _id: f.id, "flags.trpg.preparedCount": 0, "flags.trpg.preparedPlanned": 0, "flags.trpg.preparedCosts": [] });
 		await this.updateEmbeddedDocuments("Item", updates);
 		if (outcome.spent) {
 			const paid = payMagicPoints(mp, outcome.spent);

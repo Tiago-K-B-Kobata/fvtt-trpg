@@ -219,6 +219,7 @@ Três revisores leram o código (só leitura); conferi cada achado antes de mexe
 30. Arco com 1 flecha: dois ataques rápidos → só um sai; fechar a janela de ataque devolve a flecha.
 31. Marcar 2 alvos (T) e atacar: aparece o cartão acertou/errou; como jogador, a CA não aparece.
 32. Bola de Fogo com 2 alvos marcados → botão Teste de Resistência: cartão passou/falhou com o d20 e a CD.
+42. Magia com cópia paga quando era Preparada que virou Espontânea: aparece “1 paga”; lançar gasta a cópia sem cobrar PM; depois do descanso a sobra some e lançar volta a cobrar PM.
 41. Forja: Espada Longa com Flamejante e bônus “Nenhum” → aceita; preço 2.315 TO (obra-prima incluída), ataque +1, dano normal + 1d6 de fogo. Com Magistral, ataque +2 e sem cobrar obra-prima.
 40. Bardo (classe Espontâneo) ou Feiticeiro: magias novas e do Acervo já vêm Espontâneas, sem mexer na magia; Mago do compêndio vem Preparada. Com duas classes conjuradoras, cada magia escolhe.
 39. Rolagem privada/cega com alvo marcado: o cartão de alvos também fica privado; jogador não vê a CA. Magia com “anula”: alvo que passou leva 0. Exceção de RD: o cartão do mestre (sussurrado) tem “Aplicar os N de RD”, que tira os PV que a RD absorveu; recarregar mantém o botão desabilitado. Jogador não recebe CA nem conta de RD/RE. Dois tokens da mesma ficha levam o dano uma vez.

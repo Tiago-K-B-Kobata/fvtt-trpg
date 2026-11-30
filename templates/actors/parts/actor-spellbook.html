@@ -91,6 +91,10 @@
 					<span class="trpg-prep-count" title="Cópias preparadas">{{item.preparedCount}}</span>
 					<button type="button" class="trpg-step-btn" data-spell-prepare="1" title="Preparar mais uma cópia (gasta {{item.costPM}} PM)" aria-label="Preparar uma cópia de {{item.name}}">+</button>
 					{{/unless}}{{/if}}
+					{{#if item.leftoverCopies}}
+					<button type="button" class="trpg-step-btn" data-spell-prepare="-1" title="Desfazer uma cópia (não devolve PM)" aria-label="Desfazer uma cópia de {{item.name}}">−</button>
+					<span class="trpg-prep-count trpg-prep-leftover" title="Cópias pagas quando a magia era preparada: lançar usa estas antes de cobrar PM; somem no descanso">{{item.leftoverLabel}}</span>
+					{{/if}}
 				</div>
 
 				<div class="trpg-spell-quick-rolls">

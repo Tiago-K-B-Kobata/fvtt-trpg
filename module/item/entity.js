@@ -229,8 +229,10 @@ export default class Item5e extends foundry.documents.Item {
 		if (this.type !== "spell" || !this.actor) return null;
 		const cost = this.spellCostPM;
 		if (cost === 0 && (Number(this.system.level) || 0) === 0) return null; // truque/prece: à vontade
-		if (this.castingMode === "prepared") {
-			const count = this.preparedCount;
+		const count = this.preparedCount;
+		// Espontânea com cópias pagas de quando era preparada (ex.: classe mudou de modo): usa as cópias antes de cobrar PM
+		const leftover = this.castingMode !== "prepared" && count > 0;
+		if (this.castingMode === "prepared" || leftover) {
 			if (count === 0) {
 				ui.notifications.warn(`${this.name} não está preparada. Prepare no Grimório (botão +), o que gasta ${cost} PM.`);
 				return false;
@@ -238,7 +240,7 @@ export default class Item5e extends foundry.documents.Item {
 			// Cópia preparada antes de mudar metamagia/círculo: paga só a diferença em PM
 			const use = castPreparedCopy(this.getFlag("trpg", "preparedCosts"), count, cost);
 			const itemUpdates = { "flags.trpg.preparedCount": count - 1, "flags.trpg.preparedCosts": use.remaining };
-			if (!use.extra) return { actorUpdates: {}, itemUpdates, summary: `Gastou 1 cópia preparada (restam ${count - 1}).` };
+			if (!use.extra) return { actorUpdates: {}, itemUpdates, summary: leftover ? `Gastou 1 cópia já paga (de quando era preparada; restam ${count - 1}).` : `Gastou 1 cópia preparada (restam ${count - 1}).` };
 			const mpNow = mpOverride ?? this.actor.system.attributes.mp ?? {};
 			const extraPaid = payMagicPoints(mpNow, use.extra);
 			if (!extraPaid) {

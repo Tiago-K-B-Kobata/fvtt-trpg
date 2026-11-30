@@ -655,6 +655,8 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 			spell.atWill = spell.costPM === 0 && (Number(spell.system.level) || 0) === 0;
 			spell.preparedCount = realSpell?.preparedCount ?? 0;
 			spell.isReady = spell.atWill || !spell.isPreparedMode || spell.preparedCount > 0;
+			spell.leftoverCopies = !spell.isPreparedMode && !spell.atWill && spell.preparedCount > 0;
+			spell.leftoverLabel = `${spell.preparedCount} paga${spell.preparedCount > 1 ? "s" : ""}`;
 			spell.className = realSpell?.spellClass?.name ?? "";
 			// Metamagias (várias): "Ampliada +2, Maximizada +3"
 			const metas = realSpell?.metamagics ?? [];
