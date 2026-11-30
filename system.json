@@ -12,7 +12,8 @@
   ],
   "styles": [
     "css/trpg.css",
-    "css/extras.css"
+    "css/extras.css",
+    "css/tormenta-theme.css"
   ],
   "languages": [
     {
@@ -91,7 +92,7 @@
     "needsMigrationVersion": "1.2.2"
   },
   "url": "https://github.com/Tiago-K-B-Kobata/fvtt-trpg",
-  "version": "1.2.11-preview.10",
+  "version": "1.2.11-preview.11",
   "manifest": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/system.json",
-  "download": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/trpg.zip?v=1.2.11-preview.10"
+  "download": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/trpg.zip?v=1.2.11-preview.11"
 }
