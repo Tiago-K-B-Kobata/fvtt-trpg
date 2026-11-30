@@ -1,0 +1,70 @@
+name: Publish Foundry v14 preview
+
+on:
+  push:
+    branches: [foundry-v14]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: foundry-v14-preview-assets
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: foundry-v14
+
+      - name: Build and publish preview
+        shell: bash
+        run: |
+          git fetch --no-tags origin foundry-v14-preview-assets
+          assets=$(mktemp -d)
+          git worktree add --detach "$assets" FETCH_HEAD
+          trap 'git worktree remove --force "$assets"' EXIT
+
+          version=$(python3 - "$assets/system.json" system.json <<'PY'
+          import json
+          import os
+          import re
+          import sys
+          from pathlib import Path
+
+          previous, source = map(Path, sys.argv[1:])
+          previous_version = json.loads(previous.read_text())["version"]
+          match = re.fullmatch(r"(\d+\.\d+\.\d+-preview\.)(\d+)", previous_version)
+          if not match:
+              raise SystemExit(f"Unexpected preview version: {previous_version}")
+
+          version = f"{match[1]}{int(match[2]) + 1}"
+          repository = os.environ["GITHUB_REPOSITORY"]
+          base = f"https://raw.githubusercontent.com/{repository}/foundry-v14-preview-assets"
+          manifest = json.loads(source.read_text())
+          manifest.update(
+              version=version,
+              url=f"https://github.com/{repository}",
+              manifest=f"{base}/system.json",
+              download=f"{base}/trpg.zip?v={version}",
+          )
+          source.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+          previous.write_bytes(source.read_bytes())
+          print(version)
+          PY
+          )
+
+          zip -q -r "$assets/trpg-next.zip" system.json trpg.js LICENSE.txt OGL.txt README.md \
+            template.json css/ tokens/ json/ lang/ module/ packs/ templates/ ui/ \
+            -x 'packs/*.db' 'packs/*/LOCK' 'packs/*/LOG*'
+          mv "$assets/trpg-next.zip" "$assets/trpg.zip"
+          unzip -tq "$assets/trpg.zip"
+          unzip -p "$assets/trpg.zip" system.json | cmp - "$assets/system.json"
+
+          git -C "$assets" add -- system.json trpg.zip
+          git -C "$assets" -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Publish TRPG $version"
+          git -C "$assets" push origin HEAD:refs/heads/foundry-v14-preview-assets
