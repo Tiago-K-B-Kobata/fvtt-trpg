@@ -1,5 +1,5 @@
-{{!-- Resultado contra alvos (ataque × CA, teste × CD, dano aplicado com RD/RE). Partes com .trpg-gm-only somem
-      para os jogadores (hook renderChatMessageHTML). Mostra sempre o que foi rolado e a comparação. --}}
+{{!-- Resultado contra alvos (ataque × CA, teste × CD, dano aplicado com RD/RE). Mostra sempre o que foi rolado
+      e a comparação. CA e conta de RD/RE só vão no cartão sussurrado ao mestre (nunca no cartão público). --}}
 <div class="trpg-target-results trpg-kind-{{kind}}">
 	<header class="trpg-tr-head">
 		<i class="fas {{icon}}" aria-hidden="true"></i>
@@ -18,11 +18,10 @@
 				<div class="trpg-tr-line2">
 					<span class="trpg-tr-roll" title="O que foi rolado">{{r.rollText}}</span>
 					{{#if r.vsText}}<span class="trpg-tr-vs">{{r.vsText}}</span>{{/if}}
-					{{#if r.gmFill}}<span class="trpg-tr-vs trpg-gm-only" data-gm-vs>{{r.gmVsPreview}}</span>{{/if}}
 				</div>
-				{{#if r.gmFillDetail}}<div class="trpg-tr-detail trpg-gm-only" data-gm-detail>{{r.gmDetailPreview}}</div>{{/if}}
+				{{#if r.detail}}<div class="trpg-tr-detail">{{r.detail}}</div>{{/if}}
 				{{#if r.note}}<div class="trpg-tr-note"><i class="fas fa-circle-info" aria-hidden="true"></i> {{r.note}}</div>{{/if}}
-				{{#if r.undoRd}}<button type="button" class="trpg-tr-undo trpg-gm-only" data-trpg-heal="{{r.undoRd}}" data-actor-uuid="{{r.actorUuid}}">Devolver a RD ({{r.undoRd}} PV) — a exceção furou</button>{{/if}}
+				{{#if r.applyRd}}<button type="button" class="trpg-tr-undo trpg-gm-only" data-trpg-apply-rd="{{r.applyRd}}" data-actor-uuid="{{r.actorUuid}}">Aplicar os {{r.applyRd}} de RD — a exceção furou</button>{{/if}}
 			</div>
 		</li>
 		{{/each}}

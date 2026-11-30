@@ -183,6 +183,9 @@ Três revisores leram o código (só leitura); conferi cada achado antes de mexe
 ## 🔎 6ª revisão externa (2026-11-29)
 - Codex + Qwen nas partes novas (alvos, RD/RE, durações, resumo, acessibilidade, acordeões, otimização): 18 correções, 8 descartes; 7ª rodada (Codex conferindo): mais 8 correções — ver `revisao-externa/rodada6/triagem.md`. 75 testes, 92 telas.
 
+## 🔁 Review do PR #2 (2026-11-29)
+- `data/` nos dois workflows (`main.yml` e `preview.yml`); CA e conta de RD/RE só em mensagem sussurrada ao mestre; botão da RD aplica o dano que faltou (antes curava, erro); dano uma vez por ator. Teste novo `test/target-results.test.mjs`.
+
 ## Para o mestre testar no Foundry (eu não consegui)
 1. Abrir uma ficha de personagem e uma de NPC antigas: conferir se abrem sem erro no console (F12).
 2. Ligar “Abalado” pelo cabeçalho → ícone no token; resistências e perícias caem 2.
@@ -216,7 +219,7 @@ Três revisores leram o código (só leitura); conferi cada achado antes de mexe
 30. Arco com 1 flecha: dois ataques rápidos → só um sai; fechar a janela de ataque devolve a flecha.
 31. Marcar 2 alvos (T) e atacar: aparece o cartão acertou/errou; como jogador, a CA não aparece.
 32. Bola de Fogo com 2 alvos marcados → botão Teste de Resistência: cartão passou/falhou com o d20 e a CD.
-39. Rolagem privada/cega com alvo marcado: o cartão de alvos também fica privado; jogador não vê a CA. Magia com “anula”: alvo que passou leva 0. Devolver a RD, recarregar: botão continua desabilitado.
+39. Rolagem privada/cega com alvo marcado: o cartão de alvos também fica privado; jogador não vê a CA. Magia com “anula”: alvo que passou leva 0. Exceção de RD: o cartão do mestre (sussurrado) tem “Aplicar os N de RD”, que tira os PV que a RD absorveu; recarregar mantém o botão desabilitado. Jogador não recebe CA nem conta de RD/RE. Dois tokens da mesma ficha levam o dano uma vez.
 38. Personagem com muitos itens: editar PV várias vezes seguidas — a ficha não deve engasgar; Acervo: digitar na busca deve ser imediato.
 37. Aba Combate: fechar Condicionais, clicar em “Novo” → o painel abre com a linha nova; fechar e reabrir a ficha mantém o estado.
 36. Configurações → Tamanho de Fonte “Muito grande (130%)”: abrir a ficha — tudo maior e a janela mais larga. Navegar só com Tab e Enter (rolar um teste de atributo).

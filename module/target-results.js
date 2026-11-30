@@ -54,25 +54,41 @@ export async function postAttackTargets(item, roll, threshold = 20) {
 		const melee = ["mwak", "msak"].includes(item.system?.actionType);
 		const ac = Number(melee ? acs.vsMelee ?? acs.value : acs.vsRanged ?? acs.value) || 0;
 		const o = attackOutcome({ d20, total: roll.total, ac, threshold });
-		// A CA não vai no texto da mensagem: fica nos dados e só a ficha do mestre a mostra
-		results.push({ tokenUuid: t.document.uuid, actorUuid: t.actor.uuid, hit: o.hit, crit: o.crit, gmVs: `contra CA ${ac}` });
+		results.push({ tokenUuid: t.document.uuid, actorUuid: t.actor.uuid, hit: o.hit, crit: o.crit });
 		return {
 			name: t.name,
 			img: t.document.texture?.src ?? t.actor.img,
 			rollText: `Ataque ${roll.total} (d20: ${d20})`,
-			gmFill: true,
+			gmVs: `contra CA ${ac}`,
 			outcome: o.crit ? "Acertou — crítico!" : o.hit ? "Acertou" : "Errou",
 			outcomeIcon: o.hit ? (o.crit ? "fa-burst" : "fa-check") : "fa-xmark",
 			cls: o.crit ? "is-crit" : o.hit ? "is-good" : "is-bad",
 			note: o.auto === "20" ? "20 natural: sempre acerta." : o.auto === "1" ? "1 natural: sempre erra." : "",
 		};
 	});
-	return postResults({
-		speaker: foundry.documents.ChatMessage.getSpeaker({ actor: item.actor }),
-		data: { kind: "attack", icon: "fa-crosshairs", title: `${item.name}: ataque contra os alvos`, rows },
-		flags: { targetResults: { type: "attack", itemId: item.id, actorId: item.actor?.id, results } },
-		mode: roll.options?.messageMode ?? roll.options?.rollMode ?? null,
-	});
+	const speaker = foundry.documents.ChatMessage.getSpeaker({ actor: item.actor });
+	const mode = roll.options?.messageMode ?? roll.options?.rollMode ?? null;
+	const title = `${item.name}: ataque contra os alvos`;
+	// A CA não pode ir em mensagem que o jogador recebe (nem nos dados): vai numa mensagem só para o mestre.
+	// Se a rolagem já é só do mestre (privada/cega), um cartão só, com a CA.
+	if (gmOnlyMode(mode)) {
+		return postResults({ speaker, data: { kind: "attack", icon: "fa-crosshairs", title, rows: rows.map(withVs) }, flags: { targetResults: { type: "attack", itemId: item.id, actorId: item.actor?.id, results } }, mode });
+	}
+	const pub = rows.map(({ gmVs, ...r }) => r);
+	const msg = await postResults({ speaker, data: { kind: "attack", icon: "fa-crosshairs", title, rows: pub }, flags: { targetResults: { type: "attack", itemId: item.id, actorId: item.actor?.id, results } }, mode });
+	await postResults({ speaker, data: { kind: "attack", icon: "fa-user-secret", title: `${item.name}: CA dos alvos (só o mestre)`, rows: rows.map(withVs) }, flags: { targetResults: { type: "gm-attack", itemId: item.id } }, whisperGM: true });
+	return msg;
+}
+
+/** Linha com a CA à mostra (cartão do mestre). */
+function withVs({ gmVs, ...r }) {
+	return { ...r, vsText: gmVs };
+}
+
+/** Modo de mensagem que só o mestre vê (privada para o mestre, cega; ou "só eu" sendo o mestre). */
+function gmOnlyMode(mode) {
+	const m = getMessageMode(mode ?? undefined);
+	return m === "gm" || m === "blind" || (m === "self" && game.user?.isGM);
 }
 
 /** Botão "Teste de Resistência" com alvos marcados: rola o teste de cada um contra a CD da magia/habilidade. */
@@ -150,8 +166,12 @@ export async function applyDamageMessage(message, multiplier = 1) {
 	const rows = [];
 	const gmRows = [];
 	const skipped = [];
+	const seenActors = new Set();
 	for (const t of tokens) {
 		const a = t.actor;
+		// Tokens vinculados à mesma ficha: o dano vai uma vez só (tokens desvinculados têm atores próprios)
+		if (seenActors.has(a.uuid)) continue;
+		seenActors.add(a.uuid);
 		if (!a.isOwner) {
 			skipped.push(t.name);
 			continue;
@@ -179,58 +199,68 @@ export async function applyDamageMessage(message, multiplier = 1) {
 		const partsTxt = parts.map((p) => `${Math.floor(p.total * mult)} ${TYPE_PT[p.type] ?? p.type}`).join(" + ");
 		const red = [r.rd ? `−${r.rd} RD` : "", ...Object.entries(r.re).map(([k, v]) => `−${v} RE ${TYPE_PT[k] ?? k}`)].filter(Boolean).join(" ");
 		if (f.partsUnaligned) note = `${note ? `${note} ` : ""}Dano não separado por tipo: confira RD/RE.`;
-		if (r.unknown.length) note = `${note ? `${note} ` : ""}RD com exceção que o sistema não verifica (${r.unknown.join(", ")}): aplicada; o mestre decide.`;
-		rows.push({
+		const row = {
 			name: t.name,
 			img: t.document.texture?.src ?? a.img,
-			actorUuid: a.uuid,
 			rollText: `Dano ${r.base}${mult !== 1 ? ` (×${mult})` : ""}: ${partsTxt}`,
-			gmFillDetail: !!red,
 			outcome: r.final === r.base ? `−${r.final} PV` : `−${r.final} PV (reduzido)`,
 			outcomeIcon: "fa-heart-crack",
 			cls: r.final ? "is-bad" : "is-good",
 			note,
-			undoRd: r.unknown.length && r.rd ? r.rd : 0,
-		});
-		gmRows.push({ gmDetail: red ? `${red} = ${r.final}` : "" });
+		};
+		rows.push(row);
+		if (red || r.unknown.length) {
+			gmRows.push({
+				...row,
+				actorUuid: a.uuid,
+				detail: red ? `${red} = ${r.final}` : "",
+				note: r.unknown.length ? `RD com exceção que o sistema não verifica (${r.unknown.join(", ")}): aplicada. Se o ataque furou a RD, aplique o que ela absorveu.` : note,
+				applyRd: r.unknown.length && r.rd ? r.rd : 0,
+			});
+		}
 	}
 	if (skipped.length) ui.notifications.warn(`Sem permissão para alterar: ${skipped.join(", ")} (o mestre aplica).`);
 	if (!rows.length) return;
-	return postResults({
+	const msg = await postResults({
 		speaker: message.speaker,
 		data: { kind: "damage", icon: "fa-heart-crack", title: multiplier < 0 ? "Cura aplicada" : "Dano aplicado", rows },
-		flags: { targetResults: { type: "damage", itemId, results: gmRows } },
+		flags: { targetResults: { type: "damage", itemId } },
 		source: message,
 	});
+	if (gmRows.length) {
+		await postResults({
+			speaker: message.speaker,
+			data: { kind: "damage", icon: "fa-user-secret", title: "RD/RE dos alvos (só o mestre)", rows: gmRows },
+			flags: { targetResults: { type: "gm-damage", itemId } },
+			whisperGM: true,
+		});
+	}
+	return msg;
 }
 
-/** No chat: o mestre vê a CA e a conta de RD/RE (guardadas nos dados da mensagem); "Devolver a RD" uma vez só. */
+/** No chat: "Aplicar a RD" (a exceção furou a RD) uma vez só por linha; só o mestre usa. */
 export function bindTargetResults(html, message) {
 	if (!html?.querySelector?.(".trpg-target-results")) return;
-	const results = message?.flags?.trpg?.targetResults?.results ?? [];
-	html.querySelectorAll(".trpg-tr-row").forEach((li, i) => {
-		const r = results[i] ?? {};
-		if (game.user.isGM && r.gmVs) li.querySelector("[data-gm-vs]")?.replaceChildren(document.createTextNode(r.gmVs));
-		if (game.user.isGM && r.gmDetail) li.querySelector("[data-gm-detail]")?.replaceChildren(document.createTextNode(r.gmDetail));
-	});
 	if (!game.user.isGM) for (const el of html.querySelectorAll(".trpg-gm-only")) el.remove();
-	const done = message?.flags?.trpg?.rdReturned ?? {};
+	const done = message?.flags?.trpg?.rdApplied ?? {};
 	html.querySelectorAll(".trpg-tr-row").forEach((li, i) => {
-		const btn = li.querySelector("[data-trpg-heal]");
+		const btn = li.querySelector("[data-trpg-apply-rd]");
 		if (!btn) return;
+		const amount = Number(btn.dataset.trpgApplyRd) || 0;
 		const key = `row${i}`;
 		if (done[key]) {
 			btn.disabled = true;
-			btn.textContent = `RD devolvida (+${btn.dataset.trpgHeal} PV)`;
+			btn.textContent = `RD aplicada (−${amount} PV)`;
 			return;
 		}
 		btn.addEventListener("click", async (ev) => {
 			ev.preventDefault();
 			const actor = await fromUuid(btn.dataset.actorUuid);
-			if (!actor?.isOwner || btn.disabled) return;
+			if (!game.user.isGM || !actor || btn.disabled || amount <= 0) return;
 			btn.disabled = true;
-			await actor.applyDamage(-Number(btn.dataset.trpgHeal), 1);
-			await message?.setFlag?.("trpg", `rdReturned.${key}`, true);
+			// A RD tinha absorvido esse dano, mas o ataque furou: o alvo leva o que faltou
+			await actor.applyDamage(amount, 1);
+			await message?.setFlag?.("trpg", `rdApplied.${key}`, true);
 		});
 	});
 }

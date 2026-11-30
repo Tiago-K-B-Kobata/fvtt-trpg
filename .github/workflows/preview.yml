@@ -57,7 +57,7 @@ jobs:
           )
 
           zip -q -r "$assets/trpg-next.zip" system.json trpg.js LICENSE.txt OGL.txt README.md \
-            template.json css/ tokens/ json/ lang/ module/ packs/ templates/ ui/ \
+            template.json css/ data/ tokens/ json/ lang/ module/ packs/ templates/ ui/ \
             -x 'packs/*.db' 'packs/*/LOCK' 'packs/*/LOG*'
           mv "$assets/trpg-next.zip" "$assets/trpg.zip"
           unzip -tq "$assets/trpg.zip"
