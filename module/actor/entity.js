@@ -1009,13 +1009,13 @@ export default class Actor5e extends foundry.documents.Actor {
 	 * @param {number} multiplier   A multiplier which allows for resistance, vulnerability, or healing
 	 * @return {Promise<Actor>}     A Promise which resolves once the damage has been applied
 	 */
-	async applyDamage(amount = 0, multiplier = 1) {
+	async applyDamage(amount = 0, multiplier = 1, options = {}) {
 		// Fila: dois danos quase simultâneos não podem ler os mesmos PV
-		return withSpendLock(this, () => this._applyDamage(amount, multiplier), HP_QUEUE);
+		return withSpendLock(this, () => this._applyDamage(amount, multiplier, options), HP_QUEUE);
 	}
 
 	/** @private */
-	async _applyDamage(amount = 0, multiplier = 1) {
+	async _applyDamage(amount = 0, multiplier = 1, { nonlethal = false } = {}) {
 		amount = Math.floor((parseInt(amount) || 0) * (Number(multiplier) || 0));
 		const hp = this.system.attributes.hp;
 
@@ -1047,7 +1047,7 @@ export default class Actor5e extends foundry.documents.Actor {
 			},
 			updates
 		);
-		return allowed !== false ? this.update(updates) : this;
+		return allowed !== false ? this.update(updates, nonlethal ? { trpgNonlethal: true } : {}) : this;
 	}
 
 	/** PV temporários: não somam com os atuais, vale o maior. */
@@ -1088,7 +1088,7 @@ export default class Actor5e extends foundry.documents.Actor {
 			this._announceHpState(hp, hp.value);
 			if (hp.state === "morto" && this.flags?.trpg?.ally?.of) void allyDied(this).catch((err) => console.error("TRPG | aliados", err));
 		}
-		if (hp?.state && !options.trpgNoVitals && Number(hp.value) !== options.trpgHpValue) void syncVitals(this, options.trpgHpValue ?? 1).catch((err) => console.error(err));
+		if (hp?.state && !options.trpgNoVitals && Number(hp.value) !== options.trpgHpValue) void syncVitals(this, options.trpgHpValue ?? 1, { nonlethal: options.trpgNonlethal === true }).catch((err) => console.error(err));
 	}
 
 	async reduceMagicPoints(amount = 0, multiplier = 1) {
@@ -1631,13 +1631,15 @@ export default class Actor5e extends foundry.documents.Actor {
 			const paid = part.spent ? payMagicPoints(pool, part.spent) : null;
 			if (paid) Object.assign(paidUpdates, Actor5e.mpUpdates(pool, paid));
 		}
+		const nextCycle = (id) => (Number(this.items.get(id)?.flags?.trpg?.prepCycle) || 0) + 1; // devolução de um preparo antigo não vale no novo
 		const updates = plan.spells.map((s) => ({
 			_id: s.id,
 			"flags.trpg.preparedCount": outcome.counts[s.id] ?? 0,
 			"flags.trpg.preparedPlanned": reprepare ? s.planned : 0,
 			"flags.trpg.preparedCosts": Array(outcome.counts[s.id] ?? 0).fill(s.cost),
+			"flags.trpg.prepCycle": nextCycle(s.id),
 		}));
-		for (const f of [...(plan.free ?? []), ...(plan.stale ?? [])]) updates.push({ _id: f.id, "flags.trpg.preparedCount": 0, "flags.trpg.preparedPlanned": 0, "flags.trpg.preparedCosts": [] });
+		for (const f of [...(plan.free ?? []), ...(plan.stale ?? [])]) updates.push({ _id: f.id, "flags.trpg.preparedCount": 0, "flags.trpg.preparedPlanned": 0, "flags.trpg.preparedCosts": [], "flags.trpg.prepCycle": nextCycle(f.id) });
 		await this.updateEmbeddedDocuments("Item", updates);
 		if (Object.keys(paidUpdates).length) await this.update(paidUpdates);
 		if (!chat) return;

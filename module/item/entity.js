@@ -1666,7 +1666,7 @@ export default class Item5e extends foundry.documents.Item {
 		void chargePenalty(this.actor, roll.options?.situations)?.catch?.((err) => console.error(err));
 		// Alvos marcados: acertou/errou contra a CA de cada um (o número da CA só o mestre vê)
 		try {
-			await postAttackTargets(this, roll, rollConfig.critical);
+			await postAttackTargets(this, roll, rollConfig.critical, { cardId });
 		} catch (err) {
 			console.error(err);
 		}

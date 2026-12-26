@@ -25,7 +25,8 @@ export async function saveCopies(actors, { pack, reason, version = "", now = Dat
 	const set = await pack.addSet(new Date(now).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }), { trpg: { copies: { reason, version, at: now } } });
 	try { await pack.add(actors.map(copyOf), set.id); } catch (err) { await pack.dropSet(set.id); throw err; }
 	const info = (s) => s.flags?.trpg?.copies ?? {};
-	const auto = [...pack.sets].filter((s) => info(s).reason && info(s).reason !== "manual").sort((a, b) => info(b).at - info(a).at);
+	// Cada motivo tem o seu limite: restaurar fichas não apaga a cópia da atualização
+	const auto = [...pack.sets].filter((s) => info(s).reason === reason && reason !== "manual").sort((a, b) => info(b).at - info(a).at);
 	for (const old of auto.slice(KEEP)) await pack.dropSet(old.id);
 	return set;
 }

@@ -7,10 +7,10 @@ import { getMessageMode } from "./dice/message-mode.js";
 import { askCoup, defenseProfile, parseFastHealing } from "./defesas.js";
 import { onReorderSocket } from "./acoes.js";
 import { onAllySocket } from "./aliados-mesa.js";
-import { concentrationCheck, fadeOnMiss, onMagicSocket, usePools } from "./magia-ativa.js";
+import { concentrationCheck, fadeOnMiss, onMagicSocket, poolLimits, usePools } from "./magia-ativa.js";
 import { applyCondition, applyFeint } from "./condition-effects.js";
 import { acNote, feintOn, versusBonus } from "./efeitos.js";
-import { onUndoSocket, snapshot, undoEntry } from "./desfazer.js";
+import { onUndoSocket, sealUndo, snapshot, undoEntry } from "./desfazer.js";
 import { rideCheck } from "./montado.js";
 import { CONDITIONS } from "./rules.js";
 import { ailments, bleedHit, hurtWhileSick, onHazardSocket, poisonHit } from "./perigos.js";
@@ -36,6 +36,7 @@ export function naturalD20(roll) {
 }
 
 export async function postResults({ speaker, data, flags, whisperGM = false, source = null, mode = null }) {
+	if (flags?.targetResults?.undo) await sealUndo(flags.targetResults.undo);
 	const content = await foundry.applications.handlebars.renderTemplate(TEMPLATE, data);
 	const chatData = { speaker, content, flags: { trpg: flags } };
 	// Não revela rolagem privada: copia os destinatários da mensagem original ou segue o modo da rolagem
@@ -115,7 +116,7 @@ async function spendFeint(target, attacker) {
 }
 
 /** Depois do ataque: acertou/errou contra a CA de cada alvo marcado. */
-export async function postAttackTargets(item, roll, threshold = 20) {
+export async function postAttackTargets(item, roll, threshold = 20, { cardId = null } = {}) {
 	const targets = userTargets();
 	if (!targets.length || !roll) return;
 	const d20 = naturalD20(roll);
@@ -191,10 +192,10 @@ export async function postAttackTargets(item, roll, threshold = 20) {
 	// A CA não pode ir em mensagem que o jogador recebe (nem nos dados): vai numa mensagem só para o mestre.
 	// Se o mestre rolou só para ele (privada/cega), um cartão só, com a CA.
 	if (game.user.isGM && gmOnlyMode(mode)) {
-		return postResults({ speaker, data: { kind: "attack", icon: "fa-crosshairs", title, rows: rows.map(withVs) }, flags: { targetResults: { type: "attack", itemId: item.id, actorId: item.actor?.id, results, vs } }, mode });
+		return postResults({ speaker, data: { kind: "attack", icon: "fa-crosshairs", title, rows: rows.map(withVs) }, flags: { targetResults: { type: "attack", itemId: item.id, actorId: item.actor?.id, cardId, results, vs } }, mode });
 	}
 	const pub = rows.map(({ gmVs, gmNote, ...r }) => r);
-	const msg = await postResults({ speaker, data: { kind: "attack", icon: "fa-crosshairs", title, rows: pub }, flags: { targetResults: { type: "attack", itemId: item.id, actorId: item.actor?.id, results } }, mode });
+	const msg = await postResults({ speaker, data: { kind: "attack", icon: "fa-crosshairs", title, rows: pub }, flags: { targetResults: { type: "attack", itemId: item.id, actorId: item.actor?.id, cardId, results } }, mode });
 	// "Só eu": o jogador rolou só para ele, o mestre também não recebe
 	if (getMessageMode(mode ?? undefined) !== "self") await postGmCard({ speaker, data: { kind: "attack", icon: "fa-user-secret", title: `${item.name}: ${touch ? "Reflexos" : "CA"} dos alvos (só o mestre)`, rows: rows.map(withVs) }, flags: { targetResults: { type: "gm-attack", itemId: item.id, of: msg?.id ?? null, vs } } });
 	return msg;
@@ -220,7 +221,7 @@ export async function boostAttack({ attackId, bonus }) {
 	return postResults({
 		speaker: attack.speaker ?? {}, source: attack,
 		data: { kind: "attack", icon: "fa-star", title: "Ponto de ação no ataque", rows: rows.map(({ tokenUuid, hit, ...r }) => r) },
-		flags: { targetResults: { type: "attack", itemId: tr.itemId, actorId: tr.actorId, results } },
+		flags: { targetResults: { type: "attack", itemId: tr.itemId, actorId: tr.actorId, cardId: tr.cardId ?? null, results } },
 	});
 }
 
@@ -367,13 +368,13 @@ export function lastSaveFor(itemId, actorUuid, cardId, tokenUuid = null) {
 /** Resultados do último ataque com este item, até o momento do dano. */
 /** Cópias do mesmo monstro têm itens com o mesmo código: só vale o ataque do mesmo token (ou, sem token, da mesma ficha). */
 const sameAttacker = (a, b) => (a?.token && b?.token ? a.token === b.token : !a?.actor || !b?.actor || a.actor === b.actor);
-function lastAttack(itemId, when = Infinity, by = null) {
+function lastAttack(itemId, when = Infinity, by = null, cardId = null) {
 	if (!itemId) return [];
-	const last = [...game.messages.contents].reverse().find((m) => !(m.timestamp > when) && m.flags?.trpg?.targetResults?.type === "attack" && m.flags.trpg.targetResults.itemId === itemId && sameAttacker(by, m.speaker));
+	const last = [...game.messages.contents].reverse().find((m) => !(m.timestamp > when) && m.flags?.trpg?.targetResults?.type === "attack" && m.flags.trpg.targetResults.itemId === itemId && (!cardId || !m.flags.trpg.targetResults.cardId || m.flags.trpg.targetResults.cardId === cardId) && sameAttacker(by, m.speaker)); // dano do cartão A só olha o ataque do cartão A
 	return last?.flags.trpg.targetResults.results ?? [];
 }
 /** O último ataque com este item contra este alvo foi golpe de misericórdia? */
-const lastWasCoup = (itemId, tokenUuid, when, by) => Boolean(lastAttack(itemId, when, by).find((r) => r.tokenUuid === tokenUuid)?.coup);
+const lastWasCoup = (itemId, tokenUuid, when, by, cardId) => Boolean(lastAttack(itemId, when, by, cardId).find((r) => r.tokenUuid === tokenUuid)?.coup);
 
 /** Ataque não letal (p. 227): desarmado sem o talento já é; marcar a caixa inverte. */
 export function isSoft(item, situations = []) {
@@ -416,12 +417,12 @@ export async function applyDamageMessage(message, multiplier = 1, { tokens: only
 	const riders = [];
 	const hits = [];
 	let drained = 0;
-	const struck = multiplier > 0 ? lastAttack(itemId, message.timestamp, message.speaker) : [];
+	const struck = multiplier > 0 ? lastAttack(itemId, message.timestamp, message.speaker, cardId) : [];
 	for (const t of tokens) {
 		const a = t.actor;
 		const aim = struck.find((r) => r.tokenUuid === t.document?.uuid);
 		// Vários marcados: quem o ataque errou não leva o dano de quem foi acertado. Marcado sozinho, vale a decisão de quem clicou
-		if (aim?.hit === false && tokens.length > 1 && struck.some((r) => r.hit)) {
+		if (aim?.hit === false && tokens.length > 1) {
 			rows.push({ name: t.name, img: t.document.texture?.src ?? a.img, rollText: "O ataque errou", outcome: "Sem dano", outcomeIcon: "fa-shield-halved", cls: "is-good", note: "Para aplicar assim mesmo, marque só este alvo." });
 			continue;
 		}
@@ -477,14 +478,14 @@ export async function applyDamageMessage(message, multiplier = 1, { tokens: only
 			else if (!save && multiplier >= 1) note = `Se falhou no teste: ${dotSummary(f.dot)} (role o teste pelo cartão da magia antes de aplicar).`;
 		}
 		const d100 = body.incorporeal ? (await new foundry.dice.Roll("1d100").evaluate()).total : 100;
-		const r = reduceDamage({ parts, multiplier: mult, ...body, d100, rd: a.getDamageReduction?.() ?? a.getFlag("trpg", "rd") ?? "", re: a.getEnergyResistance?.() ?? a.getFlag("trpg", "re") ?? "", attack });
+		const r = reduceDamage({ parts, multiplier: mult, ...body, pools: poolLimits(a), d100, rd: a.getDamageReduction?.() ?? a.getFlag("trpg", "rd") ?? "", re: a.getEnergyResistance?.() ?? a.getFlag("trpg", "re") ?? "", attack });
 		if (aim?.soft) {
 			const { value, temp, deathAt } = a.system.attributes.hp;
 			const kept = softDamage(r.final, { value: Number(value) || 0, temp: Number(temp) || 0, deathAt: Number(deathAt) || 0 });
 			note = [note, kept < r.final ? "Dano não letal: derruba, mas não mata." : "Dano não letal."].filter(Boolean).join(" ");
 			r.final = kept;
 		}
-		if (r.final || !r.heal) await a.applyDamage(r.final, 1);
+		if (r.final || !r.heal) await a.applyDamage(r.final, 1, { nonlethal: Boolean(aim?.soft) });
 		if (r.heal) await a.applyDamage(r.heal, -1);
 		// Dano que a cura acelerada dele não recupera (5/ácido ou fogo)
 		const except = parseFastHealing(a.getFastHealing?.())?.except ?? [];
@@ -496,7 +497,7 @@ export async function applyDamageMessage(message, multiplier = 1, { tokens: only
 		drained += drainAmount({ kind: attack.drain, dealt: r.final, had: Math.max(0, before.value) + before.temp, living: !body.undead && a.system.details?.type?.value !== "construto" });
 		if (r.final) riders.push([a, r.final]);
 		if (mult > 0) hits.push({ token: t, dealt: r.final });
-		if (r.final && lastWasCoup(itemId, t.document?.uuid, message.timestamp, message.speaker)) coups.push([a, r.final]);
+		if (r.final && lastWasCoup(itemId, t.document?.uuid, message.timestamp, message.speaker, cardId)) coups.push([a, r.final]);
 		const partsTxt = parts.map((p) => `${Math.floor(p.total * mult)} ${TYPE_PT[p.type] ?? p.type}`).join(" + ");
 		const typed = (o, sign, label) => Object.entries(o).map(([k, v]) => `${sign}${v} ${label} ${TYPE_PT[k] ?? (k === "physical" ? "físico" : k)}`);
 		const red = [r.ghost, ...typed(r.immune, "−", "imune a"), ...typed(r.vulnerable, "+", "vulnerável a"), r.rd ? `−${r.rd} RD` : "", ...Object.entries(r.re).map(([k, v]) => `−${v} RE ${TYPE_PT[k] ?? k}`)].filter(Boolean).join(" ");

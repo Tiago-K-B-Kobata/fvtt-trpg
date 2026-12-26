@@ -11,6 +11,18 @@ const HP = "system.attributes.hp";
 const num = (n) => Number(n) || 0;
 const hpNow = (a) => ({ value: num(a.system?.attributes?.hp?.value), temp: num(a.system?.attributes?.hp?.temp), blocked: num(a.flags?.trpg?.noFastHeal) });
 
+/** Cartão público não leva os PV exatos de um NPC: o retrato fica na ficha dele e o cartão guarda só o código. */
+export async function sealUndo(list) {
+	for (const e of list ?? []) {
+		if (!("to" in e)) continue;
+		const a = await fromUuid(e.uuid); if (!a || a.hasPlayerOwner || !a.isOwner) continue;
+		const id = foundry.utils.randomID(); await a.update({ "flags.trpg.undoMark": { id, to: e.to } }); delete e.to; e.mark = id;
+	}
+}
+/** Os PV continuam como o golpe deixou? */
+const untouched = (a, e, now) => { const m = a.flags?.trpg?.undoMark; return e.mark ? m?.id === e.mark && m.to === now : now === e.to; };
+const oldPrep = (doc, e) => e.cycle !== undefined && e.cycle !== num(doc?.flags?.trpg?.prepCycle);
+
 /** Retrato dos PV antes de aplicar. */
 export const snapshot = (a) => ({ ...hpNow(a), statuses: VITAL.filter((id) => a.statuses?.has?.(id)) });
 
@@ -88,7 +100,7 @@ export async function undoDamage(message) {
 			// Nada mudou depois: volta ao retrato. Mudou: vale o que os PV de agora dizem
 			const hp = now.value + e.hp;
 			const has = VITAL.filter((id) => a.statuses?.has(id));
-			const want = now.value === e.to ? e.statuses : hp > 0 ? [] : [...new Set(["inconsciente", ...has])];
+			const want = untouched(a, e, now.value) ? e.statuses : hp > 0 ? [] : [...new Set(["inconsciente", ...has])];
 			for (const fx of [...(a.effects ?? [])].filter((x) => VITAL.some((id) => x.statuses?.has?.(id) && !want.includes(id)))) await fx.delete();
 			for (const id of want) if (!a.statuses?.has(id)) await applyCondition(a, id);
 		}
@@ -97,13 +109,14 @@ export async function undoDamage(message) {
 
 /** Lista do que uma gravação vai gastar, para o cartão de uso devolver depois. */
 export function spentOf(doc, updates = {}) {
-	return Object.entries(updates).flatMap(([path, after]) => {
+	const list = Object.entries(updates).flatMap(([path, after]) => {
 		const before = foundry.utils.getProperty(doc, path);
 		if (JSON.stringify(before ?? null) === JSON.stringify(after ?? null)) return [];
 		if (typeof after === "number") return [{ uuid: doc.uuid, path, delta: num(before) - after }];
 		if (Array.isArray(after) && path.endsWith("preparedCosts")) { const rest = [...after], had = preparedCopyCosts(before, num(doc.flags?.trpg?.preparedCount), doc.spellCostPM); return [{ uuid: doc.uuid, path, took: had.filter((x) => { const i = rest.indexOf(x); if (i >= 0) rest.splice(i, 1); return i < 0; }) }]; }
 		return [{ uuid: doc.uuid, path, before: before ?? null }];
 	});
+	return list.map((e) => (/^flags\.trpg\.prepared/.test(e.path) ? { ...e, cycle: num(doc.flags?.trpg?.prepCycle) } : e));
 }
 
 /** Soma de volta sem passar do máximo: quem já descansou ou recuperou não fica com PM ou usos sobrando. */
@@ -118,15 +131,17 @@ function refill(doc, { path, delta }) {
 export async function undoSpent(message) {
 	const list = message?.flags?.trpg?.spent;
 	return undoOnce(message, list, "spent", async (docs) => {
-		const byDoc = new Map();
+		const byDoc = new Map(); let old = false;
 		for (const [i, e] of list.entries()) {
 			if (e.remove) { await docs[i]?.delete(); continue; }
+			if (oldPrep(docs[i], e)) { old = true; continue; } // já descansou e preparou de novo
 			const u = byDoc.get(docs[i]) ?? {};
 			if (e.took) u[e.path] = [...(foundry.utils.getProperty(docs[i], e.path) ?? []), ...e.took]; // o que mudou depois fica
 			else u[e.path] = "delta" in e ? refill(docs[i], e) : e.before;
 			byDoc.set(docs[i], u);
 		}
 		for (const [doc, updates] of byDoc) await doc.update(updates);
+		if (old) ui.notifications.info("A magia era de um preparo que já acabou: a cópia não volta.");
 	});
 }
 

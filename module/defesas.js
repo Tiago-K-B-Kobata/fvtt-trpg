@@ -99,10 +99,10 @@ export function bleeds(actor) {
 const ownCause = (fx) => { const f = fx.flags?.trpg ?? {}; return Boolean(f.magic || f.abilityZero || f.hazard || f.dot) || durationOf(fx).rounds > 0; };
 
 /** Depois que os PV mudaram: liga ou tira Inconsciente e Sangrando. Roda no computador de quem fez a mudança. */
-export async function syncVitals(actor, before) {
+export async function syncVitals(actor, before, { nonlethal = false } = {}) {
 	if (setting("autoVitals") === false) return;
 	const hp = actor.system.attributes.hp;
-	const { add, remove } = vitalConditions({ before, now: Number(hp.value) || 0, state: hp.state, bleeds: bleeds(actor), wasDead: Number(hp.deathAt) < 0 && before <= hp.deathAt });
+	const { add, remove } = vitalConditions({ before, now: Number(hp.value) || 0, state: hp.state, bleeds: !nonlethal && bleeds(actor), wasDead: Number(hp.deathAt) < 0 && before <= hp.deathAt });
 	for (const fx of [...actor.effects].filter((e) => remove.some((id) => e.statuses?.has?.(id)) && !ownCause(e))) await fx.delete();
 	for (const id of add) if (!actor.statuses?.has(id)) await applyCondition(actor, id);
 	if (before > 0 && (Number(hp.value) || 0) <= 0) await (await import("./poderes.js")).dropGuard(actor); // Medalhão de Lena

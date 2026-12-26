@@ -68,10 +68,11 @@ export async function tickConditions(combat, changed, options = {}) {
 			const fxCombat = durationCombat(fx);
 			// Sem início, ou veio de outro combate: a contagem começa neste
 			if (d.startRound === null || (fxCombat && fxCombat !== combat.id)) {
-				await fx.update(durationData(d.rounds, combat));
-				continue;
-			}
-			if (!roundsStatus(d, now).expired) continue;
+				// O relógio do mundo diz quanto já correu fora do combate: conta só o que resta
+				const since = fx._source?.start?.time ?? fx.start?.time, clock = game.time?.worldTime;
+				const ran = Number.isFinite(since) && Number.isFinite(clock) ? Math.max(0, Math.floor((clock - since) / (CONFIG.time?.roundTime || 6))) : 0;
+				if (ran < d.rounds) { await fx.update(durationData(d.rounds - ran, combat)); continue; }
+			} else if (!roundsStatus(d, now).expired) continue;
 			const name = fx.name;
 			ending.add(fx.uuid);
 			try {

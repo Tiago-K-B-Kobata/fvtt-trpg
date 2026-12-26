@@ -247,7 +247,7 @@ export function minimumDamage(parts, fromWeapon) {
 	return !fromWeapon || !parts.length || sum >= 1 ? parts : parts.map((p, i) => (i ? p : { ...p, total: (Number(p.total) || 0) + 1 - sum }));
 }
 
-export function reduceDamage({ parts = [], multiplier = 1, rd = "", re = "", attack = {}, immune = [], vulnerable = [], undead = false, incorporeal = false, d100 = 100 }) {
+export function reduceDamage({ parts = [], multiplier = 1, rd = "", re = "", attack = {}, immune = [], vulnerable = [], undead = false, incorporeal = false, d100 = 100, pools = {} }) {
 	// Sem arredondar parte por parte nem zerar parte negativa (−2 de For tira do total): arredonda só os somatórios
 	let scaled = parts.map((p) => ({ type: p.type ?? "", total: (Number(p.total) || 0) * multiplier }));
 	const base = Math.max(0, Math.floor(scaled.reduce((s, p) => s + p.total, 0)));
@@ -273,8 +273,11 @@ export function reduceDamage({ parts = [], multiplier = 1, rd = "", re = "", att
 	scaled = scaled.filter((p) => {
 		const type = p.type || (isPhysical(p.type) ? "physical" : "");
 		if (!no.has(type) && !(no.has("physical") && isPhysical(p.type))) return true;
-		immuneUsed[type] = r1((immuneUsed[type] ?? 0) + p.total);
-		return false;
+		// Proteção com reserva: absorve só o que resta; o excesso segue para RE e PV
+		const room = pools.immune?.[type] === undefined ? Infinity : Math.max(0, pools.immune[type] - (immuneUsed[type] ?? 0)), took = Math.min(p.total, room);
+		immuneUsed[type] = r1((immuneUsed[type] ?? 0) + took);
+		p.total -= took;
+		return p.total > 0;
 	});
 	for (const p of scaled) {
 		if (!weak.has(p.type) && !(weak.has("physical") && isPhysical(p.type))) continue;
@@ -298,7 +301,7 @@ export function reduceDamage({ parts = [], multiplier = 1, rd = "", re = "", att
 			unknown = r.unknown;
 		}
 	}
-	if (physTotal > 0 && rdValue > 0) rdUsed = Math.min(physTotal, rdValue);
+	if (physTotal > 0 && rdValue > 0) rdUsed = Math.min(physTotal, rdValue, pools.rd ?? Infinity);
 
 	// RE: por tipo de energia
 	const resist = parseRE(re);

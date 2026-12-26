@@ -11,7 +11,7 @@
  * Vira um efeito ativo no alvo com flags.trpg = { fx, spell, magic: { name, level, dc, caster } }: a ficha soma sozinha,
  * o combate conta as rodadas (condition-effects.js) e tirar o efeito tira tudo.
  */
-import { durationData } from "./combat-rules.js";
+import { durationData, parseRD } from "./combat-rules.js";
 import { conditionImmune } from "./defesas.js";
 import { ABILITY_NAMES, SKILL_NAMES } from "./livros.js";
 import { CONDITIONS } from "./rules.js";
@@ -237,6 +237,19 @@ export async function fadeOnMiss(actor) {
 	const list = fx.flags.trpg.fx.map((e) => (e.target === "ac" ? { ...e, value: e.value - fx.flags.trpg.fade } : e));
 	if (list.some((e) => e.target === "ac" && e.value > 0)) await fx.update({ "flags.trpg.fx": list });
 	else await fx.delete();
+}
+
+/** Quanto as proteções com reserva ainda absorvem: { rd, immune: { tipo: n } }. Defesa própria do alvo não tem limite. */
+export function poolLimits(actor) {
+	const out = { immune: {} }, list = [...(actor?.effects ?? [])].filter((e) => !e.disabled && Array.isArray(e.flags?.trpg?.fx)), has = (e, target) => e.flags.trpg.fx.some((x) => x.target === target), own = actor?.system?.traits?.di?.value ?? [];
+	for (const fx of list) {
+		const { pool, fx: parts } = fx.flags.trpg; if (!(pool > 0)) continue;
+		for (const { target } of parts) {
+			if (target === "rd") { const base = Math.max(0, ...parseRD(actor.flags?.trpg?.rd ?? "").map((r) => r.value)); out.rd = Math.max(out.rd ?? 0, pool, base); }
+			else if (target.startsWith("imm.")) { const type = target.slice(4); if (![...own].includes(type) && !list.some((e) => !(e.flags.trpg.pool > 0) && has(e, target))) out.immune[type] = Math.max(out.immune[type] ?? 0, pool); }
+		}
+	}
+	return out;
 }
 
 /** Pele Rochosa e Proteção contra Energia: o que absorveram sai da reserva. @param {{rd:number, immune:object}} r @returns o que o "Desfazer" devolve */
