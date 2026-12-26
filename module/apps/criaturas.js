@@ -1,8 +1,10 @@
 import { enhanceA11y } from "../a11y.js";
 import { bindBestiary, newState } from "../criaturas-ui.js";
-import { creatureData } from "../criaturas.js";
+import { creatureData, TYPE_ICON } from "../criaturas.js";
+import Reveal from "./conhecimento.js";
 import { crText, readTable } from "../encontro.js";
 import { heirs } from "../bau.js";
+import { createNpc, placeNpcs } from "./gerador.js";
 import Treasure, { foesFrom } from "./tesouro.js";
 import { loadLibrary } from "./wizard.js";
 
@@ -75,11 +77,25 @@ export default class Bestiary extends ApplicationV2 {
 		super._onFirstRender?.(context, options);
 		const names = new Map(this.lib.spells.map((s) => [s.id, s.name]));
 		this.view = bindBestiary(this.element.querySelector(".trpg-bt"), this.lib.creatures.filter((c) => !this.lib.off?.has(c.book)), (state ??= newState()), () => ({ party: heirs().map((a) => ({ uuid: a.uuid, name: a.name, level: Number(a.system.details.level) || 0 })), table: readTable(game.settings.get("trpg", "xpTable")), scene: Boolean(canvas?.scene), spellName: (id) => names.get(id) ?? id }), {
+			reveal: (c) => Reveal.open({ ...c, img: TYPE_ICON[c.type] }),
 			open: async (c) => (await bringCreature(c)).sheet.render(true),
 			place: async (c, n) => { if (await placeCreature(c, n)) ui.notifications.info(`${n > 1 ? `${n}× ` : ""}${c.name} no mapa.`); },
 			load: (kind) => foesFrom(kind).map((f) => ({ name: f.name, cr: crText(f.nd), count: f.count, pct: 100, kind: f.kind })),
 			loot: (foes) => Treasure.withFoes(foes.map((f) => ({ name: f.name, nd: f.cr, count: Number(f.count) || 1, kind: f.kind ?? "padrao" }))),
-			placeAll: async (foes) => { for (const f of foes) await placeCreature(this.lib.creatures.find((c) => c.id === f.id), Math.max(1, Number(f.count) || 1)); },
+			placeAll: async (foes) => { for (const f of foes) await placeCreature(state.made[f.id] ?? this.lib.creatures.find((c) => c.id === f.id), Math.max(1, Number(f.count) || 1)); },
+			npc: {
+				lib: this.lib,
+				create: async (list, { place }) => {
+					const actors = [];
+					for (const n of list) { const a = await createNpc(n, this.lib); n.uuid = a.uuid; actors.push(a); }
+					if (place) await placeNpcs(actors);
+					ui.notifications.info(`${actors.length > 1 ? `${actors.length} NPCs criados` : `${actors[0].name} criado`} na pasta NPCs.`);
+				},
+				models: () => game.settings.get("trpg", "npcModels")?.list ?? [],
+				saveModels: (list) => game.settings.set("trpg", "npcModels", { list }),
+				open: async (uuid) => { const a = await fromUuid(uuid); if (a) a.sheet.render(true); else ui.notifications.warn("Essa ficha foi apagada."); },
+				fail: () => ui.notifications.error("Não foi possível terminar. Tente de novo (detalhes no console, F12)."),
+			},
 			give: giveXp,
 			drag: (c, ev) => ev.dataTransfer.setData("text/plain", JSON.stringify({ type: "trpgCreature", id: c.id })),
 		});

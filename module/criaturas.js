@@ -100,11 +100,11 @@ export function creatureData(c, lib, { draft, bookName = "Módulo Básico", size
 	const attacks = c.attacks.map((a) => attackItem(a, c, lib, shop));
 	const noCon = ["construto", "mortoVivo"].includes(c.type);
 	const immune = [...String(c.immune ?? "").split(/,\s*| e /), ...(noCon ? [NO_BODY] : [])].filter(Boolean);
-	const items = [...attacks, ...c.specials.map(specialItem), ...(c.feats ? [specialItem({ name: "Talentos", text: c.feats })] : []), ...(c.spells ? spellItems(c.spells, lib) : []), ...gearItems(c, lib, shop)];
+	const items = [...attacks, ...c.specials.map(specialItem), ...(c.feats ? [specialItem({ name: "Talentos", text: c.feats })] : []), ...(c.spells ? spellItems(c.spells, lib) : []), ...gearItems(c, lib, shop), ...structuredClone(c.extra ?? [])]; // extra: habilidades, talentos e magias dos níveis de classe
 	const img = TYPE_ICON[c.type];
 	const side = sizes[c.size] ?? 1;
 	const dark = /visão no escuro/.test(c.senses) ? 18 : 0;
-	const flags = { creature: { id: c.id, book: c.book ?? "basico" }, treasure: c.treasure, ...(c.rd ? { rd: c.rd } : {}), ...(c.re ? { re: c.re } : {}), ...(c.fastHeal ? { fastHeal: c.fastHeal } : {}), ...(c.reach ? { reach: c.reach } : {}) };
+	const flags = { creature: { id: c.id, book: c.book ?? "basico" }, treasure: c.treasure, ...(c.rd ? { rd: c.rd } : {}), ...(c.re ? { re: c.re } : {}), ...(c.fastHeal ? { fastHeal: c.fastHeal } : {}), ...(c.reach ? { reach: c.reach } : {}), ...(c.classed ? { npc: { classed: true } } : {}) };
 	if (c.rm) items.push(specialItem({ name: "Resistência a magia", text: `+${c.rm} em testes de resistência contra magias.`, fx: [{ target: "rm", value: c.rm }] }));
 	const data = {
 		name: c.name, type: "npc", img, items, flags: { trpg: flags },
@@ -115,7 +115,7 @@ export function creatureData(c, lib, { draft, bookName = "Módulo Básico", size
 			attributes: {
 				hp: { value: c.hp, max: c.hp }, mp: { value: c.spells?.pm ?? 0, max: c.spells?.pm ?? 0 }, bab: { total: Math.floor(c.level * 0.75) }, ac: { calc: "default" }, movement: { ...c.speed, units: "m" },
 				senses: { darkvision: dark, blindsight: num(c.senses.match(/às cegas (\d+)/)?.[1]), units: "m", special: c.senses.split(", ").filter((s) => !/^visão no escuro$|às cegas \d+ ?m$/.test(s)).join(", ") },
-				spellcasting: c.spells?.kind === "divina" ? "wis" : "cha",
+				spellcasting: c.castKey ?? (c.spells?.kind === "divina" ? "wis" : "cha"),
 			},
 			details: { type: { value: c.type, subtype: c.group ?? "" }, level: c.level, cr: c.cr, alignment: c.align, source: `${bookName} p. ${c.page}` },
 			traits: { size: c.size, di: { value: [], custom: immune.filter(energyIn).join(", ") }, ci: { value: [], custom: immune.filter((x) => !energyIn(x)).join(", ") }, dv: { value: [], custom: c.weak ?? "" } },
@@ -133,6 +133,7 @@ export function creatureData(c, lib, { draft, bookName = "Módulo Básico", size
 	const pin = (key, want, got) => { if (want !== got) flags[key] = { "skill-bonus": signed(want - got).replace("−", "-") }; };
 	for (const k of ["fortitude", "reflex", "will"]) pin(k, c.saves[k], y.saves[k].save);
 	for (const [k, v] of Object.entries({ ...c.skills, init: c.init, prc: c.perception })) pin(k, v, y.skills[k].total);
+	if (c.extra?.length) for (const [k, want] of [["hp", c.hp], ["mp", c.spells?.pm ?? 0]]) data.system.attributes[k].max -= y.attributes[k].max - want; // talento que soma PV ou PM já está no total
 	const ac = c.ac - y.attributes.ac.value;
 	c.attacks.forEach((x, i) => {
 		const item = live()[i];

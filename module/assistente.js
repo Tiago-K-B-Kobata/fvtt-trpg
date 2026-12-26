@@ -3,6 +3,7 @@
  * de ideia, limpar o que deixou de valer e sugerir o que falta. O plano segue o formato de module/plano-ficha.js.
  * Testado em trpg-preview/test/assistente.test.mjs.
  */
+import { RACE_MODELS } from "./modelos.js";
 import { collectEffects } from "./efeitos.js";
 import { planItems } from "./ficha-itens.js";
 import { ABILITY_NAMES, SKILL_NAMES, availableOptions, canRepeatFeat, resolveVariants, sameAs, unmetRequirements } from "./livros.js";
@@ -40,7 +41,7 @@ export function prepareLibrary(files) {
 	if (magic.length && books.treasure) books.treasure = { ...books.treasure, items: [...books.treasure.items, ...magic] };
 	files = { ...files, ...books, more: undefined };
 	// Aliados (companheiro, montaria, familiar) usam o mesmo motor; `ally` os tira das listas do jogador
-	files = { ...books, classes: [...resolveVariants(files.classes), ...(allies?.classes ?? [])], races: [...files.races, ...(allies?.races ?? [])], models: [...(files.models ?? []), ...(allies?.models ?? [])] };
+	files = { ...books, classes: [...resolveVariants(files.classes), ...(allies?.classes ?? [])], races: [...files.races, ...(allies?.races ?? [])], models: [...(files.models ?? []), ...(allies?.models ?? []), ...RACE_MODELS] };
 	if (!files.forge) return files;
 	const fromForge = (list) => list.filter((b) => !b.monstruosa).map((b) => ({ id: b.id, name: b.nome, category: b.categoria }));
 	return { ...files, weapons: fromForge(files.forge.armas.base), armors: fromForge(files.forge.armaduras.base) };
@@ -409,9 +410,10 @@ export function summarize(before, after, lib) {
 /* -------------------------------------------- */
 
 /** Números prontos da ficha do plano (os mesmos que a ficha vai mostrar, sem equipamento). */
-export function previewSheet(plan, lib) {
+/** gear: itens vestidos que mudam bônus (o gerador de NPC passa; na criação a mochila ainda está vazia). */
+export function previewSheet(plan, lib, gear = []) {
 	const s = planState(plan, lib);
-	const items = planItems(plan, lib);
+	const items = [...planItems(plan, lib), ...gear];
 	const fx = collectEffects({ items: items.map((i, n) => ({ ...i, id: String(n), flags: i.flags })), effects: [], system: { details: { level: s.level }, abilities: Object.fromEntries(ABILITIES.map((k) => [k, { mod: s.mods[k] }])) } });
 	const half = Math.floor(s.level / 2);
 	const race = raceOf(plan, lib);

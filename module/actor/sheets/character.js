@@ -11,6 +11,8 @@ import { countTags } from "../../filtros.js";
 import { confirmDelete } from "../../confirm-delete.js";
 import { entries, erase, rewrite, textOf, writeNote } from "../../diario.js";
 import { bindDiary, diaryHTML } from "../../diario-ui.js";
+import { bindNotes, newNotes } from "../../notas-mestre-ui.js";
+import { addNote, dropNote, editNote, playersOf, readNotes, revealNote } from "../../notas-mestre.js";
 
 /**
  * An Actor sheet for player character type actors.
@@ -80,6 +82,7 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 		}
 
 		context.diary = this._diaryHTML();
+		context.gmNotes = game.user.isGM && !this.actor.flags?.trpg?.npc && !this.actor.pack;
 
 		// Return data for rendering
 		return context;
@@ -280,6 +283,12 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 		const html = this.element;
 		if (!this.isEditable) return;
 
+		const secret = html.querySelector("[data-gmnotes-box]");
+		if (secret) bindNotes(secret, (this._gmNotes ??= newNotes()), () => playersOf(this.actor).map((u) => u.name), {
+			read: () => readNotes(this.actor), add: (t) => addNote(this.actor, t), edit: (id, t) => editNote(this.actor, id, t), reveal: (id) => revealNote(this.actor, id),
+			drop: async (id, ev) => ((await confirmDelete((this._gmNotes.list.find((n) => n.id === id)?.text ?? "").slice(0, 80), ev, "nota do mestre")) ? dropNote(this.actor, id) : null),
+			fail: (err) => { console.error("TRPG | notas do mestre", err); ui.notifications.error("Não consegui gravar a nota. O texto continua aqui: tente de novo."); },
+		});
 		const diary = html.querySelector("[data-diary-box]");
 		bindDiary(diary, (this._diary ??= {}), {
 			write: (text) => writeNote(this.actor, text),

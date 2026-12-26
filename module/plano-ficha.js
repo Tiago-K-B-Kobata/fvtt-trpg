@@ -433,10 +433,13 @@ function completeChoices(plan, lib, index) {
 	return { ...plan, levels: plan.levels.map((x, i) => (i === index ? next : x)) };
 }
 
+/** Preferências de uma classe (a variante segue a de origem): { ability, feats, skills }. */
+export const suggestFor = (id, lib) => SUGGEST[id] ?? SUGGEST[lib.classes.find((c) => c.id === id)?.variantOf];
+
 /** Preenche o que falta no último nível com a primeira opção válida (botão "Sugerir" e testes). */
 export function fillLevel(plan, lib) {
 	const index = plan.levels.length - 1;
-	const likeOf = (id) => SUGGEST[id] ?? SUGGEST[lib.classes.find((c) => c.id === id)?.variantOf];
+	const likeOf = (id) => suggestFor(id, lib);
 	const like = plan.levels.map((l) => likeOf(l.class)).findLast(Boolean) ?? {}; // prestígio segue a classe de antes
 	const mainAbility = like.ability ?? "con";
 	const feats = preferred(lib.feats, like.feats, (f) => f.id);

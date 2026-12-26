@@ -19,7 +19,7 @@ export function pointDice(level) {
 
 /** Quantos pontos tem; null = esta ficha não usa (NPC ou ajuste desligado). */
 export function pointsOf(actor) {
-	if (actor?.type !== "character" || actor.flags?.trpg?.ally?.of || !enabled()) return null;
+	if (actor?.type !== "character" || actor.flags?.trpg?.ally?.of || actor.flags?.trpg?.npc || !enabled()) return null;
 	const n = actor.flags?.trpg?.actionPoints;
 	return n === undefined || n === null ? sessionPoints(actor) : Math.max(0, Number(n) || 0);
 }
