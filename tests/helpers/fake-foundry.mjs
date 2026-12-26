@@ -61,13 +61,13 @@ export function makeItem(actor, data) {
 	return it;
 }
 
-export function makeActor({ level = 5, abilities = {}, size = "med", statuses = [], flags = {}, classes = [{ levels: 5, bab: "high" }], items = [], system = null } = {}) {
+export function makeActor({ level = 5, abilities = {}, size = "med", statuses = [], flags = {}, classes = [{ levels: 5, bab: "high" }], items = [], system = null, type = "character" } = {}) {
 	const a = Object.create(Actor5e.prototype);
-	a.type = "character";
+	a.type = type;
 	a.flags = { trpg: flags };
 	a.statuses = new Set(statuses);
 	a._preparationWarnings = [];
-	a.system = systemFor("character", template.Actor);
+	a.system = systemFor(type, template.Actor);
 	if (system) a.system = structuredClone(system);
 	for (const [k, v] of Object.entries(abilities)) a.system.abilities[k].value = v;
 	if (!system) a.system.traits.size = size;

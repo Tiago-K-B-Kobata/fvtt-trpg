@@ -12,7 +12,7 @@ const json = (p) => JSON.parse(fs.readFileSync(new URL(`../data/${p}`, import.me
 const lib = { treasure: json("livros/basico-tesouro.json"), gear: json("livros/basico-itens.json"), hazards: json("livros/basico-perigos.json"), forge: json("forja.json"), spells: json("acervo-magias.json").spells };
 const { creatures } = json("livros/basico-criaturas.json");
 Object.getPrototypeOf(Actor5e.prototype).prepareData = () => {};
-const draft = (d) => { const a = live({ system: deepMerge(systemFor("npc", template.Actor), structuredClone(d.system)), flags: structuredClone(d.flags), items: d.items.map((i, n) => ({ ...structuredClone(i), flags: { trpg: structuredClone(i.flags?.trpg ?? {}) }, system: deepMerge(systemFor(i.type, template.Item), structuredClone(i.system)), _id: `r${n}` })) }); a.type = "npc"; a.statuses = new Set((d.effects ?? []).flatMap((e) => e.statuses)); a.prepareData(); return a; };
+const draft = (d) => { const a = live({ type: "npc", effects: d.effects, system: deepMerge(systemFor("npc", template.Actor), structuredClone(d.system)), flags: structuredClone(d.flags), items: d.items.map((i, n) => ({ ...structuredClone(i), flags: { trpg: structuredClone(i.flags?.trpg ?? {}) }, system: deepMerge(systemFor(i.type, template.Item), structuredClone(i.system)), _id: `r${n}` })) }); a.type = "npc"; a.statuses = new Set((d.effects ?? []).flatMap((e) => e.statuses)); a.prepareData(); return a; };
 const make = (id) => { const c = creatures.find((x) => x.id === id); const data = C.creatureData(c, lib, { draft }); return { c, data, a: draft(data) }; };
 
 test("as 55 criaturas saem com todos os números do livro", () => {
