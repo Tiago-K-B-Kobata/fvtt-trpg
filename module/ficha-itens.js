@@ -64,8 +64,8 @@ function rolls(x, damageType) {
 /** PV e PM já entram no total calculado pelo plano. */
 const FIXED = ["hp", "hp.level", "mp"];
 
-/** Itens (dados de criação) que o plano dá ao personagem, cada um com flags.trpg.plan único. */
-export function planItems(plan, lib) {
+/** Itens (dados de criação) que o plano dá ao personagem, cada um com flags.trpg.plan único. standalone: item avulso leva também PV e PM, que o plano gravaria na ficha. */
+export function planItems(plan, lib, { standalone = false } = {}) {
 	const state = planState(plan, lib);
 	const out = [];
 	const race = raceOf(plan, lib);
@@ -82,7 +82,7 @@ export function planItems(plan, lib) {
 			name,
 			img: x.heal ? ICONS.heal : toggled ? ICONS.active : icon,
 			system: { description: { value: para(...texts), chat: "", unidentified: "" }, source: page, type: tag, requirements, ...usage(x, vars), ...rolls(x, damageType) },
-			flags: { featCategory: category, livro: bookOf(x), fx: [...resolveFx(list(fx).filter((e) => !FIXED.includes(e.target)), extra.choice), ...resolveFx(x.toggle?.fx, extra.choice)], toggle: toggled, after: x.after ?? "", encounter: !!x.uses?.encounter, req: x.req ?? "", sets: Object.fromEntries(Object.entries(x.sets ?? {}).map(([k, v]) => [k.replace("skill.", ""), v])), threat: x.threat ?? null, ...(x.aura ? { aura: x.aura } : {}), ...(x.reroll ? { reroll: x.reroll } : {}), ...(x.tempHp ? { tempHp: Number(x.tempHp) } : {}), finesse: !!x.finesse, ...(x.buff ? { buff: x.buff } : {}), ...(x.forms ? { forms: x.forms } : {}), ...(x.save?.effect ? { saveEffect: x.save.effect } : {}), ...extra },
+			flags: { featCategory: category, livro: bookOf(x), fx: [...resolveFx(list(fx).filter((e) => standalone || !FIXED.includes(e.target)), extra.choice), ...resolveFx(x.toggle?.fx, extra.choice)], toggle: toggled, after: x.after ?? "", encounter: !!x.uses?.encounter, req: x.req ?? "", sets: Object.fromEntries(Object.entries(x.sets ?? {}).map(([k, v]) => [k.replace("skill.", ""), v])), threat: x.threat ?? null, ...(x.aura ? { aura: x.aura } : {}), ...(x.reroll ? { reroll: x.reroll } : {}), ...(x.tempHp ? { tempHp: Number(x.tempHp) } : {}), finesse: !!x.finesse, ...(x.buff ? { buff: x.buff } : {}), ...(x.forms ? { forms: x.forms } : {}), ...(x.save?.effect ? { saveEffect: x.save.effect } : {}), ...extra },
 		});
 	};
 	const attack = (key, { name, dice, type, livro, extra = "" }) => push(key, {

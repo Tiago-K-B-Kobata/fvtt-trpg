@@ -17,10 +17,30 @@ test("ficha à mão recebe a classe direto; raça em ficha com níveis e em NPC 
 	const made = actor({ items: [{ type: "class" }], system: { details: { level: 3, xp: { value: 0 } }, skills: {} } }); assert.equal(await dropFromBook(made, book("class", "mago")), null); assert.equal(await dropFromBook(made, book("race", "anao")), true); assert.match(warned.at(-1), /já tem níveis/); assert.equal(await dropFromBook(actor({ type: "npc" }), book("race", "anao")), true); assert.equal(opened.length, 2);
 });
 test("talento com escolha pergunta; fechar a janela não põe nada; sem escolha e item comum entram direto", async () => {
-	answer = "Espada Longa"; const got = await dropFromBook(actor(), book("feat", "foco-em-arma")); assert.match(got.name, /Espada Longa/); assert.match(asked.content, /Machado/); answer = null; assert.equal(await dropFromBook(actor(), book("feat", "foco-em-arma")), true);
-	assert.equal(await dropFromBook(actor(), book("feat", "vontade-de-ferro")), null); assert.equal(await dropFromBook(actor(), { name: "x", flags: {} }), null);
+	answer = "Espada Longa"; const got = await dropFromBook(actor(), book("feat", "foco-em-arma")); assert.match(got.item.name, /Espada Longa/); assert.match(asked.content, /Machado/); answer = null; assert.equal(await dropFromBook(actor(), book("feat", "foco-em-arma")), true);
+	assert.equal((await dropFromBook(actor(), book("feat", "vontade-de-ferro"))).item.name, "Vontade de Ferro"); assert.equal(await dropFromBook(actor(), { name: "x", flags: {} }), null);
 });
 test("system.json aponta para pastas que existem, e o compêndio de criaturas é só do mestre", () => {
 	const s = JSON.parse(fs.readFileSync(new URL("system.json", root), "utf8")); for (const p of s.packs) { assert.match(fs.readFileSync(new URL(`${p.path}/CURRENT`, root), "utf8"), /^MANIFEST-\d+\n$/, `${p.name}: a CRLF here keeps LevelDB from opening`); }
 	const listed = (l) => l.flatMap((f) => [...f.packs, ...listed(f.folders ?? [])]); assert.deepEqual(listed(s.packFolders).sort(), s.packs.map((p) => p.name).sort()); assert.equal(s.packs.find((p) => p.name === "criaturas").ownership.PLAYER, "NONE");
+});
+test("a feat dropped alone gives what it promises: training, proficiency, and more each time it repeats", async () => {
+	const log = [], a = actor({ update: async (u) => log.push(u) }); a.system.traits = { armorProf: { value: ["lgt"], custom: "" }, weaponProf: { value: [], custom: "Katana" } }; answer = "acr";
+	const skill = await dropFromBook(a, book("feat", "treino-em-pericia")); await skill.after(); assert.deepEqual(log.pop(), { "system.skills.acr.value": 1 }); assert.ok(!asked.content.includes('value="ath"'), "only untrained skills are offered");
+	await (await dropFromBook(a, book("feat", "usar-armaduras-medias"))).after(); assert.deepEqual(log.pop(), { "system.traits.armorProf.value": ["lgt", "med"] }); await (await dropFromBook(a, book("feat", "usar-armaduras-leves"))).after(); assert.equal(log.length, 0, "already had it");
+	answer = "Chicote"; await (await dropFromBook(a, book("feat", "usar-arma-exotica"))).after(); assert.deepEqual(log.pop(), { "system.traits.weaponProf.custom": "Katana; Chicote" });
+	const made = []; a.createEmbeddedDocuments = async (_t, l) => made.push(...l); const { loadLibrary } = await import("../module/apps/wizard.js"), trick = (await loadLibrary()).spells.find((x) => x.lists?.arcana === 0); answer = trick.id; await (await dropFromBook(a, book("feat", "estudioso-arcano"))).after(); assert.deepEqual(made.map((x) => [x.name, x.type, x.system.level]), [[trick.name, "spell", 0]]);
+	const first = await dropFromBook(a, book("feat", "poder-magico")); a.items.push(first.item); const second = await dropFromBook(a, book("feat", "poder-magico")); assert.deepEqual([first.item.flags.trpg.vez, second.item.flags.trpg.vez], [1, 2]); answer = null;
+});
+test("dropping again with the builder open adds to it instead of being ignored", async () => {
+	const { openWizard } = await import("../module/apps/wizard.js"), taken = [], win = { bringToFront() {}, wizard: { take: (p) => taken.push(p) } }, was = foundry.applications.instances; foundry.applications.instances = { get: () => win };
+	try { await openWizard(actor(), "create", { class: "mago" }); win.wizard = null; win.pick = { race: "anao" }; await openWizard(actor(), "create", { class: "mago" }); } finally { foundry.applications.instances = was; }
+	assert.deepEqual([taken, win.pick], [[{ class: "mago" }], { race: "anao", class: "mago" }]);
+});
+test("a book the GM turned off stays off, and allies take no player race or class", async () => {
+	const { loadLibrary } = await import("../module/apps/wizard.js"), { withPick, wizardState } = await import("../module/assistente-ui.js"), lib = await loadLibrary(), extra = lib.races.find((r) => r.book && !r.ally), off = { ...lib, off: new Set([extra.book]) }, n = opened.length;
+	assert.equal(withPick(wizardState({ mode: "create", lib }), lib, { race: extra.id }).plan.race.id, extra.id); assert.equal(withPick(wizardState({ mode: "create", lib }), off, { race: extra.id }).plan.race.id, "");
+	const get = game.settings.get, { BOOKS } = await import("../module/apps/wizard.js"), key = BOOKS.find((b) => b.id === extra.book).setting; game.settings.get = (s, k) => (k === key ? false : get.call(game.settings, s, k)); try { assert.equal(await dropFromBook(actor(), book("race", extra.id)), true); } finally { game.settings.get = get; } assert.match(warned.at(-1), /desligou o livro/);
+	const pet = actor({ items: [{ type: "class" }], flags: { trpg: { ally: { of: "Actor.dono" } } } }); for (const x of [book("class", "mago"), book("race", "anao")]) assert.equal(await dropFromBook(pet, x), true); assert.match(warned.at(-1), /sobem com o dono/); assert.equal(opened.length, n);
+	const plan = { ally: "companheiro", race: { id: "companheiro-animal", picks: [], choices: {} }, abilities: {}, levels: [{ class: "companheiro-animal" }] }, ui = { mode: "levelup", plan }; assert.equal(withPick(ui, lib, { class: "mago" }), ui);
 });

@@ -21,18 +21,39 @@ const PC = (x) => !x.ally && !x.hidden;
 /** Talento pronto, com ou sem a escolha feita. */
 export function featItem(feat, lib, choice = "") {
 	const plan = { ...base(feat.choice === "deity" && choice ? { deity: choice } : {}), levels: [{ class: "guerreiro", feats: [{ id: feat.id, ...(choice ? { choice } : {}) }] }] };
-	const items = planItems(plan, lib).filter((i) => i.flags.trpg.plan.startsWith(`feat:${feat.id}`) && i.flags.trpg.livro?.id === feat.id), item = items.at(-1);
+	const items = planItems(plan, lib, { standalone: true }).filter((i) => i.flags.trpg.plan.startsWith(`feat:${feat.id}`) && i.flags.trpg.livro?.id === feat.id), item = items.at(-1);
 	if (!item) return null;
 	const out = marked(strip(item), "feat", feat);
 	if (feat.choice && !choice) out.flags.trpg.fx = out.flags.trpg.fx.filter((e) => !/\.nenhuma$/.test(e.target)); // sem escolha não há perícia nem arma para somar
 	return out;
 }
+const ARMOR = { leve: "lgt", media: "med", pesada: "hvy", escudo: "shl" }, WEAPON = { simples: "sim", marcial: "mar" };
+/** O que o talento dá e mora na ficha, não no item: perícia treinada e proficiências. @returns {{updates: object, texts: string[]}} */
+export function featGrants(feat, choice, actor, lib) {
+	const g = feat.grants ?? {}, updates = {}, texts = [], traits = actor.system.traits ?? {}, god = lib.deities.find((d) => d.name === actor.flags?.trpg?.deity || d.id === actor.flags?.trpg?.deity)?.weapon;
+	for (const s of g.skill ?? []) { const id = s === "choice" ? choice : s, now = actor.system.skills?.[id]; if (now && !(Number(now.value) > 0)) { updates[`system.skills.${id}.value`] = 1; texts.push(`treinado em ${SKILL_NAMES[id] ?? id}`); } }
+	const add = (key, ids, own) => {
+		const have = [...(traits[key]?.value ?? [])], custom = String(traits[key]?.custom ?? "").split(/[;,]\s*/).filter(Boolean), v = [...have], c = [...custom];
+		for (const x of ids) { const code = own[x], name = x === "choice" ? choice : x === "deity" ? god : ""; if (code && !v.includes(code)) v.push(code); else if (!code && name && !c.includes(name)) c.push(name); }
+		if (v.length !== have.length) updates[`system.traits.${key}.value`] = v; if (c.length !== custom.length) updates[`system.traits.${key}.custom`] = c.join("; ");
+		if (v.length !== have.length || c.length !== custom.length) texts.push(key === "armorProf" ? "nova proficiência em armadura" : "nova proficiência em arma");
+	};
+	add("armorProf", g.armor ?? [], ARMOR); add("weaponProf", g.weapon ?? [], WEAPON);
+	return { updates, texts };
+}
+
+/** A magia que o talento ensina (Estudioso Arcano), pronta para a ficha. */
+export function learnedSpell(feat, choice, lib) {
+	const s = feat.learns && lib.spells?.find((x) => x.id === choice); if (!s) return null;
+	return marked(acervoItemData(s, { img: acervoIcon(s), prefer: feat.learns.lists.find((k) => s.lists?.[k] != null) }), "spell", s);
+}
+
 /** O que dá para escolher neste talento, para uma ficha qualquer. */
 export const choicesFor = (feat, lib, skills = []) => (feat.choice ? featChoices(feat, lib, { skills, spells: [] }) : []);
 
 /** Traços da raça, um item cada. */
 export function raceItems(race, lib) {
-	return planItems({ ...base({ race: { id: race.id, picks: [], choices: {} } }), levels: [{ class: "guerreiro" }] }, lib).filter((i) => i.flags.trpg.plan.startsWith("trait:") || i.flags.trpg.plan.startsWith("attack:trait/")).map((i) => marked(strip(i), "trait", race));
+	return planItems({ ...base({ race: { id: race.id, picks: [], choices: {} } }), levels: [{ class: "guerreiro" }] }, lib, { standalone: true }).filter((i) => i.flags.trpg.plan.startsWith("trait:") || i.flags.trpg.plan.startsWith("attack:trait/")).map((i) => marked(strip(i), "trait", race));
 }
 /** A raça inteira num item: solto na ficha, abre o assistente com ela. */
 export function raceItem(race, lib) {
@@ -47,7 +68,7 @@ export function classFeatureItems(cls, lib) {
 	const seen = new Map(), before = cls.prestige ? 5 : 0;
 	for (let n = 1; n <= levelsOf(cls); n++) {
 		const levels = [...Array(before).fill({ class: "guerreiro" }), ...Array(Math.min(n, 20 - before)).fill({ class: cls.id })];
-		for (const i of planItems({ ...base(), levels }, lib)) {
+		for (const i of planItems({ ...base(), levels }, lib, { standalone: true })) {
 			const key = i.flags.trpg.plan; if (!key.startsWith(`feature:${cls.id}/`) || seen.has(key)) continue;
 			const out = marked(strip(i), "feature", cls); out.system.requirements = `${cls.name}, ${n}º nível`; out.flags.trpg.compendio.level = n;
 			const f = cls.features.find((x) => key === `feature:${cls.id}/${x.id}`), options = f?.choice?.options ?? [];
