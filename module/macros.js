@@ -14,13 +14,13 @@ export async function create5eMacro(dropData, slot) {
 	if (dropData.type !== "Item") return;
 	const itemData = await foundry.documents.Item.implementation.fromDropData(dropData);
 	if ( !itemData ) {
-		ui.notifications.warn("MACRO.5eUnownedWarn", {localize: true});
+		ui.notifications.warn("Esse item não existe mais ou você não tem acesso a ele.");
 		return null;
 	}
 	foundry.utils.mergeObject(macroData, {
 		name: itemData.name,
 		img: itemData.img,
-		command: `game.trpg.rollItemMacro(${JSON.stringify(itemData.name)});`,
+		command: `game.trpg.rollItemMacro(${JSON.stringify(itemData.name)}, ${JSON.stringify(itemData.id)});`,
 		flags: {"trpg.itemMacro": true}
 	});
 
@@ -34,16 +34,19 @@ export async function create5eMacro(dropData, slot) {
 /* -------------------------------------------- */
 
 /**
- * Create a Macro from an Item drop.
- * Get an existing item macro if one exists, otherwise create a new one.
+ * Usa o item da macro: o que foi arrastado (id) ou, em outro personagem, o de mesmo nome.
  * @param {string} itemName
+ * @param {string} [itemId]
  * @return {Promise}
  */
-export function rollItemMacro(itemName) {
+export function rollItemMacro(itemName, itemId) {
 	const speaker = foundry.documents.ChatMessage.getSpeaker();
 	let actor;
 	if (speaker.token) actor = game.actors.tokens[speaker.token];
 	if (!actor) actor = game.actors.get(speaker.actor);
+
+	const exact = itemId ? actor?.items.get(itemId) : null;
+	if (exact) return exact.roll();
 
 	// Get matching items
 	const items = actor ? actor.items.filter((i) => i.name === itemName) : [];

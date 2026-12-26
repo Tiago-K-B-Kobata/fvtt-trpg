@@ -1,0 +1,944 @@
+{
+	"book": "basico",
+	"bookName": "Módulo Básico",
+	"items": [
+		{
+			"id": "acido",
+			"name": "Ácido",
+			"page": 132,
+			"group": "alquimicos",
+			"kind": "consumable",
+			"price": 10,
+			"weight": 0.5,
+			"summary": "Arremesso, ataque de toque: 2d4 de ácido; se errar, metade.",
+			"attack": {
+				"formula": "2d4",
+				"type": "acid",
+				"range": 3,
+				"touch": true,
+				"miss": "half"
+			}
+		},
+		{
+			"id": "agua-benta",
+			"name": "Água benta",
+			"page": 132,
+			"group": "alquimicos",
+			"kind": "consumable",
+			"price": 25,
+			"weight": 0.5,
+			"summary": "Arremesso, ataque de toque: 2d6 em mortos-vivos e espíritos Malignos (nada nos outros); se errar, metade.",
+			"attack": {
+				"formula": "2d6",
+				"type": "radiant",
+				"range": 3,
+				"touch": true,
+				"miss": "half"
+			}
+		},
+		{
+			"id": "fogo-alquimico",
+			"name": "Fogo alquímico",
+			"page": 132,
+			"group": "alquimicos",
+			"kind": "consumable",
+			"price": 10,
+			"weight": 0.5,
+			"summary": "Arremesso, ataque de toque: 1d6 de fogo e o alvo pega fogo, com mais 1d6 no fim do próximo turno. Errou: metade. Apagar gasta uma ação completa.",
+			"attack": {
+				"formula": "1d6",
+				"type": "fire",
+				"range": 3,
+				"touch": true,
+				"miss": "half",
+				"dot": "1d6"
+			}
+		},
+		{
+			"id": "granada",
+			"name": "Granada",
+			"page": 132,
+			"group": "alquimicos",
+			"kind": "consumable",
+			"price": 50,
+			"weight": 0.5,
+			"summary": "Acender é ação de movimento. 4d6 de fogo no alvo e em quem estiver a até 3m dele (Reflexos contra o resultado do seu ataque: metade).",
+			"attack": {
+				"formula": "4d6",
+				"type": "fire",
+				"range": 3,
+				"area": 3,
+				"save": "reflex",
+				"miss": "half"
+			}
+		},
+		{
+			"id": "flechas-20",
+			"name": "Flechas (20)",
+			"page": 131,
+			"group": "municao",
+			"kind": "consumable",
+			"price": 1,
+			"weight": 1.5,
+			"summary": "Aljava com 20 flechas.",
+			"ammo": 20
+		},
+		{
+			"id": "virotes-10",
+			"name": "Virotes (10)",
+			"page": 131,
+			"group": "municao",
+			"kind": "consumable",
+			"price": 1,
+			"weight": 0.5,
+			"summary": "Pacote com 10 virotes para bestas.",
+			"ammo": 10
+		},
+		{
+			"id": "balas-10",
+			"name": "Balas (10)",
+			"page": 131,
+			"group": "municao",
+			"kind": "consumable",
+			"price": 0.1,
+			"weight": 2,
+			"summary": "Saco com 10 balas de funda.",
+			"ammo": 10
+		},
+		{
+			"id": "municao-de-mosquete-10",
+			"name": "Munição de mosquete (10)",
+			"page": 132,
+			"group": "municao",
+			"kind": "consumable",
+			"price": 50,
+			"weight": 1,
+			"summary": "10 balas e pólvora para 10 tiros.",
+			"ammo": 10
+		},
+		{
+			"id": "municao-de-pistola-10",
+			"name": "Munição de pistola (10)",
+			"page": 132,
+			"group": "municao",
+			"kind": "consumable",
+			"price": 35,
+			"weight": 1,
+			"summary": "10 balas e pólvora para 10 tiros.",
+			"ammo": 10
+		},
+		{
+			"id": "algemas",
+			"name": "Algemas",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 15,
+			"weight": 1,
+			"summary": "Prendem uma criatura Média: escapar exige Acrobacia CD 30 ou Força CD 26."
+		},
+		{
+			"id": "algibeira",
+			"name": "Algibeira",
+			"page": 138,
+			"group": "itens",
+			"kind": "backpack",
+			"price": 1,
+			"weight": 0.25,
+			"summary": "Bolsa de cinto para coisas pequenas."
+		},
+		{
+			"id": "balsamo-restaurador",
+			"name": "Bálsamo restaurador",
+			"page": 138,
+			"group": "itens",
+			"kind": "consumable",
+			"price": 25,
+			"weight": 0.5,
+			"summary": "Ação completa: cura 2d4 PV.",
+			"heal": "2d4"
+		},
+		{
+			"id": "corda-15m",
+			"name": "Corda (15m)",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 1,
+			"weight": 5,
+			"summary": "Arrebentar exige Força CD 23. Dar um nó firme: Destreza CD 10 (ou 12 para nós especiais)."
+		},
+		{
+			"id": "espelho-de-metal",
+			"name": "Espelho de metal",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 10,
+			"weight": 0.25,
+			"summary": "Para espiar cantos, fazer sinais e se disfarçar."
+		},
+		{
+			"id": "kit-de-artesao",
+			"name": "Kit de artesão",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 30,
+			"weight": 4,
+			"summary": "Ferramentas de um Ofício. Sem ele, −5 em testes desse Ofício."
+		},
+		{
+			"id": "kit-de-aventureiro",
+			"name": "Kit de aventureiro",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 10,
+			"weight": 17,
+			"summary": "Mochila, saco de dormir, corda, pederneira, 2 tochas, odre, ração para uma semana e traje de explorador.",
+			"contains": [
+				"mochila",
+				"saco-de-dormir",
+				"corda-15m",
+				"pederneira",
+				"tocha",
+				"tocha",
+				"odre",
+				"racao-de-viagem-por-dia",
+				"racao-de-viagem-por-dia",
+				"racao-de-viagem-por-dia",
+				"racao-de-viagem-por-dia",
+				"racao-de-viagem-por-dia",
+				"racao-de-viagem-por-dia",
+				"racao-de-viagem-por-dia",
+				"traje-de-explorador"
+			]
+		},
+		{
+			"id": "kit-de-disfarces",
+			"name": "Kit de disfarces",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 50,
+			"weight": 4,
+			"summary": "Sem ele, −5 em Enganação para se disfarçar."
+		},
+		{
+			"id": "kit-de-ladrao",
+			"name": "Kit de ladrão",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 30,
+			"weight": 0.5,
+			"summary": "Sem ele, −5 em Ladinagem com fechaduras e mecanismos."
+		},
+		{
+			"id": "kit-de-medicamentos",
+			"name": "Kit de medicamentos",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 50,
+			"weight": 0.5,
+			"summary": "Sem ele, −5 em Cura."
+		},
+		{
+			"id": "instrumento-musical",
+			"name": "Instrumento musical",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 50,
+			"weight": 1.5,
+			"summary": "Um instrumento comum, como flauta ou bandolim."
+		},
+		{
+			"id": "lampiao",
+			"name": "Lampião",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 7,
+			"weight": 1,
+			"summary": "Ilumina 9m. Uma carga de óleo dura 6 horas.",
+			"light": 9
+		},
+		{
+			"id": "oleo-de-lampiao",
+			"name": "Óleo de lampião",
+			"page": 138,
+			"group": "itens",
+			"kind": "consumable",
+			"price": 0.1,
+			"summary": "Uma carga: 6 horas de luz."
+		},
+		{
+			"id": "mochila",
+			"name": "Mochila",
+			"page": 138,
+			"group": "itens",
+			"kind": "backpack",
+			"price": 2,
+			"weight": 1,
+			"summary": "Bolsa reforçada, com bolsos e tiras."
+		},
+		{
+			"id": "odre",
+			"name": "Odre",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 1,
+			"weight": 2,
+			"summary": "Leva 1 litro de bebida."
+		},
+		{
+			"id": "pe-de-cabra",
+			"name": "Pé de cabra",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 2,
+			"weight": 2.5,
+			"summary": "+4 em Força para abrir portas e baús. Também serve de clava."
+		},
+		{
+			"id": "pederneira",
+			"name": "Pederneira",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 1,
+			"summary": "Acende tocha ou lampião com uma ação completa."
+		},
+		{
+			"id": "pena",
+			"name": "Pena",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 0.1,
+			"summary": "Para escrever."
+		},
+		{
+			"id": "pergaminho-folha",
+			"name": "Pergaminho (folha)",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 0.2,
+			"summary": "Uma folha para escrever."
+		},
+		{
+			"id": "racao-de-viagem-por-dia",
+			"name": "Ração de viagem (por dia)",
+			"page": 138,
+			"group": "itens",
+			"kind": "consumable",
+			"price": 0.5,
+			"weight": 0.5,
+			"summary": "Alimenta uma pessoa por um dia. Dura uma semana seca; molhada, estraga em 24 horas."
+		},
+		{
+			"id": "saco-de-dormir",
+			"name": "Saco de dormir",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 0.1,
+			"weight": 2.5,
+			"summary": "Colchão e coberta de enrolar."
+		},
+		{
+			"id": "saco-de-lona",
+			"name": "Saco de lona",
+			"page": 138,
+			"group": "itens",
+			"kind": "backpack",
+			"price": 0.1,
+			"weight": 0.25,
+			"summary": "Leva até 20kg."
+		},
+		{
+			"id": "tinta-frasco",
+			"name": "Tinta (frasco)",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 8,
+			"summary": "30ml de tinta preta; outras cores custam o dobro."
+		},
+		{
+			"id": "tocha",
+			"name": "Tocha",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 0.1,
+			"weight": 0.5,
+			"summary": "Ilumina 6m por 1 hora. Serve de arma leve: 1d4 e mais 1 de fogo.",
+			"light": 6
+		},
+		{
+			"id": "vara-de-madeira-3m",
+			"name": "Vara de madeira (3m)",
+			"page": 138,
+			"group": "itens",
+			"kind": "loot",
+			"price": 0.2,
+			"weight": 4,
+			"summary": "Haste para cutucar o perigo de longe. Frágil demais para ser arma."
+		},
+		{
+			"id": "traje-da-corte",
+			"name": "Traje da corte",
+			"page": 139,
+			"group": "vestimentas",
+			"kind": "equipment",
+			"price": 50,
+			"weight": 2,
+			"summary": "Roupa de luxo sob medida, com joias."
+		},
+		{
+			"id": "traje-de-explorador",
+			"name": "Traje de explorador",
+			"page": 139,
+			"group": "vestimentas",
+			"kind": "equipment",
+			"price": 1,
+			"weight": 2,
+			"summary": "Roupa de viagem com botas, cinto e capa."
+		},
+		{
+			"id": "traje-de-plebeu",
+			"name": "Traje de plebeu",
+			"page": 139,
+			"group": "vestimentas",
+			"kind": "equipment",
+			"price": 0.1,
+			"weight": 1,
+			"summary": "Roupa comum, sem calçado."
+		},
+		{
+			"id": "bebida",
+			"name": "Bebida",
+			"page": 139,
+			"group": "hospedagem",
+			"kind": "service",
+			"price": 0.1,
+			"weight": 0.5,
+			"summary": "Uma caneca da bebida comum do lugar."
+		},
+		{
+			"id": "estadia-por-noite",
+			"name": "Estadia (por noite)",
+			"page": 139,
+			"group": "hospedagem",
+			"kind": "service",
+			"price": 0.5,
+			"summary": "Quarto individual por uma noite."
+		},
+		{
+			"id": "refeicao",
+			"name": "Refeição",
+			"page": 139,
+			"group": "hospedagem",
+			"kind": "service",
+			"price": 0.3,
+			"weight": 1,
+			"summary": "Refeição típica com bebida."
+		},
+		{
+			"id": "cao-de-guarda",
+			"name": "Cão de guarda",
+			"page": 139,
+			"group": "animais",
+			"kind": "animal",
+			"price": 50,
+			"summary": "Companheiro de batalha, ou montaria para criatura Pequena."
+		},
+		{
+			"id": "cavalo",
+			"name": "Cavalo",
+			"page": 139,
+			"group": "animais",
+			"kind": "animal",
+			"price": 75,
+			"summary": "Sem treino de combate: em batalha, Cavalgar CD 20 por rodada."
+		},
+		{
+			"id": "cavalo-de-guerra",
+			"name": "Cavalo de guerra",
+			"page": 139,
+			"group": "animais",
+			"kind": "animal",
+			"price": 400,
+			"summary": "Treinado para o combate: não exige teste de Cavalgar em batalha."
+		},
+		{
+			"id": "ponei",
+			"name": "Pônei",
+			"page": 139,
+			"group": "animais",
+			"kind": "animal",
+			"price": 5,
+			"summary": "Sem treino de combate: em batalha, Cavalgar CD 20 por rodada."
+		},
+		{
+			"id": "ponei-de-guerra",
+			"name": "Pônei de guerra",
+			"page": 139,
+			"group": "animais",
+			"kind": "animal",
+			"price": 30,
+			"summary": "Treinado para o combate: não exige teste de Cavalgar em batalha."
+		},
+		{
+			"id": "trobo",
+			"name": "Trobo",
+			"page": 139,
+			"group": "animais",
+			"kind": "animal",
+			"price": 10,
+			"summary": "Pássaro-touro dócil, usado para carga e tração."
+		},
+		{
+			"id": "sela",
+			"name": "Sela",
+			"page": 139,
+			"group": "animais",
+			"kind": "loot",
+			"price": 20,
+			"summary": "Com arreios, freios e alforjes."
+		},
+		{
+			"id": "estabulo-por-dia",
+			"name": "Estábulo (por dia)",
+			"page": 139,
+			"group": "animais",
+			"kind": "service",
+			"price": 0.5,
+			"summary": "Com alimentação."
+		},
+		{
+			"id": "balao-goblin",
+			"name": "Balão goblin",
+			"page": 140,
+			"group": "veiculos",
+			"kind": "vehicle",
+			"price": 200,
+			"summary": "Enorme, 9m, CA 8 + Destreza do baloeiro, 80 PV. Pilotar exige um teste de Ofício por dia (CD 15, 20 ou 25 conforme o tempo); falhar por 5 derruba. Furado, perde altura aos poucos (2d6 de dano na queda, Reflexos CD 15 reduz à metade)."
+		},
+		{
+			"id": "carroca",
+			"name": "Carroça",
+			"page": 140,
+			"group": "veiculos",
+			"kind": "vehicle",
+			"price": 30,
+			"summary": "Quatro rodas, para carga. Puxada por dois cavalos ou um trobo; arreios incluídos."
+		},
+		{
+			"id": "carruagem",
+			"name": "Carruagem",
+			"page": 140,
+			"group": "veiculos",
+			"kind": "vehicle",
+			"price": 100,
+			"summary": "Quatro passageiros e dois condutores. Puxada por dois cavalos ou um trobo; arreios incluídos."
+		},
+		{
+			"id": "canoa",
+			"name": "Canoa",
+			"page": 140,
+			"group": "veiculos",
+			"kind": "vehicle",
+			"price": 50,
+			"summary": "Feita de um tronco só."
+		},
+		{
+			"id": "veleiro",
+			"name": "Veleiro",
+			"page": 140,
+			"group": "veiculos",
+			"kind": "vehicle",
+			"price": 10000,
+			"summary": "Navio de três mastros."
+		},
+		{
+			"id": "conducao-terrestre",
+			"name": "Condução terrestre",
+			"page": 140,
+			"group": "veiculos",
+			"kind": "service",
+			"price": 0.03,
+			"summary": "Preço por km, em carroça."
+		},
+		{
+			"id": "conducao-maritima",
+			"name": "Condução marítima",
+			"page": 140,
+			"group": "veiculos",
+			"kind": "service",
+			"price": 0.1,
+			"summary": "Preço por km, em navio."
+		},
+		{
+			"id": "conducao-aerea",
+			"name": "Condução aérea",
+			"page": 140,
+			"group": "veiculos",
+			"kind": "service",
+			"price": 1,
+			"summary": "Preço por km, em balão goblin: 1 chance em 20 de queda a cada 100km."
+		},
+		{
+			"id": "mensageiro",
+			"name": "Mensageiro",
+			"page": 140,
+			"group": "servicos",
+			"kind": "service",
+			"price": 0.02,
+			"summary": "Preço por km, a pé, a cavalo ou por navio."
+		},
+		{
+			"id": "magia-de-1-nivel",
+			"name": "Magia de 1º nível",
+			"page": 140,
+			"group": "servicos",
+			"kind": "service",
+			"price": 10,
+			"summary": "Pedir a um conjurador que lance a magia, em situação comum e sem risco para ele."
+		},
+		{
+			"id": "magia-de-2-nivel",
+			"name": "Magia de 2º nível",
+			"page": 140,
+			"group": "servicos",
+			"kind": "service",
+			"price": 30,
+			"summary": "Pedir a um conjurador que lance a magia, em situação comum e sem risco para ele."
+		},
+		{
+			"id": "magia-de-3-nivel",
+			"name": "Magia de 3º nível",
+			"page": 140,
+			"group": "servicos",
+			"kind": "service",
+			"price": 50,
+			"summary": "Pedir a um conjurador que lance a magia, em situação comum e sem risco para ele."
+		},
+		{
+			"id": "magia-de-4-nivel",
+			"name": "Magia de 4º nível",
+			"page": 140,
+			"group": "servicos",
+			"kind": "service",
+			"price": 70,
+			"summary": "Pedir a um conjurador que lance a magia, em situação comum e sem risco para ele."
+		},
+		{
+			"id": "magia-de-5-nivel",
+			"name": "Magia de 5º nível",
+			"page": 140,
+			"group": "servicos",
+			"kind": "service",
+			"price": 90,
+			"summary": "Pedir a um conjurador que lance a magia, em situação comum e sem risco para ele."
+		},
+		{
+			"id": "trigo",
+			"name": "Trigo",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 0.02,
+			"weight": 1,
+			"summary": "Preço por 1kg."
+		},
+		{
+			"id": "farinha",
+			"name": "Farinha",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 0.04,
+			"weight": 1,
+			"summary": "Preço por 1kg."
+		},
+		{
+			"id": "galinha",
+			"name": "Galinha",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 0.04,
+			"summary": "Preço por animal."
+		},
+		{
+			"id": "ferro",
+			"name": "Ferro",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 0.2,
+			"weight": 1,
+			"summary": "Preço por 1kg."
+		},
+		{
+			"id": "tabaco",
+			"name": "Tabaco",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 0.2,
+			"weight": 0.5,
+			"summary": "Preço por 0,5kg."
+		},
+		{
+			"id": "cobre",
+			"name": "Cobre",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 1,
+			"weight": 1,
+			"summary": "Preço por 1kg."
+		},
+		{
+			"id": "canela",
+			"name": "Canela",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 1,
+			"weight": 0.5,
+			"summary": "Preço por 0,5kg."
+		},
+		{
+			"id": "bode",
+			"name": "Bode",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 1,
+			"summary": "Preço por animal."
+		},
+		{
+			"id": "gengibre",
+			"name": "Gengibre",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 2,
+			"weight": 0.5,
+			"summary": "Preço por 0,5kg."
+		},
+		{
+			"id": "pimenta",
+			"name": "Pimenta",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 2,
+			"weight": 0.5,
+			"summary": "Preço por 0,5kg."
+		},
+		{
+			"id": "ovelha",
+			"name": "Ovelha",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 2,
+			"summary": "Preço por animal."
+		},
+		{
+			"id": "gorad",
+			"name": "Gorad",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 3,
+			"weight": 0.5,
+			"summary": "Preço por 0,5kg."
+		},
+		{
+			"id": "porco",
+			"name": "Porco",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 3,
+			"summary": "Preço por animal."
+		},
+		{
+			"id": "linho",
+			"name": "Linho",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 4,
+			"summary": "Preço por 1m²."
+		},
+		{
+			"id": "sal",
+			"name": "Sal",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 5,
+			"weight": 0.5,
+			"summary": "Preço por 0,5kg."
+		},
+		{
+			"id": "prata",
+			"name": "Prata",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 5,
+			"weight": 0.5,
+			"summary": "Preço por 0,5kg."
+		},
+		{
+			"id": "seda",
+			"name": "Seda",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 10,
+			"summary": "Preço por 1m²."
+		},
+		{
+			"id": "vaca",
+			"name": "Vaca",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 10,
+			"summary": "Preço por animal."
+		},
+		{
+			"id": "acafrao",
+			"name": "Açafrão",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 15,
+			"weight": 0.5,
+			"summary": "Preço por 0,5kg."
+		},
+		{
+			"id": "alho",
+			"name": "Alho",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 15,
+			"weight": 0.5,
+			"summary": "Preço por 0,5kg."
+		},
+		{
+			"id": "boi",
+			"name": "Boi",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 15,
+			"summary": "Preço por animal."
+		},
+		{
+			"id": "trobo-mercadoria",
+			"name": "Trobo (mercadoria)",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 20,
+			"summary": "Preço por animal."
+		},
+		{
+			"id": "ouro",
+			"name": "Ouro",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 50,
+			"weight": 0.5,
+			"summary": "Preço por 0,5kg."
+		},
+		{
+			"id": "platina",
+			"name": "Platina",
+			"page": 129,
+			"group": "mercadorias",
+			"kind": "loot",
+			"price": 500,
+			"weight": 0.5,
+			"summary": "Preço por 0,5kg."
+		}
+	],
+	"materials": [
+		{
+			"id": "aco-rubi",
+			"name": "Aço-rubi",
+			"page": 141,
+			"summary": "Vence qualquer redução de dano."
+		},
+		{
+			"id": "adamante",
+			"name": "Adamante",
+			"page": 141,
+			"summary": "Aumenta o dano da arma em uma categoria; em armadura, dá redução de dano."
+		},
+		{
+			"id": "gelo-eterno",
+			"name": "Gelo eterno",
+			"page": 141,
+			"summary": "Arma: +1 de frio. Armadura e escudo pesado: resistência a frio (2, 5 ou 10)."
+		},
+		{
+			"id": "madeira-tollon",
+			"name": "Madeira Tollon",
+			"page": 141,
+			"summary": "Arma conta como mágica; escudo dá RD 1. Custa metade em Tollon."
+		},
+		{
+			"id": "materia-vermelha",
+			"name": "Matéria vermelha",
+			"page": 141,
+			"summary": "Arma: +1d4 de dano (menos em lefeu), e fere 1 PV de quem acerta com ela, menos lefou. Armadura: chance de ignorar críticos. Carisma −2."
+		},
+		{
+			"id": "mitral",
+			"name": "Mitral",
+			"page": 141,
+			"summary": "Metade do peso; arma com margem de ameaça maior; armadura mais leve e ágil."
+		}
+	],
+	"wealth": [
+		100,
+		300,
+		600,
+		1000,
+		2000,
+		3000,
+		5000,
+		7000,
+		10000,
+		13000,
+		19000,
+		27000,
+		36000,
+		49000,
+		66000,
+		88000,
+		110000,
+		150000,
+		200000,
+		260000
+	]
+}

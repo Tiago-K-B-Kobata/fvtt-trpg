@@ -1,7 +1,7 @@
 /**
  * Forja — interface (só DOM, sem Foundry). A janela real (apps/forge.js) e o preview usam estas funções.
  */
-import { ARTIFICE_LEVELS, aprimBlock, armorCategoryKey, materialBlock, powerBlock, forgeHistoryEntry, forgeItem, forgeItemData } from "./forja.js";
+import { ARTIFICE_LEVELS, ENERGY, needsEnergy, aprimBlock, armorCategoryKey, materialBlock, powerBlock, forgeHistoryEntry, forgeItem, forgeItemData } from "./forja.js";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const fmtTO = (n) => `${Number(n || 0).toLocaleString("pt-BR")} TO`;
@@ -61,7 +61,7 @@ export function renderForgeHistory(list) {
  */
 export function bindForgeUI(root, o) {
 	const $ = (sel) => root.querySelector(sel);
-	const state = { kind: "arma", baseId: "", materialId: "", bonus: 0, aprimoramentos: [], poderes: [], nome: "", artifice: o.artifice ?? "" };
+	const state = { kind: "arma", baseId: "", materialId: "", bonus: 0, aprimoramentos: [], poderes: [], energia: "", nome: "", artifice: o.artifice ?? "" };
 	let history = o.history ?? [];
 	let current = null;
 	const T = () => (state.kind === "arma" ? o.data.armas : o.data.armaduras);
@@ -121,7 +121,7 @@ export function bindForgeUI(root, o) {
 			if (!byBonus.has(p.bonus)) byBonus.set(p.bonus, []);
 			byBonus.get(p.bonus).push(p);
 		}
-		$("[data-forge-poderes]").innerHTML = [...byBonus].sort((a, b) => a[0] - b[0]).map(([b, ps]) => `
+		$("[data-forge-poderes]").innerHTML = (needsEnergy(state) ? `<label class="trpg-forge-field"><span>Resistência a energia contra</span><select data-forge-energia><option value="">— escolha —</option>${Object.entries(ENERGY).map(([k, l]) => `<option value="${k}"${state.energia === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>` : "") + [...byBonus].sort((a, b) => a[0] - b[0]).map(([b, ps]) => `
 			<fieldset><legend>+${b}</legend>${ps.map((p) => `
 				<label class="trpg-forge-check" title="${esc(p.descricao)}"><input type="checkbox" value="${esc(p.id)}" ${state.poderes.includes(p.id) ? "checked" : ""}/><span>${esc(p.nome)}</span></label>`).join("")}
 			</fieldset>`).join("");
@@ -135,7 +135,7 @@ export function bindForgeUI(root, o) {
 	};
 	const drawHistory = () => { $("[data-forge-history]").innerHTML = renderForgeHistory(history); };
 	const load = (sel = {}) => {
-		Object.assign(state, { kind: state.kind, artifice: state.artifice, baseId: "", aprimoramentos: [], poderes: [], materialId: "", bonus: 0, nome: "" }, sel);
+		Object.assign(state, { kind: state.kind, artifice: state.artifice, baseId: "", aprimoramentos: [], poderes: [], energia: "", materialId: "", bonus: 0, nome: "" }, sel);
 		// Entradas antigas do histórico podem vir com formato diferente: normaliza antes de usar
 		state.kind = state.kind === "armadura" ? "armadura" : "arma";
 		state.aprimoramentos = Array.isArray(state.aprimoramentos) ? state.aprimoramentos.map(String) : [];
@@ -179,7 +179,13 @@ export function bindForgeUI(root, o) {
 		recalc();
 		$("[data-forge-artifice]")?.focus(); // o cartão foi redesenhado: devolve o foco ao seletor
 	});
-	$("[data-forge-poderes]").addEventListener("change", () => { state.poderes = [...root.querySelectorAll("[data-forge-poderes] input:checked")].map((i) => i.value); recalc(); });
+	$("[data-forge-poderes]").addEventListener("change", (e) => {
+		if (e.target.matches("[data-forge-energia]")) { state.energia = e.target.value; return recalc(); }
+		const asked = needsEnergy(state);
+		state.poderes = [...root.querySelectorAll("[data-forge-poderes] input:checked")].map((i) => i.value);
+		if (asked !== needsEnergy(state)) { fillOptions(); $(`[data-forge-poderes] input[value="${e.target.value}"]`)?.focus(); }
+		recalc();
+	});
 	// Salvar / Criar: botões travados enquanto gravam (clique duplo não cria dois itens)
 	const busy = async (btn, fn) => {
 		if (btn.dataset.busy) return;

@@ -1,0 +1,969 @@
+{
+	"book": "basico",
+	"bookName": "Módulo Básico",
+	"traps": [
+		{
+			"id": "agulha-envenenada",
+			"name": "Agulha envenenada",
+			"page": 236,
+			"nd": "1/2",
+			"save": {
+				"type": "reflex",
+				"dc": 20,
+				"effect": "negates"
+			},
+			"damage": [
+				[
+					"1",
+					"piercing"
+				]
+			],
+			"detect": 25,
+			"disarm": 20,
+			"summary": "Uma agulha salta da fechadura ou da maçaneta, com veneno de cascavel.",
+			"poison": "veneno-de-cascavel"
+		},
+		{
+			"id": "arame-farpado",
+			"name": "Arame farpado",
+			"page": 236,
+			"nd": "1/2",
+			"save": {
+				"type": "fortitude",
+				"dc": 20,
+				"effect": "half"
+			},
+			"damage": [
+				[
+					"1d6 + 2",
+					"piercing"
+				]
+			],
+			"detect": 20,
+			"disarm": 20,
+			"summary": "Arame esticado no caminho rasga quem passa."
+		},
+		{
+			"id": "fosso",
+			"name": "Fosso",
+			"page": 236,
+			"nd": "1/2",
+			"save": {
+				"type": "reflex",
+				"dc": 15,
+				"effect": "negates"
+			},
+			"damage": [
+				[
+					"2d6",
+					""
+				]
+			],
+			"detect": 22,
+			"disarm": 20,
+			"summary": "Queda de 3m."
+		},
+		{
+			"id": "rede",
+			"name": "Rede",
+			"page": 236,
+			"nd": "1/2",
+			"save": {
+				"type": "reflex",
+				"dc": 15,
+				"effect": "negates"
+			},
+			"detect": 20,
+			"disarm": 20,
+			"summary": "A vítima fica presa. No turno dela, uma ação completa e Acrobacia CD 20 para escapar.",
+			"cond": {
+				"id": "enredado"
+			}
+		},
+		{
+			"id": "virote",
+			"name": "Virote",
+			"page": 236,
+			"nd": "1/2",
+			"save": {
+				"type": "reflex",
+				"dc": 20,
+				"effect": "negates"
+			},
+			"damage": [
+				[
+					"1d10 + 2",
+					"piercing"
+				]
+			],
+			"detect": 22,
+			"disarm": 20,
+			"summary": "Um virote dispara da parede."
+		},
+		{
+			"id": "bloco-de-pedra",
+			"name": "Bloco de pedra",
+			"page": 236,
+			"nd": "1/2",
+			"save": {
+				"type": "reflex",
+				"dc": 15,
+				"effect": "negates"
+			},
+			"damage": [
+				[
+					"4d6",
+					"bludgeoning"
+				]
+			],
+			"detect": 20,
+			"disarm": 20,
+			"summary": "Um bloco despenca do teto."
+		},
+		{
+			"id": "fosso-camuflado",
+			"name": "Fosso camuflado",
+			"page": 236,
+			"nd": "1",
+			"save": {
+				"type": "reflex",
+				"dc": 20,
+				"effect": "negates"
+			},
+			"damage": [
+				[
+					"2d6",
+					""
+				]
+			],
+			"detect": 25,
+			"disarm": 20,
+			"summary": "Queda de 3m, com o buraco escondido."
+		},
+		{
+			"id": "fosso-profundo",
+			"name": "Fosso profundo",
+			"page": 236,
+			"nd": "2",
+			"save": {
+				"type": "reflex",
+				"dc": 20,
+				"effect": "negates"
+			},
+			"damage": [
+				[
+					"4d6",
+					""
+				]
+			],
+			"detect": 25,
+			"disarm": 20,
+			"summary": "Queda de 6m."
+		},
+		{
+			"id": "lamina-na-parede",
+			"name": "Lâmina na parede",
+			"page": 236,
+			"nd": "2",
+			"save": {
+				"type": "reflex",
+				"dc": 20,
+				"effect": "negates"
+			},
+			"damage": [
+				[
+					"2d6 + 5",
+					"slashing"
+				]
+			],
+			"detect": 22,
+			"disarm": 20,
+			"summary": "Uma lâmina corta o corredor de lado a lado."
+		},
+		{
+			"id": "armadilha-de-fogo",
+			"name": "Armadilha de fogo",
+			"page": 236,
+			"nd": "2",
+			"save": {
+				"type": "reflex",
+				"dc": 16,
+				"effect": "half"
+			},
+			"damage": [
+				[
+					"4d6 + 3",
+					"fire"
+				]
+			],
+			"detect": 29,
+			"disarm": 29,
+			"summary": "O objeto protegido explode em chamas.",
+			"magic": true
+		},
+		{
+			"id": "pendulo-de-teto",
+			"name": "Pêndulo de teto",
+			"page": 236,
+			"nd": "3",
+			"save": {
+				"type": "reflex",
+				"dc": 25,
+				"effect": "negates"
+			},
+			"damage": [
+				[
+					"1d12 + 10",
+					"slashing"
+				]
+			],
+			"detect": 22,
+			"disarm": 20,
+			"summary": "Uma lâmina pesada balança do teto."
+		},
+		{
+			"id": "fosso-com-estacas",
+			"name": "Fosso com estacas",
+			"page": 236,
+			"nd": "4",
+			"save": {
+				"type": "reflex",
+				"dc": 20,
+				"effect": "negates"
+			},
+			"damage": [
+				[
+					"6d6",
+					""
+				],
+				[
+					"2d4 + 5",
+					"piercing"
+				]
+			],
+			"detect": 25,
+			"disarm": 20,
+			"summary": "Queda de 9m sobre estacas."
+		},
+		{
+			"id": "gas-venenoso-vaporizado",
+			"name": "Gás venenoso vaporizado",
+			"page": 236,
+			"nd": "4",
+			"save": {
+				"type": "fortitude",
+				"dc": 17,
+				"effect": "half"
+			},
+			"detect": 25,
+			"disarm": 25,
+			"summary": "Veneno que causa dano por 4 rodadas; quem passa sofre metade.",
+			"gas": true,
+			"dot": {
+				"formula": "1d12",
+				"type": "",
+				"turns": "4",
+				"who": "alvo"
+			}
+		},
+		{
+			"id": "estatua-executora",
+			"name": "Estátua executora",
+			"page": 236,
+			"nd": "5",
+			"save": {
+				"type": "reflex",
+				"dc": 25,
+				"effect": "negates",
+				"times": 2
+			},
+			"damage": [
+				[
+					"1d12 + 10",
+					"slashing"
+				]
+			],
+			"detect": 22,
+			"disarm": 20,
+			"summary": "Dois golpes: um teste para cada um."
+		},
+		{
+			"id": "parede-instavel",
+			"name": "Parede instável",
+			"page": 236,
+			"nd": "6",
+			"save": {
+				"type": "reflex",
+				"dc": 25,
+				"effect": "half"
+			},
+			"damage": [
+				[
+					"8d6",
+					"bludgeoning"
+				]
+			],
+			"detect": 20,
+			"disarm": 20,
+			"summary": "A parede desaba sobre todos num quadrado de 3m.",
+			"area": 3
+		},
+		{
+			"id": "sala-inundada",
+			"name": "Sala inundada",
+			"page": 236,
+			"nd": "7",
+			"detect": 25,
+			"disarm": 25,
+			"summary": "A sala enche em 5 rodadas. Quem não achar a saída até lá prende a respiração (veja Sufocamento).",
+			"delay": 5,
+			"area": 0,
+			"then": "sufocamento"
+		},
+		{
+			"id": "bruma-da-insanidade-vaporizada",
+			"name": "Bruma da insanidade vaporizada",
+			"page": 236,
+			"nd": "8",
+			"save": {
+				"type": "fortitude",
+				"dc": 20,
+				"effect": "negates"
+			},
+			"detect": 25,
+			"disarm": 25,
+			"summary": "Todos num quadrado de 6m ficam confusos, como na magia Confusão (1 minuto).",
+			"area": 6,
+			"gas": true,
+			"cond": {
+				"id": "confuso",
+				"rounds": "10"
+			}
+		},
+		{
+			"id": "desabamento-do-teto",
+			"name": "Desabamento do teto",
+			"page": 236,
+			"nd": "9",
+			"save": {
+				"type": "reflex",
+				"dc": 30,
+				"effect": "half"
+			},
+			"damage": [
+				[
+					"15d6",
+					"bludgeoning"
+				]
+			],
+			"detect": 20,
+			"disarm": 20,
+			"summary": "O teto cai sobre todos num quadrado de 6m.",
+			"area": 6
+		},
+		{
+			"id": "abismo-da-morte",
+			"name": "Abismo da morte",
+			"page": 236,
+			"nd": "10",
+			"save": {
+				"type": "reflex",
+				"dc": 30,
+				"effect": "negates"
+			},
+			"damage": [
+				[
+					"20d6",
+					""
+				],
+				[
+					"2d8 + 10",
+					"piercing"
+				]
+			],
+			"detect": 25,
+			"disarm": 25,
+			"summary": "O chão se abre num quadrado de 6m: queda de 30m sobre estacas.",
+			"area": 6
+		},
+		{
+			"id": "sala-esmagadora",
+			"name": "Sala esmagadora",
+			"page": 236,
+			"nd": "10",
+			"damage": [
+				[
+					"10d6",
+					"bludgeoning"
+				]
+			],
+			"detect": 25,
+			"disarm": 25,
+			"summary": "As paredes se fecham em 2 rodadas. Depois disso, quem ficou dentro sofre o dano a cada rodada.",
+			"delay": 2,
+			"area": 0,
+			"perRound": true
+		}
+	],
+	"poisons": [
+		{
+			"id": "bile-de-dragao",
+			"name": "Bile de dragão",
+			"page": 238,
+			"route": "contato",
+			"dc": 27,
+			"price": 2400,
+			"fail": {
+				"ability": {
+					"str": "3d6"
+				}
+			},
+			"summary": "3d6 de Força."
+		},
+		{
+			"id": "extrato-de-lotus-negra",
+			"name": "Extrato de lótus negra",
+			"page": 238,
+			"route": "contato",
+			"dc": 23,
+			"price": 4500,
+			"fail": {
+				"ability": {
+					"con": "3d6"
+				}
+			},
+			"summary": "3d6 de Constituição (1d6 se passar), por minuto, durante 2 minutos.",
+			"pass": {
+				"ability": {
+					"con": "1d6"
+				}
+			},
+			"repeat": {
+				"times": 2,
+				"unit": "minuto"
+			}
+		},
+		{
+			"id": "pomada-bege",
+			"name": "Pomada bege",
+			"page": 238,
+			"route": "contato",
+			"dc": 18,
+			"price": 625,
+			"fail": {
+				"ability": {
+					"dex": "2d6"
+				}
+			},
+			"summary": "2d6 de Destreza (1d6 se passar).",
+			"pass": {
+				"ability": {
+					"dex": "1d6"
+				}
+			}
+		},
+		{
+			"id": "raiz-paralisante",
+			"name": "Raiz paralisante",
+			"page": 238,
+			"route": "ferimento",
+			"dc": 18,
+			"price": 1000,
+			"fail": {
+				"cond": {
+					"id": "paralisado",
+					"rounds": "600",
+					"text": "1 hora"
+				}
+			},
+			"summary": "Paralisa por 1 hora."
+		},
+		{
+			"id": "erva-azul",
+			"name": "Erva azul",
+			"page": 238,
+			"route": "ferimento",
+			"dc": 15,
+			"price": 100,
+			"fail": {
+				"ability": {
+					"con": "1d6"
+				}
+			},
+			"summary": "1d6 de Constituição."
+		},
+		{
+			"id": "essencia-de-sombra",
+			"name": "Essência de sombra",
+			"page": 238,
+			"route": "ferimento",
+			"dc": 17,
+			"price": 375,
+			"fail": {
+				"ability": {
+					"str": "2d6"
+				}
+			},
+			"summary": "2d6 de Força (1d6 se passar).",
+			"pass": {
+				"ability": {
+					"str": "1d6"
+				}
+			}
+		},
+		{
+			"id": "veneno-de-cascavel",
+			"name": "Veneno de cascavel",
+			"page": 238,
+			"route": "ferimento",
+			"dc": 15,
+			"price": 50,
+			"fail": {
+				"damage": "1d12"
+			},
+			"summary": "1d12 pontos de vida."
+		},
+		{
+			"id": "arsenico",
+			"name": "Arsênico",
+			"page": 238,
+			"route": "ingestao",
+			"dc": 15,
+			"price": 50,
+			"fail": {
+				"ability": {
+					"con": "1d6"
+				}
+			},
+			"summary": "1d6 de Constituição."
+		},
+		{
+			"id": "oleo-ocre",
+			"name": "Óleo ocre",
+			"page": 238,
+			"route": "ingestao",
+			"dc": 19,
+			"price": 1350,
+			"fail": {
+				"ability": {
+					"con": "2d6"
+				}
+			},
+			"summary": "Depois de 1 hora: 2d6 de Constituição (1d6 se passar) por hora, durante 2 horas.",
+			"pass": {
+				"ability": {
+					"con": "1d6"
+				}
+			},
+			"delay": true,
+			"repeat": {
+				"times": 2,
+				"unit": "hora"
+			}
+		},
+		{
+			"id": "po-de-lich",
+			"name": "Pó de lich",
+			"page": 238,
+			"route": "ingestao",
+			"dc": 19,
+			"price": 850,
+			"fail": {
+				"ability": {
+					"str": "2d6"
+				}
+			},
+			"summary": "2d6 de Força (1d6 se passar).",
+			"pass": {
+				"ability": {
+					"str": "1d6"
+				}
+			}
+		},
+		{
+			"id": "sonifero",
+			"name": "Sonífero",
+			"page": 238,
+			"route": "ingestao",
+			"dc": 17,
+			"price": 625,
+			"fail": {
+				"cond": {
+					"id": "inconsciente",
+					"rounds": "1d4 * 600",
+					"text": "1d4 horas"
+				}
+			},
+			"summary": "Inconsciente por 1d4 horas."
+		},
+		{
+			"id": "gas-da-sonolencia",
+			"name": "Gás da sonolência",
+			"page": 238,
+			"route": "inalacao",
+			"dc": 15,
+			"price": 1000,
+			"fail": {
+				"cond": {
+					"id": "inconsciente",
+					"rounds": "1d4 * 600",
+					"text": "1d4 horas"
+				}
+			},
+			"summary": "Inconsciente por 1d4 horas."
+		},
+		{
+			"id": "nevoa-da-insanidade",
+			"name": "Névoa da insanidade",
+			"page": 238,
+			"route": "inalacao",
+			"dc": 17,
+			"price": 750,
+			"fail": {
+				"ability": {
+					"wis": "2d6"
+				}
+			},
+			"summary": "2d6 de Sabedoria (1d6 se passar).",
+			"pass": {
+				"ability": {
+					"wis": "1d6"
+				}
+			}
+		}
+	],
+	"diseases": [
+		{
+			"id": "calafrios-diabolicos",
+			"name": "Calafrios diabólicos",
+			"page": 236,
+			"route": "ferimento",
+			"dc": 16,
+			"fail": {
+				"ability": {
+					"str": "1d4"
+				}
+			},
+			"cure": 3,
+			"summary": "1d4 de Força por dia. Vem de alguns diabos.",
+			"magic": true
+		},
+		{
+			"id": "enjoo-cegante",
+			"name": "Enjoo cegante",
+			"page": 236,
+			"route": "ingestao",
+			"dc": 18,
+			"fail": {
+				"ability": {
+					"str": "1d4"
+				}
+			},
+			"cure": 2,
+			"summary": "1d4 de Força por dia. Perdeu 2 ou mais de uma vez: outro teste, ou fica cego para sempre. Vem de água contaminada.",
+			"extra": {
+				"min": 2,
+				"cond": "cego"
+			}
+		},
+		{
+			"id": "febre-demoniaca",
+			"name": "Febre demoníaca",
+			"page": 236,
+			"route": "ferimento",
+			"dc": 20,
+			"fail": {
+				"ability": {
+					"con": "1d6"
+				}
+			},
+			"cure": 2,
+			"summary": "1d6 de Constituição por dia. Ao sofrer qualquer dano: outro teste, ou perde 1 de Constituição para sempre. Vem de alguns demônios.",
+			"magic": true,
+			"onDamage": {
+				"con": 1
+			}
+		},
+		{
+			"id": "febre-do-esgoto",
+			"name": "Febre do esgoto",
+			"page": 237,
+			"route": "ferimento",
+			"dc": 14,
+			"fail": {
+				"ability": {
+					"dex": "1d3",
+					"con": "1d3"
+				}
+			},
+			"cure": 2,
+			"summary": "1d3 de Destreza e 1d3 de Constituição por dia. Vem de ratos gigantes, otyughs e lugares imundos."
+		},
+		{
+			"id": "febre-do-riso",
+			"name": "Febre do riso",
+			"page": 237,
+			"route": "inalacao",
+			"dc": 18,
+			"fail": {
+				"ability": {
+					"wis": "1d6"
+				}
+			},
+			"cure": 2,
+			"summary": "1d6 de Sabedoria por dia. Causa surtos de agitação e, nos casos graves, loucura."
+		},
+		{
+			"id": "febre-escarlate",
+			"name": "Febre escarlate",
+			"page": 237,
+			"route": "ferimento",
+			"dc": 17,
+			"fail": {
+				"ability": {
+					"str": "1d6"
+				}
+			},
+			"cure": 2,
+			"summary": "1d6 de Força por dia. Enfraquece os músculos."
+		},
+		{
+			"id": "febre-mental",
+			"name": "Febre mental",
+			"page": 237,
+			"route": "inalacao",
+			"dc": 14,
+			"fail": {
+				"ability": {
+					"int": "1d4"
+				}
+			},
+			"cure": 2,
+			"summary": "1d4 de Inteligência por dia. Causa enxaqueca e torpor."
+		},
+		{
+			"id": "maldicao-pegajosa",
+			"name": "Maldição pegajosa",
+			"page": 237,
+			"route": "contato",
+			"dc": 16,
+			"fail": {
+				"ability": {
+					"con": "1d4"
+				}
+			},
+			"cure": 3,
+			"summary": "1d4 de Constituição por dia. Desmancha os órgãos por dentro."
+		},
+		{
+			"id": "podridao-da-mumia",
+			"name": "Podridão da múmia",
+			"page": 237,
+			"route": "contato",
+			"dc": 20,
+			"fail": {
+				"ability": {
+					"con": "1d6"
+				}
+			},
+			"cure": 0,
+			"summary": "1d6 de Constituição por dia. Passar no teste não cura: só magia. Vem do toque de uma múmia.",
+			"magic": true
+		},
+		{
+			"id": "tremores",
+			"name": "Tremores",
+			"page": 237,
+			"route": "contato",
+			"dc": 15,
+			"fail": {
+				"ability": {
+					"dex": "1d8"
+				}
+			},
+			"cure": 2,
+			"summary": "1d8 de Destreza por dia. Causa convulsões."
+		}
+	],
+	"environment": [
+		{
+			"id": "acido",
+			"name": "Ácido",
+			"page": 235,
+			"every": "rodada",
+			"options": [
+				{
+					"id": "contato",
+					"label": "Respingo ou contato",
+					"damage": [
+						[
+							"1d6",
+							"acid"
+						]
+					]
+				},
+				{
+					"id": "imersao",
+					"label": "Mergulhado",
+					"damage": [
+						[
+							"10d6",
+							"acid"
+						]
+					]
+				}
+			],
+			"summary": "1d6 por rodada em contato; 10d6 mergulhado."
+		},
+		{
+			"id": "calor-e-frio",
+			"name": "Calor e frio",
+			"page": 236,
+			"every": "hora",
+			"save": {
+				"type": "fortitude",
+				"dc": 15,
+				"step": 1
+			},
+			"tag": "clima",
+			"options": [
+				{
+					"id": "forte",
+					"label": "Acima de 50 °C ou abaixo de −10 °C (por hora)",
+					"damage": [
+						[
+							"1d6",
+							""
+						]
+					]
+				},
+				{
+					"id": "extremo",
+					"label": "Acima de 60 °C ou abaixo de −20 °C (por minuto)",
+					"damage": [
+						[
+							"1d6",
+							""
+						]
+					]
+				}
+			],
+			"summary": "Fortitude CD 15, +1 por teste anterior. Se falhar, 1d6 de dano."
+		},
+		{
+			"id": "fogo",
+			"name": "Fogo",
+			"page": 237,
+			"every": "rodada",
+			"save": {
+				"type": "reflex",
+				"dc": 15
+			},
+			"dot": {
+				"formula": "1d6",
+				"type": "fire",
+				"who": "alvo",
+				"note": "Apagar: ação completa e Reflexos CD 15, ou mergulhar na água."
+			},
+			"summary": "Chama direta: Reflexos CD 15 ou pega fogo e sofre 1d6 por rodada até apagar. Fogo de magia instantânea não incendeia."
+		},
+		{
+			"id": "fome-e-sede",
+			"name": "Fome e sede",
+			"page": 237,
+			"save": {
+				"type": "fortitude",
+				"dc": 10,
+				"step": 1
+			},
+			"options": [
+				{
+					"id": "sede",
+					"label": "Sede (por hora, depois de 1 dia)"
+				},
+				{
+					"id": "fome",
+					"label": "Fome (por dia, depois de 1 dia)"
+				}
+			],
+			"ability": {
+				"con": "1"
+			},
+			"summary": "Fortitude CD 10, +1 por teste anterior. Se falhar, perde 1 de Constituição."
+		},
+		{
+			"id": "fumaca",
+			"name": "Fumaça",
+			"page": 237,
+			"every": "rodada",
+			"save": {
+				"type": "fortitude",
+				"dc": 10,
+				"step": 1
+			},
+			"streak": {
+				"fails": 2,
+				"damage": [
+					[
+						"1d6",
+						""
+					]
+				]
+			},
+			"failText": "Perde a rodada tossindo.",
+			"summary": "Fortitude CD 10, +1 por teste anterior. Se falhar, perde a rodada; duas falhas seguidas causam 1d6. Dentro dela há camuflagem."
+		},
+		{
+			"id": "lava",
+			"name": "Lava",
+			"page": 238,
+			"every": "rodada",
+			"options": [
+				{
+					"id": "contato",
+					"label": "Contato",
+					"damage": [
+						[
+							"2d6",
+							"fire"
+						]
+					]
+				},
+				{
+					"id": "imersao",
+					"label": "Mergulhado (e mais uma rodada depois de sair)",
+					"damage": [
+						[
+							"20d6",
+							"fire"
+						]
+					]
+				}
+			],
+			"summary": "2d6 de fogo por rodada; 20d6 mergulhado, e mais uma rodada depois de sair."
+		},
+		{
+			"id": "queda",
+			"name": "Queda",
+			"page": 238,
+			"fall": true,
+			"summary": "1d6 a cada 1,5m, até 40d6. Na água, 6m a menos. Objeto que cai: 1d6 a cada 1,5m (2d6 se for muito pesado)."
+		},
+		{
+			"id": "sufocamento",
+			"name": "Sufocamento",
+			"page": 238,
+			"every": "rodada",
+			"breath": true,
+			"save": {
+				"type": "fortitude",
+				"dc": 10,
+				"step": 1
+			},
+			"cond": {
+				"id": "inconsciente"
+			},
+			"summary": "Prende a respiração por rodadas iguais à Constituição. Depois, Fortitude CD 10, +1 por teste anterior, ou desmaia; desmaiado, perde 1 de Constituição por rodada."
+		}
+	]
+}

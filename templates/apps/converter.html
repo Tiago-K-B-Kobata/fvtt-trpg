@@ -1,0 +1,16 @@
+{{!-- Ficha feita à mão → assistente: o que muda, linha por linha, e os números antes e depois. --}}
+<div class="trpg-conv">
+	<p class="trpg-conv-lead">{{#if problem}}{{problem}}{{else}}O sistema leu a ficha e reconheceu <strong>{{summary}}</strong>. Depois de confirmar, ela sobe de nível pelo assistente. Só muda o que estiver marcado.{{/if}}</p>
+	{{#unless problem}}
+	{{#each groups as |g|}}
+	<section class="trpg-conv-group">
+		<h3>{{g.title}}</h3><p class="trpg-conv-hint">{{g.hint}}</p>
+		<ul>{{#each g.rows as |r|}}<li><label><input type="checkbox" data-row="{{r.id}}"{{#if r.on}} checked{{/if}} /><span class="trpg-conv-name">{{r.label}}</span><span class="trpg-conv-change"><s>{{r.before}}</s> <i class="fas fa-arrow-right" aria-label="passa a"></i> <strong>{{r.after}}</strong></span></label></li>{{/each}}</ul>
+	</section>
+	{{/each}}
+	{{#unless groups}}<p class="trpg-conv-ok"><i class="fas fa-check" aria-hidden="true"></i> Tudo igual ao livro. Nada precisa mudar.</p>{{/unless}}
+	{{#if notes}}<section class="trpg-conv-group"><h3>Fica como está</h3>{{#each notes as |n|}}<p class="trpg-conv-hint">{{n}}</p>{{/each}}</section>{{/if}}
+	<section class="trpg-conv-group trpg-conv-numbers" aria-live="polite" data-numbers></section>
+	{{/unless}}
+</div>
+<footer class="trpg-conv-foot"><button type="button" class="trpg-conv-count" data-conv="numbers" hidden></button><button type="button" data-conv="cancel">{{#if problem}}Fechar{{else}}Cancelar{{/if}}</button>{{#unless problem}}<button type="button" class="is-main" data-conv="ok"><i class="fas fa-check" aria-hidden="true"></i> Confirmar</button>{{/unless}}</footer>

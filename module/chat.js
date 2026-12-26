@@ -1,4 +1,5 @@
 import { applyDamageMessage } from "./target-results.js";
+import { damageObject } from "./objetos.js";
 /**
  * Highlight critical success or failure on d20 rolls
  */
@@ -96,6 +97,12 @@ export const addChatMessageContextOptions = function (html, options) {
 			icon: '<i class="fas fa-user-shield"></i>',
 			condition: canApply,
 			callback: (li) => applyChatCardDamage(li, 0.5),
+		},
+		{
+			name: "Aplicar em um objeto…",
+			icon: '<i class="fas fa-hammer"></i>',
+			condition: (li) => { const m = game.messages.get(li.dataset.messageId); return game.user.isGM && m?.isRoll && m.flags?.trpg?.roll?.type === "damage"; },
+			callback: (li) => damageObject(game.messages.get(li.dataset.messageId)),
 		}
 	);
 	return options;

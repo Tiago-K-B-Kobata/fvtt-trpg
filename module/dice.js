@@ -85,7 +85,9 @@ function _simplifyRollFormula(formula, data, { constantFirst = false } = {}) {
 	const parts = constantFirst ? [constantPart, rollableFormula] : [rollableFormula, constantPart];
 
 	// Join the parts with a + sign, pass them to `Roll` once again to clean up the formula
-	return new foundry.dice.Roll(parts.filterJoin(" + ")).formula;
+	const joined = parts.filterJoin(" + ");
+	if (!joined) return constantPart === 0 ? "0" : ""; // +2 e −2 dão 0, não vazio
+	return new foundry.dice.Roll(joined).formula;
 }
 
 /* -------------------------------------------- */
@@ -140,6 +142,17 @@ function _isUnsupportedTerm(term) {
  *
  * @return {Promise<D20Roll|null>}  The evaluated D20Roll, or null if the workflow was cancelled
  */
+function validParts(parts, data) {
+	const R = foundry.dice.Roll;
+	if (typeof R.validate !== "function") return parts;
+	return parts.map((p) => {
+		const text = R.replaceFormulaData(String(p), data, { missing: "0" });
+		if (R.validate(text)) return p;
+		ui.notifications?.warn(`Bônus ignorado, não é uma fórmula: ${text}`);
+		return "0"; // mantém o lugar: o dano separa as partes por tipo
+	});
+}
+
 export async function d20Roll({
 	parts = [],
 	data = {}, // Roll creation
@@ -153,6 +166,7 @@ export async function d20Roll({
 	reliableTalent, // Roll customization
 	chooseModifier = false,
 	conditionals = [], // [{id, name, value, active}] — caixas na janela de rolagem
+	check = null, // teste de perícia ou habilidade: oposto, ajuda, escolher 10/20 (module/testes.js)
 	fastForward = false,
 	event,
 	template,
@@ -165,6 +179,7 @@ export async function d20Roll({
 	flavor, // Chat Message customization
 } = {}) {
 	// Handle input arguments
+	parts = validParts(parts, data);
 	const formula = ["1d20"].concat(parts).join(" + ");
 	const { advantageMode, isFF } = _determineAdvantageMode({ advantage, disadvantage, fastForward, event });
 	const defaultRollMode = getMessageMode(rollMode);
@@ -193,6 +208,7 @@ export async function d20Roll({
 				defaultAction: advantageMode,
 				defaultAbility: data?.item?.ability,
 				conditionals,
+				check,
 				template,
 			},
 			dialogOptions
@@ -286,11 +302,15 @@ export async function damageRoll({
 	flavor, // Chat Message customization
 	partTypes = null, // tipos de cada parte do dano (alvo: RD/RE)
 	partCounts = null, // quantos termos cada parte ocupa
+	empower = null, // Potencializar Magia: { formula } da rolagem normal, se a magia também foi maximizada
+	critDice = [], // [["1d10", "fire"]]: dados que só saem no crítico e não multiplicam (Explosão flamejante, Trovejante)
+	conditionals = [], // [{name, value, active}] — caixas de situação na janela (ataque furtivo, inimigo predileto…)
 } = {}) {
 	// Handle input arguments
 	const defaultRollMode = getMessageMode(rollMode);
 
 	// Construct the DamageRoll instance
+	parts = validParts(parts, data);
 	const formula = parts.join(" + ");
 	const crit = _determineCriticalMode({ critical, fastForward, event });
 	const isFF = crit.isFF;
@@ -315,6 +335,7 @@ export async function damageRoll({
 				defaultCritical: isCritical,
 				template,
 				allowCritical,
+				conditionals,
 			},
 			dialogOptions
 		);
@@ -323,6 +344,22 @@ export async function damageRoll({
 
 	// Evaluate the configured roll
 	await roll.evaluate();
+
+	// Potencializar Magia (p. 108): +50% do resultado; maximizada, metade do que sairia rolando normalmente
+	let bonus = 0;
+	if (empower) {
+		let base = roll.total;
+		if (empower.formula) {
+			// O que sobra das partes é o bônus digitado na janela: também é potencializado
+			const own = partCounts?.every((n) => n > 0) ? damagePartTotals(roll.terms, partCounts) : null;
+			const typed = own ? roll.total - own.reduce((s, v) => s + v, 0) : 0;
+			base = (await new foundry.dice.Roll(empower.formula, data).evaluate()).total * (roll.options.critical ? criticalMultiplier ?? 2 : 1) + typed;
+		}
+		bonus = Math.max(0, Math.floor(base / 2));
+	}
+
+	const burst = [];
+	for (const [f, type] of roll.options?.critical ? critDice : []) burst.push({ type, roll: await new foundry.dice.Roll(f).evaluate() });
 
 	// Total de cada parte (com tipo) para "Aplicar dano" descontar RD/RE; o que sobrar (bônus da janela,
 	// dados extras de crítico) vai para a primeira parte
@@ -334,12 +371,42 @@ export async function damageRoll({
 			const rest = roll.total - totals.reduce((s, v) => s + v, 0);
 			if (rest) dmgParts[0].total += rest;
 		}
+		// +50%: cada parte leva a sua fração, a primeira fica com o arredondamento
+		if (bonus) {
+			const sum = dmgParts.reduce((s, p) => s + p.total, 0) || 1;
+			let left = bonus;
+			for (const p of dmgParts.slice(1)) {
+				const share = Math.min(left, Math.round((bonus * p.total) / sum));
+				p.total += share;
+				left -= share;
+			}
+			dmgParts[0].total += left;
+		}
+		dmgParts.push(...burst.map((b) => ({ type: b.type, total: b.roll.total })));
 		messageData = { ...messageData, "flags.trpg.damageParts": dmgParts };
 		// Não conseguiu separar o dano por tipo: o cartão avisa o mestre em vez de falhar em silêncio
 		if (!totals && new Set(partTypes.map((t) => t ?? "")).size > 1) messageData["flags.trpg.partsUnaligned"] = true;
 	}
 
+	if (bonus) {
+		const terms = foundry.dice.terms;
+		const extra = [new terms.OperatorTerm({ operator: "+" }), new terms.NumericTerm({ number: bonus, options: { flavor: "Potencializada" } })];
+		for (const t of extra) await t.evaluate();
+		roll.terms.push(...extra);
+		roll._total = roll.total + bonus;
+		roll.resetFormula();
+	}
+
+	for (const b of burst) {
+		const plus = new foundry.dice.terms.OperatorTerm({ operator: "+" });
+		await plus.evaluate();
+		roll.terms.push(plus, ...b.roll.terms);
+		roll._total = roll.total + b.roll.total;
+		roll.resetFormula();
+	}
+
 	// Create a Chat Message
+	if (speaker && !messageData.speaker) messageData = { ...messageData, speaker }; // sem isto o dano saía em nome do token selecionado
 	if (roll && chatMessage) await roll.toMessage(messageData);
 	return roll;
 }

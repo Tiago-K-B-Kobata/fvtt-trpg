@@ -3,9 +3,12 @@
 <div class="trpg-spellbook-toolbar">
 	<div class="trpg-spellbook-stats">
 		<span class="trpg-stat-chip" title="Pontos de Magia atuais / máximo">
-			<span class="chip-tag">PM</span>
+			<span class="chip-tag">PM{{#if mpPools.main}} {{mpPools.main}}{{/if}}</span>
 			<strong>{{system.attributes.mp.value}}</strong><span class="sep">/</span>{{system.attributes.mp.max}}
 		</span>
+		{{#each mpPools.extra as |p|}}
+		<span class="trpg-stat-chip" title="Pontos de Mana de {{p.name}}"><span class="chip-tag">PM {{p.name}}</span> <strong>{{p.value}}</strong><span class="sep">/</span>{{p.max}}</span>
+		{{/each}}
 		<span class="trpg-stat-chip" title="Cópias de magias preparadas no momento">
 			<span class="chip-tag">Preparadas</span>
 			<strong>{{preparedSpells}}</strong>
@@ -44,7 +47,15 @@
 				<i class="fas fa-plus"></i> Nova magia
 			</button>
 			<button type="button" class="trpg-quick-spell-btn trpg-acervo-open" data-open-acervo title="Pesquisar e adicionar magias do livro">
-				<i class="fas fa-book-open"></i> Acervo
+				<i class="fas fa-book-open"></i> Magias do livro
+			</button>
+			{{#if canBuildSpell}}
+			<button type="button" class="trpg-quick-spell-btn" data-open-montador title="Montar uma magia própria com as regras do livro (mestre)">
+				<i class="fas fa-wand-magic-sparkles"></i> Montar
+			</button>
+			{{/if}}
+			<button type="button" class="trpg-quick-spell-btn" data-update-acervo title="Corrige área, dano, teste e efeitos por turno das magias do livro que já estão no grimório. O que você mudou à mão fica como está.">
+				<i class="fas fa-arrows-rotate"></i> Atualizar
 			</button>
 		</div>
 		{{/if}}
@@ -69,30 +80,25 @@
 		<ol class="item-list">
 			{{#each section.spells as |item i|}}
 			<li class="item trpg-spell-row {{#unless item.isReady}}is-unready{{/unless}}" data-item-id="{{item._id}}" data-spell-state="{{item.filterState}}">
-				<div class="item-name rollable trpg-spell-main" title="Clique no ícone para lançar (gasta {{#if item.isPreparedMode}}1 cópia{{else}}{{item.costPM}} PM{{/if}}) · no nome para ver a descrição">
+				<div class="item-name rollable trpg-spell-main" title="Clique no nome para ler a descrição">
 					<div class="item-image" style="background-image: url('{{item.img}}')"></div>
 					<div class="trpg-weapon-meta">
 						<h4>{{item.name}}</h4>
-						<small>{{item.labels.school}}{{#if item.labels.range}} • {{item.labels.range}}{{/if}}{{#if item.labels.activation}} • {{item.labels.activation}}{{/if}}</small>
-						{{#if item.metamagic}}<small class="trpg-metamagic-line" title="Metamagias: {{item.metamagic}} (total +{{item.metamagicPM}} PM)"><i class="fas fa-wand-sparkles" aria-hidden="true"></i> {{item.metamagic}}{{#if item.metamagicPM}} PM{{/if}}</small>{{/if}}
+						<small><span class="trpg-mode-tag {{item.castingMode}}">{{#if item.className}}{{item.className}}, {{/if}}{{#if item.atWill}}à vontade{{else}}{{#if item.isPreparedMode}}preparada{{else}}espontânea{{/if}}{{/if}}</span> • {{item.labels.school}}{{#if item.labels.range}} • {{item.labels.range}}{{/if}}{{#if item.labels.activation}} • {{item.labels.activation}}{{/if}}</small>
+						{{#if item.metamagic}}<small class="trpg-metamagic-line" title="Metamagias: {{item.metamagic}} (total +{{item.metamagicPM}} PM)"><i class="fas fa-wand-sparkles" aria-hidden="true"></i> {{item.metamagic}}{{#if item.metamagicPM}} +{{item.metamagicPM}} PM{{/if}}</small>{{/if}}
 					</div>
-				</div>
-
-				<div class="trpg-spell-tags">
-					{{#if item.className}}<span class="tag" title="Classe da magia (define o atributo)">{{item.className}}</span>{{/if}}
-					<span class="tag trpg-mode-tag {{item.castingMode}}">{{#if item.atWill}}À vontade{{else}}{{#if item.isPreparedMode}}Preparada{{else}}Espontânea{{/if}}{{/if}}</span>
 				</div>
 
 				<span class="trpg-spell-cost" title="Custo: círculo + metamagia">{{#if item.costPM}}{{item.costPM}} PM{{else}}0 PM{{/if}}</span>
 
 				<div class="trpg-spell-prep">
 					{{#if item.isPreparedMode}}{{#unless item.atWill}}
-					<button type="button" class="trpg-step-btn" data-spell-prepare="-1" title="Desfazer uma cópia (não devolve PM)" aria-label="Desfazer uma cópia de {{item.name}}">−</button>
+					<button type="button" class="trpg-step-btn"{{#unless @root.editable}} disabled{{/unless}} data-spell-prepare="-1" title="Desfazer uma cópia (não devolve PM)" aria-label="Desfazer uma cópia de {{item.name}}">−</button>
 					<span class="trpg-prep-count" title="Cópias preparadas">{{item.preparedCount}}</span>
-					<button type="button" class="trpg-step-btn" data-spell-prepare="1" title="Preparar mais uma cópia (gasta {{item.costPM}} PM)" aria-label="Preparar uma cópia de {{item.name}}">+</button>
+					<button type="button" class="trpg-step-btn"{{#unless @root.editable}} disabled{{/unless}} data-spell-prepare="1" title="Preparar mais uma cópia (gasta {{item.costPM}} PM)" aria-label="Preparar uma cópia de {{item.name}}">+</button>
 					{{/unless}}{{/if}}
 					{{#if item.leftoverCopies}}
-					<button type="button" class="trpg-step-btn" data-spell-prepare="-1" title="Desfazer uma cópia (não devolve PM)" aria-label="Desfazer uma cópia de {{item.name}}">−</button>
+					<button type="button" class="trpg-step-btn"{{#unless @root.editable}} disabled{{/unless}} data-spell-prepare="-1" title="Desfazer uma cópia (não devolve PM)" aria-label="Desfazer uma cópia de {{item.name}}">−</button>
 					<span class="trpg-prep-count trpg-prep-leftover" title="Cópias pagas quando a magia era preparada: lançar usa estas antes de cobrar PM; somem no descanso">{{item.leftoverLabel}}</span>
 					{{/if}}
 				</div>
@@ -100,15 +106,16 @@
 				<div class="trpg-spell-quick-rolls">
 					{{#if item.saveLabel}}<span class="trpg-save-chip" title="Teste de resistência do alvo">{{item.saveLabel}}</span>{{/if}}
 					{{#if item.hasAttack}}
-					<button type="button" class="trpg-qroll-btn atk" data-item-roll="attack" title="Só rola o ataque (toque: For · raio: Des) — não gasta PM nem cópia. Para lançar, clique no ícone da magia.">
+					<button type="button" class="trpg-qroll-btn atk" data-item-roll="attack" title="Só rola o ataque (toque: For · raio: Des) — não gasta PM nem cópia. Para lançar, use o botão Lançar.">
 						<i class="fas fa-crosshairs"></i> {{item.toHitLabel}}
 					</button>
 					{{/if}}
 					{{#if item.hasDamage}}
-					<button type="button" class="trpg-qroll-btn dmg" data-item-roll="damage" title="{{#if item.isHealing}}Só rola a cura{{else}}Só rola o dano (+½ nível se houver dados){{/if}} — não gasta PM nem cópia. Para lançar, clique no ícone da magia.">
+					<button type="button" class="trpg-qroll-btn dmg" data-item-roll="damage" title="{{#if item.isHealing}}Só rola a cura{{else}}Só rola o dano (+½ nível se houver dados){{/if}} — não gasta PM nem cópia. Para lançar, use o botão Lançar.">
 						<i class="fas {{#if item.isHealing}}fa-heart-pulse{{else}}fa-fire{{/if}}"></i> {{item.damageFormula}}
 					</button>
 					{{/if}}
+					{{#if ../../owner}}<button type="button" class="trpg-qroll-btn atk trpg-cast-btn" data-item-roll="use" title="{{#if item.isReady}}Lançar {{item.name}}: gasta {{#if item.preparedCount}}1 cópia preparada{{else}}{{item.costPM}} PM{{/if}}{{else}}Prepare uma cópia no + antes de lançar{{/if}}"><i class="fas fa-wand-sparkles" aria-hidden="true"></i> Lançar</button>{{/if}}
 				</div>
 
 				{{#if ../../owner}}

@@ -1,25 +1,26 @@
 {{#unless hideToolbar}}
-<div class="trpg-skills-toolbar trpg-feats-toolbar flexrow">
-	<div class="trpg-search-box">
-		<i class="fas fa-magnifying-glass"></i>
-		<input type="search" data-feat-search placeholder="Filtrar habilidade, talento ou tag..." aria-label="Filtrar talentos e habilidades" />
+<div class="trpg-skills-toolbar trpg-feats-toolbar">
+	<div class="trpg-toolbar-row">
+		<div class="trpg-search-box">
+			<i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+			<input type="search" data-feat-search placeholder="Buscar habilidade, talento ou tag" aria-label="Buscar talentos e habilidades" />
+		</div>
+		<button type="button" class="trpg-filter-chip trpg-toggle-all" data-trpg-toggle-all title="Abrir ou recolher todas as seções desta aba"><i class="fas fa-up-down" aria-hidden="true"></i> Abrir/recolher tudo</button>
 	</div>
 	{{#if featTags.length}}
-	<div class="trpg-tag-filters">
+	<div class="trpg-tag-filters" role="group" aria-label="Mostrar só uma tag">
+		<button type="button" class="trpg-tag-chip active" data-feat-tag="" aria-pressed="true">Todos</button>
 		{{#each featTags as |tag|}}
-		<button type="button" class="trpg-filter-chip trpg-tag-chip" data-feat-tag="{{tag}}">
-			<i class="fas fa-tag"></i> {{tag}}
-		</button>
+		<button type="button" class="trpg-tag-chip" data-feat-tag="{{tag.name}}" aria-pressed="false">{{tag.name}} <small>{{tag.count}}</small></button>
 		{{/each}}
 	</div>
 	{{/if}}
-	<button type="button" class="trpg-filter-chip trpg-toggle-all" data-trpg-toggle-all title="Abrir ou recolher todas as seções desta aba"><i class="fas fa-up-down" aria-hidden="true"></i> Abrir/recolher tudo</button>
 </div>
 {{/unless}}
 
 <div class="items-list inventory-list trpg-feat-accordions">
 	{{#each sections as |section sid|}}
-	<details class="trpg-panel trpg-feat-accordion" data-trpg-remember="feat-{{sid}}" data-trpg-default="{{#if section.items.length}}open{{/if}}">
+	<details class="trpg-panel trpg-feat-accordion" data-trpg-remember="feat-{{#if ../isNPC}}npc-{{/if}}{{sid}}" data-trpg-default="{{#if section.items.length}}open{{/if}}">
 		<summary class="items-header trpg-accordion-summary flexrow" style="margin-top:0;">
 			<h3 class="item-name flexrow" style="align-items:center; gap:6px;">
 				<i class="fas fa-chevron-right acc-arrow"></i>
@@ -58,6 +59,9 @@
 					{{/if}}
 				</div>
 
+				{{#if item.flags.trpg.toggle}}
+				<button type="button" class="trpg-switch {{#if item.flags.trpg.active}}is-on{{/if}}" data-toggle-active="{{item._id}}" aria-pressed="{{#if item.flags.trpg.active}}true{{else}}false{{/if}}" title="Ligada, os bônus e penalidades entram sozinhos nas contas">{{#if item.flags.trpg.active}}Ligada{{else}}Ligar{{/if}}</button>
+				{{/if}}
 				{{#if section.hasActions}}
 				<div class="item-detail item-uses trpg-uses-with-rest">
 					{{#if item.isOnCooldown}}
@@ -89,6 +93,7 @@
 
 				{{#if ../../owner}}
 				<div class="item-controls flexrow">
+					{{#unless section.isClass}}{{#if @root.editable}}<button type="button" class="trpg-fav {{#if item.flags.trpg.favorite}}is-fav{{/if}}" data-favorite="{{item._id}}" aria-pressed="{{#if item.flags.trpg.favorite}}true{{else}}false{{/if}}" title="{{#if item.flags.trpg.favorite}}Tirar dos favoritos{{else}}Favorito: fica no topo e aparece em Combate{{/if}}" aria-label="Favorito: {{item.name}}"><i class="fa{{#if item.flags.trpg.favorite}}s{{else}}r{{/if}} fa-star" aria-hidden="true"></i></button>{{/if}}{{/unless}}
 					<a class="item-control item-edit" title="{{localize 'TRPG.ItemEdit'}}"><i class="fas fa-edit"></i></a>
 					<a class="item-control item-delete" title="{{localize 'TRPG.ItemDelete'}}"><i class="fas fa-trash"></i></a>
 				</div>
@@ -96,6 +101,16 @@
 			</li>
 			{{/each}}
 		</ol>
+		{{#if section.isClass}}{{#if ../editable}}{{#if (or ../levelStatus.canLevel ../levelStatus.canGrant ../levelStatus.canUndo ../levelStatus.byHand ../levelStatus.canRevert)}}
+		<div class="trpg-level-actions">
+			{{#if ../levelStatus.canLevel}}<button type="button" class="{{#if ../levelStatus.ready}}is-ready{{/if}}" data-wizard="levelup"><i class="fas fa-arrow-up" aria-hidden="true"></i> Subir para o {{../levelStatus.next}}º nível</button>{{/if}}
+			{{#if ../levelStatus.canGrant}}<button type="button" data-wizard="grant" title="Deixa o jogador subir para o {{../levelStatus.next}}º nível mesmo sem XP"><i class="fas fa-key" aria-hidden="true"></i> Liberar nível ao jogador</button>{{/if}}
+			{{#if ../levelStatus.canUndo}}<button type="button" data-wizard="undo" title="Mostra o que sai antes de desfazer"><i class="fas fa-rotate-left" aria-hidden="true"></i> Desfazer último nível</button>{{/if}}
+			{{#if ../levelStatus.byHand}}<button type="button" data-wizard="convert" title="Mostra o que o sistema reconheceu e o que muda, antes de gravar"><i class="fas fa-list-check" aria-hidden="true"></i> Preparar para o assistente</button>{{/if}}
+			{{#if ../levelStatus.canRevert}}<button type="button" data-wizard="revert" title="A ficha volta a ser como era antes de preparar"><i class="fas fa-rotate-left" aria-hidden="true"></i> Desfazer preparação</button>{{/if}}
+		</div>
+		{{/if}}{{/if}}{{/if}}
 	</details>
 	{{/each}}
 </div>
+{{#unless hideToolbar}}<p class="trpg-list-none" data-feat-none hidden>Nada com esse nome ou tag. Limpe a busca ou toque em "Todos".</p>{{/unless}}

@@ -1,25 +1,19 @@
 {{#unless isNPC}}
 <div class="trpg-currency-bar">
-	<div class="trpg-currency-title">
-		<i class="fas fa-coins"></i>
-		<span>{{localize "TRPG.Currency"}}</span>
-<button type="button" class="trpg-convert-btn trpg-toggle-all" data-trpg-toggle-all title="Abrir ou recolher todas as seções desta aba"><i class="fas fa-up-down" aria-hidden="true"></i> Abrir/recolher tudo</button>
-		<a class="currency-convert trpg-convert-btn" data-action="convertCurrency" role="button" tabindex="0" title="Juntar moedas pequenas em Tibares de ouro (10 T$ = 1 TP, 10 TP = 1 TO). Não cria Tibares de platina.">
-			Converter
-		</a>
-		{{#if owner}}
-		<button type="button" class="trpg-convert-btn trpg-forge-open" data-open-forge title="Calcular preço de armas e armaduras e guardar o que você planeja comprar ou já forjou">
-			<i class="fas fa-hammer"></i> Forja
-		</button>
-		{{/if}}
-	</div>
-	<div class="trpg-coins-grid">
+	<div class="trpg-coins">
+		<span class="trpg-currency-title"><i class="fas fa-coins" aria-hidden="true"></i> {{localize "TRPG.Currency"}}</span>
 		{{#each currencyList as |coin|}}
 		<label class="trpg-coin-chip" title="{{coin.title}}">
 			<span class="coin-badge {{coin.key}}">{{coin.abbr}}</span>
 			<input type="text" name="system.currency.{{coin.key}}" value="{{coin.value}}" data-dtype="Number" />
 		</label>
 		{{/each}}
+	</div>
+	<div class="trpg-bag-actions">
+		<button type="button" class="trpg-filter-chip" data-action="convertCurrency" title="Juntar moedas pequenas em Tibares de ouro (10 T$ = 1 TP, 10 TP = 1 TO). Não cria Tibares de platina."><i class="fas fa-right-left" aria-hidden="true"></i> Converter</button>
+		{{#if owner}}<button type="button" class="trpg-filter-chip" data-open-forge title="Calcular preço de armas e armaduras e guardar o que você planeja comprar ou já forjou"><i class="fas fa-hammer" aria-hidden="true"></i> Forja</button>{{/if}}
+		<button type="button" class="trpg-filter-chip" data-open-chest title="Baú do grupo: o tesouro que ainda não foi dividido" aria-label="Baú do grupo"><i class="fas fa-box-open" aria-hidden="true"></i> Baú</button>
+		<button type="button" class="trpg-filter-chip trpg-toggle-all" data-trpg-toggle-all title="Abrir ou recolher todas as seções desta aba" aria-label="Abrir ou recolher todas as seções"><i class="fas fa-up-down" aria-hidden="true"></i></button>
 	</div>
 </div>
 {{/unless}}
@@ -28,8 +22,8 @@
 	{{#each sections as |section sid|}}
 	<li class="trpg-inv-section">
 	<details class="trpg-accordion trpg-inv-accordion" data-trpg-remember="inv-{{sid}}" data-trpg-default="{{#if section.items.length}}open{{/if}}">
-	<summary class="items-header flexrow" title="Abrir ou fechar {{localize section.label}}">
-		<h3 class="item-name flexrow">{{localize section.label}} <small>({{section.items.length}})</small></h3>
+	<summary class="items-header trpg-accordion-summary flexrow" title="Abrir ou fechar {{localize section.label}}">
+		<h3 class="item-name flexrow"><i class="fas fa-chevron-right acc-arrow" aria-hidden="true"></i> {{localize section.label}} ({{section.items.length}})</h3>
 
 		{{#if section.columns}}
 			{{#each section.columns}}
@@ -50,12 +44,11 @@
 			</a>
 		</div>
 		{{/if}}
-		<i class="fas fa-chevron-down trpg-accordion-chevron" aria-hidden="true"></i>
 	</summary>
 
 	<ol class="item-list">
 		{{#each section.items as |item iid|}}
-		<li class="item flexrow {{section.css}}" data-item-id="{{#if section.editableName}}{{iid}}{{else}}{{item._id}}{{/if}}">
+		<li class="item flexrow {{section.css}} {{#if (or item.powers item.unknown item.idle)}}has-powers{{/if}}" data-item-id="{{#if section.editableName}}{{iid}}{{else}}{{item._id}}{{/if}}">
 			<div class="item-name flexrow rollable">
 				{{#if section.editableName}}
 				<input type="text" value="{{item.name}}" />
@@ -65,6 +58,7 @@
 					{{item.name~}}
 					{{~#if item.isStack}} ({{item.system.quantity}}){{/if}}
 				</h4>
+				{{#if item.wear}}<button type="button" class="trpg-item-wear {{#if item.wear.broken}}is-broken{{/if}}" data-repair="{{item._id}}" title="Item danificado. Clique para consertar">{{item.wear.label}}</button>{{/if}}
 				{{#if item.attunement}}
 				<div class="item-detail attunement">
 					<i class="fas {{item.attunement.icon}} {{item.attunement.cls}}" title="{{localize item.attunement.title}}"></i>
@@ -73,6 +67,9 @@
 				{{/if}}
 			</div>
 
+			{{#if ../../owner}}{{#if (or (eq item.type "weapon") (eq item.type "equipment"))}}
+			<button type="button" class="trpg-switch item-toggle {{#if item.system.equipped}}is-on{{/if}}" aria-pressed="{{#if item.system.equipped}}true{{else}}false{{/if}}" title="{{#if item.system.equipped}}Em uso: conta na CA, nos ataques e nos bônus. Clique para guardar{{else}}Guardado: não conta nos números. Clique para usar{{/if}}">{{#if item.system.equipped}}Em uso{{else}}Usar{{/if}}</button>
+			{{/if}}{{/if}}
 			{{#if section.columns}}
 				{{#each section.columns}}
 				<div class="item-detail {{css}}">
@@ -107,11 +104,18 @@
 
 			{{#if ../../owner}}
 			<div class="item-controls flexrow">
-				<a class="item-control item-toggle {{item.toggleClass}}" title="{{item.toggleTitle}}"><i class="fas fa-shield-alt"></i></a>
 				{{#unless section.editableName}}
 				<a class="item-control item-edit" title="{{localize 'TRPG.ItemEdit'}}"><i class="fas fa-edit"></i></a>
 				{{/unless}}
 				<a class="item-control item-delete" title="{{localize 'TRPG.ItemDelete'}}"><i class="fas fa-trash"></i></a>
+			</div>
+			{{/if}}
+			{{#if (or item.powers item.unknown item.idle)}}
+			<div class="trpg-item-powers">
+				{{#if item.idle}}<span class="trpg-item-tag" title="{{item.idle}}">Sem efeito: passou do limite de itens mágicos</span>{{/if}}
+				{{#if item.unknown}}<span class="trpg-item-tag" title="Quem revela é o mestre">Ninguém sabe o que faz</span>{{/if}}
+				{{#if item.canIdentify}}<button type="button" data-identify title="Só o mestre vê este botão"><i class="fas fa-magnifying-glass" aria-hidden="true"></i> Revelar o que é</button>{{/if}}
+				{{#if ../../owner}}{{#each item.powers as |p|}}<button type="button" data-power="{{p.id}}" class="{{#if p.spent}}is-spent{{/if}} {{#if p.armed}}is-armed{{/if}}" title="{{#if p.armed}}Pronto para a próxima magia. Clique para desistir{{else}}Usar {{p.name}}{{/if}}"><i class="fas fa-wand-sparkles" aria-hidden="true"></i> {{p.name}}{{#if p.label}} <small>{{p.label}}</small>{{/if}}</button>{{/each}}{{/if}}
 			</div>
 			{{/if}}
 		</li>
@@ -124,9 +128,9 @@
 
 {{#unless isNPC}}
 {{#with system.attributes.encumbrance}}
-<div class="encumbrance {{#if encumbered}}encumbered{{/if}}">
+<div class="encumbrance {{#if encumbered}}encumbered{{else if heavy}}is-heavy{{/if}}" title="{{../loadHint}}">
 	<span class="encumbrance-bar" style="width:{{pct}}%"></span>
-	<span class="encumbrance-label">Carga: {{value}} / {{max}}</span>
+	<span class="encumbrance-label">{{#if heavy}}<i class="fas fa-weight-hanging" aria-hidden="true"></i> {{/if}}{{../loadLabel}}</span>
 	<i class="encumbrance-breakpoint encumbrance-33 arrow-up"></i>
 	<i class="encumbrance-breakpoint encumbrance-33 arrow-down"></i>
 </div>

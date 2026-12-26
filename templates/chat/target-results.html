@@ -21,9 +21,11 @@
 				</div>
 				{{#if r.detail}}<div class="trpg-tr-detail">{{r.detail}}</div>{{/if}}
 				{{#if r.note}}<div class="trpg-tr-note"><i class="fas fa-circle-info" aria-hidden="true"></i> {{r.note}}</div>{{/if}}
+				{{#if r.condition}}<button type="button" class="trpg-tr-undo trpg-tr-apply" data-trpg-condition="{{r.condition}}" data-rounds="{{r.rounds}}" data-actor-uuid="{{r.actorUuid}}"{{#if r.feintBy}} data-feint-by="{{r.feintBy}}"{{/if}}>Aplicar {{r.conditionLabel}}</button>{{/if}}
 				{{#if r.applyRd}}<button type="button" class="trpg-tr-undo trpg-gm-only" data-trpg-apply-rd="{{r.applyRd}}" data-actor-uuid="{{r.actorUuid}}">Aplicar os {{r.applyRd}} de RD — a exceção furou</button>{{/if}}
 			</div>
 		</li>
 		{{/each}}
 	</ol>
+	{{#if undo}}<button type="button" class="trpg-tr-undo trpg-tr-back" data-trpg-undo title="Devolve os PV e as condições de antes"><i class="fas fa-rotate-left" aria-hidden="true"></i> Desfazer</button>{{/if}}
 </div>

@@ -1,3 +1,6 @@
+import { TREASURE } from "../../criaturas.js";
+import { magicRow } from "../../poderes.js";
+import { objectState } from "../../objetos.js";
 import Actor5e from "../entity.js";
 import ActorSheet5e from "../sheets/base.js";
 
@@ -52,10 +55,13 @@ export default class ActorSheet5eNPC extends ActorSheet5e {
 		let [spells, other] = context.items.reduce(
 			(arr, item) => {
 				item.img = item.img || CONST.DEFAULT_TOKEN;
+				item.wear = objectState(item);
+				magicRow(item, this.actor.items.get(item._id), game.user.isGM);
 				item.isStack = Number.isNumeric(item.system.quantity) && item.system.quantity !== 1;
 				item.hasUses = item.system.uses && item.system.uses.max > 0;
 				item.isOnCooldown = item.system.recharge && !!item.system.recharge.value && item.system.recharge.charged === false;
 				item.isDepleted = item.isOnCooldown && item.system.uses.per && item.system.uses.value > 0;
+				item.recoverOnRest = item.system.uses?.per === "lr" || item.system.uses?.per === "day";
 				item.hasTarget = !!item.system.target && !["none", ""].includes(item.system.target.type);
 				if (item.type === "spell") arr[0].push(item);
 				else arr[1].push(item);
@@ -93,12 +99,14 @@ export default class ActorSheet5eNPC extends ActorSheet5e {
 
 		// Challenge Rating
 		const cr = parseFloat(context.system.details.cr || 0);
-		const crLabels = { 0: "0", 0.125: "1/8", 0.25: "1/4", 0.5: "1/2" };
+		const crLabels = { 0: "0", 0.125: "1/8", 0.25: "1/4", 0.333: "1/3", 0.5: "1/2" };
 		context.labels["cr"] = cr >= 1 ? String(cr) : crLabels[cr] || 1;
 
 		// Creature Type
 		context.labels["type"] = this.actor.labels.creatureType;
 
+		context.treasureKinds = TREASURE;
+		context.treasureKind = this.actor.flags?.trpg?.treasure ?? "padrao";
 		context["idj"] = game.settings.get("trpg", "idjMode");
 		// Armor Type
 		context.labels["armorType"] = this.getArmorLabel();
@@ -129,7 +137,7 @@ export default class ActorSheet5eNPC extends ActorSheet5e {
 	_processFormData(event, form, formData) {
 		const data = super._processFormData(event, form, formData);
 		const details = data.system?.details;
-		const fractions = { "1/8": 0.125, "1/4": 0.25, "1/2": 0.5 };
+		const fractions = { "1/8": 0.125, "1/4": 0.25, "1/3": 0.333, "1/2": 0.5 };
 		if (details?.cr !== undefined) {
 			const cr = fractions[details.cr] ?? Number.parseFloat(details.cr);
 			if (Number.isFinite(cr)) details.cr = cr < 1 ? cr : Math.trunc(cr);

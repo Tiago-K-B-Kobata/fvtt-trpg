@@ -220,6 +220,7 @@
 		"CreatureTypeTitle": "Configurar Tipo da Criatura",
 		"CreatureSwarm": "Enxame",
 		"CreatureSwarmSize": "Tamanho do Enxame",
+		"CreatureAnyPl": "Criaturas",
 		"CreatureSwarmPhrase": "Enxame de {type} {size}",
 		"CreatureTypeConfig": "Configurar Tipo da Criatura",
 		"CreatureTypeSelectorCustom": "Tipo Customizado",
@@ -299,6 +300,7 @@
 		"ItemTypeContainerPl": "Mochilas & Recipientes",
 		"ItemTypeEquipment": "Equipamento",
 		"ItemTypeEquipmentPl": "Equipamentos",
+		"ItemTypeFeat": "Habilidade / Talento",
 		"ItemTypeLoot": "Miscelânea",
 		"ItemTypeLootPl": "Miscelânea & Outros",
 		"ItemTypeTool": "Ferramenta",
@@ -814,7 +816,7 @@
 		"NoEquippedArmor": "Sem armadura ou escudo equipado.",
 		"SavesHeader": "Resistências",
 		"CombatHeader": "Ataques & Recursos",
-		"DefensesHeader": "Deslocamento, Sentidos & Defesas",
+		"DefensesHeader": "Sentidos, idiomas e defesas",
 		"FeatureRacial": "Habilidades de Raça",
 		"FeatureClass": "Habilidades de Classe",
 		"FeatureTalents": "Talentos",
@@ -834,6 +836,8 @@
 		"ActionRSAK": "Raio (toque à distância)"
 	},
 	"SETTINGS": {
+		"dotAutoApplyN": "Dano por turno: aplicar sozinho",
+		"dotAutoApplyL": "Flecha Ácida, Névoa Ácida e outras magias que causam dano a cada turno rolam sozinhas no combate. Ligado, o dano também é aplicado sem clique (exceto quando há teste de resistência). Desligado, o mestre clica em Aplicar.",
 		"sheetThemeN": "Tema Visual das Fichas",
 		"sheetThemeL": "Escolha entre seguir o tema Claro/Escuro do Foundry v14 automaticamente ou fixar o modo Claro (Pergaminho Editorial) ou Escuro (Obsidiana & Aço-Rubi).",
 		"sheetThemeAuto": "Automático (Seguir Foundry v14)",

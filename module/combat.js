@@ -1,3 +1,22 @@
+import { compareCombatants, groupInitiative } from "./acoes.js";
+
+/** Combate do sistema: desempate do livro (p. 224) e, se o mestre ligar, um dado só para os inimigos. */
+export const combatClass = (Base) => class Combat5e extends Base {
+	_sortCombatants(a, b) { return compareCombatants(a, b); }
+
+	async rollNPC(options = {}) {
+		if (!game.settings.get("trpg", "groupInitiative")) return super.rollNPC(options);
+		await groupInitiative(this, this.combatants.filter((c) => c.isNPC && c.initiative === null).map((c) => c.id));
+		return this;
+	}
+
+	async rollAll(options = {}) {
+		if (!game.settings.get("trpg", "groupInitiative")) return super.rollAll(options);
+		await this.rollNPC(options);
+		return super.rollAll(options);
+	}
+};
+
 /**
  * Override the default Initiative formula to customize special behaviors of the system.
  * Apply advantage, proficiency, or bonuses where appropriate

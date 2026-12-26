@@ -1,4 +1,5 @@
 import { getMessageMode } from "./message-mode.js";
+import { takeResult } from "../testes.js";
 
 /**
  * A type of Roll specific to a d20-based check, save, or attack roll in the 5e system.
@@ -149,17 +150,18 @@ export default class D20Roll extends foundry.dice.Roll {
 	 * @param {object} options                  Additional Dialog customization options
 	 * @returns {Promise<D20Roll|null>}         A resulting D20Roll object constructed with the dialog, or null if the dialog was closed
 	 */
-	async configureDialog({ title, defaultRollMode, defaultAction = D20Roll.ADV_MODE.NORMAL, chooseModifier = false, defaultAbility, conditionals = [], template } = {}, options = {}) {
+	async configureDialog({ title, defaultRollMode, defaultAction = D20Roll.ADV_MODE.NORMAL, chooseModifier = false, defaultAbility, conditionals = [], check = null, template } = {}, options = {}) {
 		this._conditionals = conditionals;
 		// Render the Dialog inner HTML
 		const content = await foundry.applications.handlebars.renderTemplate(template ?? this.constructor.EVALUATION_TEMPLATE, {
-			formula: `${this.formula} + @bonus`,
+			formula: this.formula,
 			defaultRollMode,
 			rollModes: Object.fromEntries(Object.entries(CONFIG.ChatMessage.modes).map(([mode, { label }]) => [mode, label])),
 			chooseModifier,
 			defaultAbility,
 			abilities: CONFIG.TRPG.abilities,
 			conditionals,
+			check,
 		});
 
 		// Tormenta RPG não tem vantagem/desvantagem (só existiam por herança do D&D 5e): um botão "Rolar".
@@ -177,6 +179,11 @@ export default class D20Roll extends foundry.dice.Roll {
 					default: true,
 					callback: (_event, button) => this._onDialogSubmit(button.form, defaultAction),
 				},
+				// Sem pressão (p. 79): resultado certo em vez do dado
+				...(check?.canTake ? [10, 20] : []).map((n) => ({
+					action: `take${n}`, label: `Escolher ${n}`, icon: "fas fa-hourglass",
+					callback: (_event, button) => this._onDialogSubmit(button.form, defaultAction, n),
+				})),
 			],
 		});
 	}
@@ -189,7 +196,19 @@ export default class D20Roll extends foundry.dice.Roll {
 	 */
 	applyConditionals(list = []) {
 		const used = [];
+		this.options.situations = [...(this.options.situations ?? []), ...list.map((c) => c.id).filter(Boolean)];
 		for (const c of list) {
+			// Camuflagem: não muda o ataque; a chance de falha é rolada depois de acertar (vale a maior)
+			if (c.miss) {
+				this.options.missChance = Math.max(this.options.missChance ?? 0, c.miss);
+				used.push(`${c.name}: ${c.value}`);
+				continue;
+			}
+			// Golpe de misericórdia: não soma nada, o acerto crítico é automático (target-results.js)
+			if (c.auto) {
+				used.push(c.name);
+				continue;
+			}
 			const value = String(c.value ?? "").trim();
 			if (!value || value === "0") continue;
 			const extra = safeRoll(value, this.data, c.name);
@@ -212,11 +231,11 @@ export default class D20Roll extends foundry.dice.Roll {
 	 * @param {number} advantageMode    The chosen advantage mode
 	 * @private
 	 */
-	_onDialogSubmit(form, advantageMode) {
+	_onDialogSubmit(form, advantageMode, take = 0) {
 
 		// Append a situational bonus term
-		if (form.bonus.value) {
-			const bonus = safeRoll(form.bonus.value, this.data, "bônus");
+		if (form.bonus.value.trim()) {
+			const bonus = safeRoll(form.bonus.value.trim(), this.data, "bônus");
 			if (bonus && !(bonus.terms[0] instanceof foundry.dice.terms.OperatorTerm)) this.terms.push(new foundry.dice.terms.OperatorTerm({ operator: "+" }));
 			if (bonus) this.terms = this.terms.concat(bonus.terms);
 		}
@@ -235,7 +254,13 @@ export default class D20Roll extends foundry.dice.Roll {
 		// Apply advantage or disadvantage
 		this.options.advantageMode = advantageMode;
 		this.options.messageMode = form.rollMode.value;
+		if (form.against?.value) this.options.against = form.against.value;
+		if (form.helping?.checked) Object.assign(this.options, { helping: true, against: "" });
 		this.configureModifiers();
+		if (take) {
+			takeResult(this.terms[0], take);
+			this.options.flavor = `${this.options.flavor ?? ""} (escolheu ${take})`;
+		}
 		return this;
 	}
 }

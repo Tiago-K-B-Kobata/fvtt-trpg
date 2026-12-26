@@ -1,0 +1,1266 @@
+{
+	"book": "basico",
+	"bookName": "Módulo Básico",
+	"races": [
+		{
+			"id": "companheiro-animal",
+			"name": "Companheiro animal",
+			"page": 54,
+			"ally": true,
+			"type": "animal",
+			"abilities": {},
+			"language": "",
+			"senses": {},
+			"kind": "animal",
+			"size": "med",
+			"speed": 9,
+			"base": {
+				"str": 15,
+				"dex": 15,
+				"con": 15,
+				"int": 2,
+				"wis": 12,
+				"cha": 6
+			},
+			"traits": [
+				{
+					"id": "agil",
+					"name": "Animal ágil",
+					"summary": "+2 em Fortitude e Reflexos.",
+					"fx": [
+						{
+							"target": "save.fortitude",
+							"value": 2
+						},
+						{
+							"target": "save.reflex",
+							"value": 2
+						}
+					]
+				},
+				{
+					"id": "couro",
+					"name": "Couro",
+					"summary": "+2 na CA.",
+					"fx": [
+						{
+							"target": "ac",
+							"value": 2
+						}
+					]
+				},
+				{
+					"id": "mordida",
+					"name": "Mordida",
+					"summary": "Ataque natural corpo a corpo.",
+					"weapon": {
+						"name": "Mordida",
+						"damage": "1d6",
+						"type": "piercing"
+					}
+				}
+			]
+		},
+		{
+			"id": "cavalo-de-guerra",
+			"name": "Cavalo de guerra",
+			"page": 68,
+			"ally": true,
+			"type": "animal",
+			"abilities": {},
+			"language": "",
+			"senses": {},
+			"kind": "montaria",
+			"born": 4,
+			"size": "lg",
+			"speed": 12,
+			"base": {
+				"str": 18,
+				"dex": 13,
+				"con": 17,
+				"int": 2,
+				"wis": 13,
+				"cha": 6
+			},
+			"traits": [
+				{
+					"id": "agil",
+					"name": "Animal ágil",
+					"summary": "+2 em Fortitude e Reflexos.",
+					"fx": [
+						{
+							"target": "save.fortitude",
+							"value": 2
+						},
+						{
+							"target": "save.reflex",
+							"value": 2
+						}
+					]
+				},
+				{
+					"id": "couro",
+					"name": "Couro",
+					"summary": "+2 na CA.",
+					"fx": [
+						{
+							"target": "ac",
+							"value": 2
+						}
+					]
+				},
+				{
+					"id": "cascos",
+					"name": "Cascos",
+					"summary": "Ataque natural corpo a corpo.",
+					"weapon": {
+						"name": "Cascos",
+						"damage": "1d8",
+						"type": "bludgeoning"
+					}
+				}
+			]
+		},
+		{
+			"id": "cao-de-guarda",
+			"name": "Cão de guarda",
+			"page": 68,
+			"ally": true,
+			"type": "animal",
+			"abilities": {},
+			"language": "",
+			"senses": {},
+			"kind": "montaria",
+			"born": 3,
+			"size": "med",
+			"speed": 12,
+			"base": {
+				"str": 15,
+				"dex": 15,
+				"con": 15,
+				"int": 2,
+				"wis": 12,
+				"cha": 6
+			},
+			"traits": [
+				{
+					"id": "agil",
+					"name": "Animal ágil",
+					"summary": "+2 em Fortitude e Reflexos.",
+					"fx": [
+						{
+							"target": "save.fortitude",
+							"value": 2
+						},
+						{
+							"target": "save.reflex",
+							"value": 2
+						}
+					]
+				},
+				{
+					"id": "couro",
+					"name": "Couro",
+					"summary": "+2 na CA.",
+					"fx": [
+						{
+							"target": "ac",
+							"value": 2
+						}
+					]
+				},
+				{
+					"id": "mordida",
+					"name": "Mordida",
+					"summary": "Ataque natural corpo a corpo.",
+					"weapon": {
+						"name": "Mordida",
+						"damage": "1d6",
+						"type": "piercing"
+					}
+				}
+			]
+		},
+		{
+			"id": "familiar",
+			"name": "Familiar",
+			"page": 63,
+			"ally": true,
+			"type": "animal",
+			"abilities": {},
+			"language": "",
+			"senses": {},
+			"kind": "familiar",
+			"fixed": true,
+			"size": "tiny",
+			"speed": 9,
+			"base": {
+				"str": 4,
+				"dex": 15,
+				"con": 10,
+				"int": 4,
+				"wis": 12,
+				"cha": 6
+			},
+			"traits": [
+				{
+					"id": "agil",
+					"name": "Animal ágil",
+					"summary": "+2 em Fortitude e Reflexos.",
+					"fx": [
+						{
+							"target": "save.fortitude",
+							"value": 2
+						},
+						{
+							"target": "save.reflex",
+							"value": 2
+						}
+					]
+				},
+				{
+					"id": "mordida",
+					"name": "Mordida",
+					"summary": "Ataque natural corpo a corpo.",
+					"weapon": {
+						"name": "Mordida",
+						"damage": "1",
+						"type": "piercing"
+					}
+				},
+				{
+					"id": "elo",
+					"name": "Elo com o mestre",
+					"summary": "Telepatia com o mestre até 1km. PV: metade dos PV máximos dele. Se o familiar morrer, o mestre fica atordoado por 1d4 rodadas."
+				},
+				{
+					"id": "especie",
+					"name": "Espécie",
+					"summary": "O bicho que ele é.",
+					"options": [
+						{
+							"id": "cobra",
+							"name": "Cobra",
+							"summary": "O mestre ganha treino ou Foco em Enganação."
+						},
+						{
+							"id": "coruja",
+							"name": "Coruja",
+							"summary": "Voa 12m. O mestre ganha visão na penumbra.",
+							"fx": [
+								{
+									"target": "speed.fly",
+									"value": 12
+								}
+							]
+						},
+						{
+							"id": "corvo",
+							"name": "Corvo",
+							"summary": "Voa 12m. O mestre ganha Vontade de Ferro.",
+							"fx": [
+								{
+									"target": "speed.fly",
+									"value": 12
+								}
+							]
+						},
+						{
+							"id": "falcao",
+							"name": "Falcão",
+							"summary": "Voa 12m. O mestre ganha treino ou Foco em Percepção.",
+							"fx": [
+								{
+									"target": "speed.fly",
+									"value": 12
+								}
+							]
+						},
+						{
+							"id": "gato",
+							"name": "Gato",
+							"summary": "O mestre ganha treino ou Foco em Furtividade."
+						},
+						{
+							"id": "morcego",
+							"name": "Morcego",
+							"summary": "Voa 12m. O mestre ganha visão no escuro 18m.",
+							"fx": [
+								{
+									"target": "speed.fly",
+									"value": 12
+								}
+							]
+						},
+						{
+							"id": "rato",
+							"name": "Rato",
+							"summary": "O mestre ganha Fortitude Maior."
+						},
+						{
+							"id": "sapo",
+							"name": "Sapo",
+							"summary": "O mestre ganha Vitalidade."
+						}
+					]
+				}
+			]
+		}
+	],
+	"classes": [
+		{
+			"id": "companheiro-animal",
+			"name": "Companheiro animal",
+			"page": 54,
+			"ally": true,
+			"hp": [
+				4,
+				4
+			],
+			"bab": "med",
+			"skills": {
+				"count": 1,
+				"list": [
+					"prc"
+				]
+			},
+			"feats": [],
+			"features": [
+				{
+					"id": "habilidades",
+					"name": "Poder animal",
+					"at": 1,
+					"summary": "Um poder da forma selvagem do druida, e outro no 5º nível e a cada cinco. Aprimorados a partir do 10º, maiores a partir do 15º. Não repete o mesmo poder.",
+					"hidden": true,
+					"choice": {
+						"at": [
+							1,
+							5,
+							10,
+							15,
+							20
+						],
+						"options": [
+							{
+								"id": "agilidade",
+								"name": "Agilidade",
+								"summary": "Destreza +4.",
+								"fx": [
+									{
+										"target": "dex",
+										"value": 4
+									}
+								],
+								"once": "agilidade"
+							},
+							{
+								"id": "armadura-natural",
+								"name": "Armadura natural",
+								"summary": "CA +4.",
+								"fx": [
+									{
+										"target": "ac",
+										"value": 4
+									}
+								],
+								"once": "armadura-natural"
+							},
+							{
+								"id": "brutalidade",
+								"name": "Brutalidade",
+								"summary": "Força +4.",
+								"fx": [
+									{
+										"target": "str",
+										"value": 4
+									}
+								],
+								"once": "brutalidade"
+							},
+							{
+								"id": "escalar",
+								"name": "Escalar",
+								"summary": "Escala com deslocamento 9m.",
+								"fx": [
+									{
+										"target": "speed.climb",
+										"value": 9
+									}
+								],
+								"once": "escalar"
+							},
+							{
+								"id": "garras-presas",
+								"name": "Garras e presas",
+								"summary": "Duas garras (1d4), além da mordida que ele já tem. Pode usar as três na rodada, com −4 em todos os ataques.",
+								"fx": [
+									{
+										"target": "attack.melee",
+										"value": -4,
+										"when": "usando garras e mordida na mesma rodada",
+										"with": "natural"
+									}
+								],
+								"attacks": [
+									{
+										"count": 2,
+										"dice": "1d4",
+										"name": "Garra"
+									}
+								],
+								"once": "garras-presas"
+							},
+							{
+								"id": "nadar",
+								"name": "Nadar",
+								"summary": "Nada com deslocamento 9m.",
+								"fx": [
+									{
+										"target": "speed.swim",
+										"value": 9
+									}
+								],
+								"once": "nadar"
+							},
+							{
+								"id": "instintos-apurados",
+								"name": "Instintos apurados",
+								"summary": "Faro, visão na penumbra e +4 em Percepção.",
+								"fx": [
+									{
+										"target": "skill.prc",
+										"value": 4
+									},
+									{
+										"target": "sense.lowLight",
+										"value": 1
+									},
+									{
+										"target": "sense.scent",
+										"value": 1
+									}
+								],
+								"once": "instintos-apurados"
+							},
+							{
+								"id": "rapidez",
+								"name": "Rapidez",
+								"summary": "Deslocamento +9m.",
+								"fx": [
+									{
+										"target": "speed.walk",
+										"value": 9
+									}
+								],
+								"once": "rapidez"
+							},
+							{
+								"id": "tamanho-grande",
+								"name": "Tamanho Grande",
+								"summary": "Vira Grande: Força +4; −1 em ataques e CA, −4 em Furtividade.",
+								"fx": [
+									{
+										"target": "str",
+										"value": 4
+									},
+									{
+										"target": "size",
+										"value": 1
+									}
+								],
+								"once": "tamanho-grande",
+								"slot": "tamanho"
+							},
+							{
+								"id": "tamanho-pequeno",
+								"name": "Tamanho Pequeno",
+								"summary": "Vira Pequeno: +1 em ataques e CA, +4 em Furtividade.",
+								"once": "tamanho-pequeno",
+								"slot": "tamanho",
+								"fx": [
+									{
+										"target": "size",
+										"value": -1
+									}
+								]
+							},
+							{
+								"id": "agarrar-instantaneo-2",
+								"name": "Agarrar instantâneo",
+								"summary": "Acertou um ataque corpo a corpo: pode começar a agarrar como ação livre.",
+								"once": "agarrar-instantaneo",
+								"requires": {
+									"level": 10
+								}
+							},
+							{
+								"id": "agilidade-2",
+								"name": "Agilidade (aprimorada)",
+								"summary": "Destreza +8.",
+								"fx": [
+									{
+										"target": "dex",
+										"value": 8
+									}
+								],
+								"once": "agilidade",
+								"requires": {
+									"level": 10
+								}
+							},
+							{
+								"id": "armadura-natural-2",
+								"name": "Armadura natural (aprimorada)",
+								"summary": "CA +6.",
+								"fx": [
+									{
+										"target": "ac",
+										"value": 6
+									}
+								],
+								"once": "armadura-natural",
+								"requires": {
+									"level": 10
+								}
+							},
+							{
+								"id": "bote-2",
+								"name": "Bote",
+								"summary": "Na investida, ataca com todas as armas naturais.",
+								"once": "bote",
+								"requires": {
+									"level": 10
+								}
+							},
+							{
+								"id": "brutalidade-2",
+								"name": "Brutalidade (aprimorada)",
+								"summary": "Força +8.",
+								"fx": [
+									{
+										"target": "str",
+										"value": 8
+									}
+								],
+								"once": "brutalidade",
+								"requires": {
+									"level": 10
+								}
+							},
+							{
+								"id": "escalar-2",
+								"name": "Escalar (aprimorada)",
+								"summary": "Escala com deslocamento 18m.",
+								"fx": [
+									{
+										"target": "speed.climb",
+										"value": 18
+									}
+								],
+								"once": "escalar",
+								"requires": {
+									"level": 10
+								}
+							},
+							{
+								"id": "nadar-2",
+								"name": "Nadar (aprimorada)",
+								"summary": "Nada com deslocamento 18m.",
+								"fx": [
+									{
+										"target": "speed.swim",
+										"value": 18
+									}
+								],
+								"once": "nadar",
+								"requires": {
+									"level": 10
+								}
+							},
+							{
+								"id": "planta-2",
+								"name": "Planta",
+								"summary": "CA +4; imune a veneno, sono, paralisia e atordoamento; duas pancadas (1d6, −4 se usar as duas); +10 em Furtividade na vegetação.",
+								"fx": [
+									{
+										"target": "ac",
+										"value": 4
+									},
+									{
+										"target": "imm.veneno",
+										"value": 1
+									},
+									{
+										"target": "imm.sono",
+										"value": 1
+									},
+									{
+										"target": "imm.paralisia",
+										"value": 1
+									},
+									{
+										"target": "imm.atordoamento",
+										"value": 1
+									},
+									{
+										"target": "skill.fur",
+										"value": 10,
+										"when": "onde houver vegetação"
+									},
+									{
+										"target": "attack.melee",
+										"value": -4,
+										"when": "usando as duas pancadas na mesma rodada",
+										"with": "natural"
+									}
+								],
+								"attacks": [
+									{
+										"count": 2,
+										"dice": "1d6",
+										"name": "Pancada"
+									}
+								],
+								"once": "planta",
+								"requires": {
+									"level": 10
+								}
+							},
+							{
+								"id": "rapidez-2",
+								"name": "Rapidez (aprimorada)",
+								"summary": "Deslocamento +18m.",
+								"fx": [
+									{
+										"target": "speed.walk",
+										"value": 18
+									}
+								],
+								"once": "rapidez",
+								"requires": {
+									"level": 10
+								}
+							},
+							{
+								"id": "tamanho-enorme-2",
+								"name": "Tamanho Enorme",
+								"summary": "Vira Enorme: Força +8; −2 em ataques e CA, −8 em Furtividade.",
+								"fx": [
+									{
+										"target": "str",
+										"value": 8
+									},
+									{
+										"target": "size",
+										"value": 2
+									}
+								],
+								"once": "tamanho-enorme",
+								"slot": "tamanho",
+								"requires": {
+									"level": 10
+								}
+							},
+							{
+								"id": "tamanho-minimo-2",
+								"name": "Tamanho Mínimo",
+								"summary": "Vira Mínimo: +2 em ataques e CA, +8 em Furtividade.",
+								"once": "tamanho-minimo",
+								"slot": "tamanho",
+								"fx": [
+									{
+										"target": "size",
+										"value": -2
+									}
+								],
+								"requires": {
+									"level": 10
+								}
+							},
+							{
+								"id": "teia-2",
+								"name": "Teia",
+								"summary": "Ação padrão, 18m: ataque de toque à distância (contra Reflexos). Acertou, a vítima fica imobilizada; escapa com ação completa e Força ou Acrobacia CD 25.",
+								"once": "teia",
+								"requires": {
+									"level": 10
+								}
+							},
+							{
+								"id": "veneno-2",
+								"name": "Veneno",
+								"summary": "Quem for atingido pelo seu ataque natural testa Fortitude (CD 10 + ½ nível + Con) ou sofre mais 2d12 de dano.",
+								"dice": "2d12",
+								"damageType": "",
+								"save": {
+									"ability": "fortitude",
+									"key": "con",
+									"effect": "negates"
+								},
+								"once": "veneno",
+								"requires": {
+									"level": 10
+								}
+							},
+							{
+								"id": "voar-2",
+								"name": "Voar",
+								"summary": "Voa com deslocamento 9m.",
+								"fx": [
+									{
+										"target": "speed.fly",
+										"value": 9
+									}
+								],
+								"once": "voar",
+								"requires": {
+									"level": 10
+								}
+							},
+							{
+								"id": "armadura-natural-3",
+								"name": "Armadura natural (maior)",
+								"summary": "CA +8.",
+								"fx": [
+									{
+										"target": "ac",
+										"value": 8
+									}
+								],
+								"once": "armadura-natural",
+								"requires": {
+									"level": 15
+								}
+							},
+							{
+								"id": "atropelar-3",
+								"name": "Atropelar",
+								"summary": "Ao se mover, passa por cima de criaturas duas categorias menores: 4d6 + Força de dano (Reflexos CD 10 + ½ nível + Força, metade).",
+								"dice": "4d6 + @for",
+								"damageType": "bludgeoning",
+								"save": {
+									"ability": "reflex",
+									"key": "str",
+									"effect": "half"
+								},
+								"once": "atropelar",
+								"requires": {
+									"level": 15
+								}
+							},
+							{
+								"id": "constricao-3",
+								"name": "Constrição",
+								"summary": "No início de cada rodada causa 1d8 + Força em quem estiver agarrando.",
+								"once": "constricao",
+								"requires": {
+									"level": 15
+								}
+							},
+							{
+								"id": "tamanho-descomunal-3",
+								"name": "Tamanho Descomunal",
+								"summary": "Vira Descomunal: Força +16; −4 em ataques e CA, −16 em Furtividade.",
+								"fx": [
+									{
+										"target": "str",
+										"value": 16
+									},
+									{
+										"target": "size",
+										"value": 3
+									}
+								],
+								"once": "tamanho-descomunal",
+								"slot": "tamanho",
+								"requires": {
+									"level": 15
+								}
+							},
+							{
+								"id": "tamanho-diminuto-3",
+								"name": "Tamanho Diminuto",
+								"summary": "Vira Diminuto: +4 em ataques e CA, +16 em Furtividade.",
+								"once": "tamanho-diminuto",
+								"slot": "tamanho",
+								"fx": [
+									{
+										"target": "size",
+										"value": -3
+									}
+								],
+								"requires": {
+									"level": 15
+								}
+							},
+							{
+								"id": "voar-3",
+								"name": "Voar (maior)",
+								"summary": "Voa com deslocamento 18m.",
+								"fx": [
+									{
+										"target": "speed.fly",
+										"value": 18
+									}
+								],
+								"once": "voar",
+								"requires": {
+									"level": 15
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"id": "cavalo-de-guerra",
+			"name": "Cavalo de guerra",
+			"page": 68,
+			"ally": true,
+			"hp": [
+				4,
+				4
+			],
+			"bab": "med",
+			"skills": {
+				"count": 1,
+				"list": [
+					"prc"
+				]
+			},
+			"feats": [
+				"Corrida",
+				"Tolerância"
+			],
+			"features": []
+		},
+		{
+			"id": "cao-de-guarda",
+			"name": "Cão de guarda",
+			"page": 68,
+			"ally": true,
+			"hp": [
+				4,
+				4
+			],
+			"bab": "med",
+			"skills": {
+				"count": 1,
+				"list": [
+					"prc"
+				]
+			},
+			"feats": [
+				{
+					"name": "Foco em Arma",
+					"choice": "Mordida"
+				},
+				"Vitalidade"
+			],
+			"features": []
+		},
+		{
+			"id": "familiar",
+			"name": "Familiar",
+			"page": 63,
+			"ally": true,
+			"hp": [
+				1,
+				0
+			],
+			"bab": "low",
+			"skills": {
+				"count": 1,
+				"list": [
+					"prc"
+				]
+			},
+			"feats": [
+				"Acuidade com Arma"
+			],
+			"features": []
+		}
+	],
+	"models": [
+		{
+			"id": "meio-dragao",
+			"name": "Meio-dragão",
+			"source": "Reinos de Moreania",
+			"page": 126,
+			"type": "monstro",
+			"abilities": {
+				"str": 8,
+				"con": 6,
+				"int": 2,
+				"cha": 2
+			},
+			"senses": {
+				"darkvision": 18,
+				"lowLight": true
+			},
+			"traits": [
+				{
+					"id": "dragao-escamas",
+					"name": "Escamas de dragão",
+					"summary": "+4 na CA. Imune a sono e paralisia. Vê na penumbra e no escuro 18m.",
+					"fx": [
+						{
+							"target": "ac",
+							"value": 4
+						},
+						{
+							"target": "imm.sono",
+							"value": 1
+						},
+						{
+							"target": "imm.paralisia",
+							"value": 1
+						}
+					]
+				},
+				{
+					"id": "dragao-asas",
+					"name": "Asas de dragão",
+					"summary": "Voa com o dobro do deslocamento em terra.",
+					"flyTimes": 2
+				},
+				{
+					"id": "dragao-garras",
+					"name": "Garras e presas",
+					"summary": "Duas garras (1d4) e uma mordida (1d6) para tamanho Médio. Pode usar as três na rodada, com −4 em todos os ataques.",
+					"fx": [
+						{
+							"target": "attack.melee",
+							"value": -4,
+							"when": "usando garras e mordida na mesma rodada",
+							"with": "natural"
+						}
+					],
+					"attacks": [
+						{
+							"count": 2,
+							"dice": "1d4",
+							"name": "Garra"
+						},
+						{
+							"count": 1,
+							"dice": "1d6",
+							"name": "Mordida"
+						}
+					]
+				},
+				{
+					"id": "dragao-sopro",
+					"name": "Sopro",
+					"summary": "Ação padrão: cone de 9m (ácido, fogo ou frio) ou linha de 18m (eletricidade ou sônico). Reflexos reduz à metade. Imune à energia do próprio sopro.",
+					"dice": "(@nivel)d6 + floor(@nivel / 2)",
+					"save": {
+						"ability": "reflex",
+						"key": "con",
+						"effect": "half"
+					},
+					"uses": {
+						"max": "max(1, @con)",
+						"per": "day",
+						"action": "action"
+					},
+					"options": [
+						{
+							"id": "acid",
+							"name": "Ácido",
+							"summary": "Ação padrão: cone de 9m de ácido. Reflexos reduz à metade. Imune a ácido.",
+							"fx": [
+								{
+									"target": "imm.acid",
+									"value": 1
+								}
+							],
+							"damageType": "acid"
+						},
+						{
+							"id": "lightning",
+							"name": "Eletricidade",
+							"summary": "Ação padrão: linha de 18m de eletricidade. Reflexos reduz à metade. Imune a eletricidade.",
+							"fx": [
+								{
+									"target": "imm.lightning",
+									"value": 1
+								}
+							],
+							"damageType": "lightning"
+						},
+						{
+							"id": "fire",
+							"name": "Fogo",
+							"summary": "Ação padrão: cone de 9m de fogo. Reflexos reduz à metade. Imune a fogo.",
+							"fx": [
+								{
+									"target": "imm.fire",
+									"value": 1
+								}
+							],
+							"damageType": "fire"
+						},
+						{
+							"id": "cold",
+							"name": "Frio",
+							"summary": "Ação padrão: cone de 9m de frio. Reflexos reduz à metade. Imune a frio.",
+							"fx": [
+								{
+									"target": "imm.cold",
+									"value": 1
+								}
+							],
+							"damageType": "cold"
+						},
+						{
+							"id": "thunder",
+							"name": "Sônico",
+							"summary": "Ação padrão: linha de 18m de sônico. Reflexos reduz à metade. Imune a sônico.",
+							"fx": [
+								{
+									"target": "imm.thunder",
+									"value": 1
+								}
+							],
+							"damageType": "thunder"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "criatura-da-tormenta",
+			"name": "Criatura da Tormenta",
+			"source": "Manual das Raças",
+			"page": 101,
+			"type": "monstro",
+			"senses": {
+				"darkvision": 18
+			},
+			"traits": [
+				{
+					"id": "tormenta-corpo",
+					"name": "Carapaça da Tormenta",
+					"summary": "+2 na CA. RD e resistência a todas as energias: 5 até o 3º nível, 10 do 4º ao 9º, 15 depois.",
+					"fx": [
+						{
+							"target": "ac",
+							"value": 2
+						},
+						{
+							"target": "rd",
+							"value": "5 + 5 * min(1, floor(@nivel / 4)) + 5 * min(1, floor(@nivel / 10))",
+							"unless": "mágica"
+						},
+						{
+							"target": "re.acid",
+							"value": "5 + 5 * min(1, floor(@nivel / 4)) + 5 * min(1, floor(@nivel / 10))"
+						},
+						{
+							"target": "re.lightning",
+							"value": "5 + 5 * min(1, floor(@nivel / 4)) + 5 * min(1, floor(@nivel / 10))"
+						},
+						{
+							"target": "re.fire",
+							"value": "5 + 5 * min(1, floor(@nivel / 4)) + 5 * min(1, floor(@nivel / 10))"
+						},
+						{
+							"target": "re.cold",
+							"value": "5 + 5 * min(1, floor(@nivel / 4)) + 5 * min(1, floor(@nivel / 10))"
+						},
+						{
+							"target": "re.thunder",
+							"value": "5 + 5 * min(1, floor(@nivel / 4)) + 5 * min(1, floor(@nivel / 10))"
+						}
+					]
+				},
+				{
+					"id": "tormenta-imune",
+					"name": "Anatomia aberrante",
+					"summary": "Imune a acertos críticos, dano de habilidade, doença, metamorfose, paralisia, petrificação e veneno.",
+					"fx": [
+						{
+							"target": "imm.critico",
+							"value": 1
+						},
+						{
+							"target": "imm.habilidade",
+							"value": 1
+						},
+						{
+							"target": "imm.doenca",
+							"value": 1
+						},
+						{
+							"target": "imm.metamorfose",
+							"value": 1
+						},
+						{
+							"target": "imm.paralisia",
+							"value": 1
+						},
+						{
+							"target": "imm.petrificacao",
+							"value": 1
+						},
+						{
+							"target": "imm.veneno",
+							"value": 1
+						}
+					]
+				},
+				{
+					"id": "tormenta-sentidos",
+					"name": "Visão ampla",
+					"summary": "+4 em Percepção, não pode ser flanqueado e vê no escuro 18m. Em área de Tormenta sente quem toca o chão a até 1,5m por nível.",
+					"fx": [
+						{
+							"target": "skill.prc",
+							"value": 4
+						},
+						{
+							"target": "imm.flanco",
+							"value": 1
+						}
+					]
+				},
+				{
+					"id": "tormenta-insanidade",
+					"name": "Insanidade da Tormenta",
+					"summary": "Quem tem Int 3 ou mais e o vê testa Vontade (CD 10 + ½ nível dele) ou fica confuso. Passou: imune por um dia. Ler a mente dele pede o mesmo teste."
+				}
+			]
+		},
+		{
+			"id": "planta",
+			"name": "Criatura planta",
+			"source": "Manual das Raças",
+			"page": 83,
+			"type": "monstro",
+			"traits": [
+				{
+					"id": "planta-corpo",
+					"name": "Corpo vegetal",
+					"summary": "+4 na CA. Imune a veneno, sono, paralisia, atordoamento e ao que só afeta animais; o que afeta plantas o afeta. +10 em Furtividade onde houver vegetação.",
+					"fx": [
+						{
+							"target": "ac",
+							"value": 4
+						},
+						{
+							"target": "imm.veneno",
+							"value": 1
+						},
+						{
+							"target": "imm.sono",
+							"value": 1
+						},
+						{
+							"target": "imm.paralisia",
+							"value": 1
+						},
+						{
+							"target": "imm.atordoamento",
+							"value": 1
+						},
+						{
+							"target": "skill.fur",
+							"value": 10,
+							"when": "onde houver vegetação"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "celestial",
+			"name": "Celestial",
+			"source": "Manual das Raças",
+			"page": 87,
+			"senses": {
+				"darkvision": 18
+			},
+			"traits": [
+				{
+					"id": "celestial-corpo",
+					"name": "Sangue celestial",
+					"summary": "Vê no escuro 18m. Resistência a ácido, frio e eletricidade 5. +4 contra magia.",
+					"fx": [
+						{
+							"target": "re.acid",
+							"value": 5
+						},
+						{
+							"target": "re.cold",
+							"value": 5
+						},
+						{
+							"target": "re.lightning",
+							"value": 5
+						},
+						{
+							"target": "rm",
+							"value": 4
+						}
+					]
+				},
+				{
+					"id": "celestial-golpe",
+					"name": "Destruir o mal",
+					"summary": "Contra criatura Maligna, uma vez por dia, como o paladino.",
+					"uses": {
+						"max": "1",
+						"per": "day",
+						"action": "free"
+					}
+				}
+			]
+		},
+		{
+			"id": "abissal",
+			"name": "Abissal",
+			"source": "Manual das Raças",
+			"page": 87,
+			"senses": {
+				"darkvision": 18
+			},
+			"traits": [
+				{
+					"id": "abissal-corpo",
+					"name": "Sangue abissal",
+					"summary": "Vê no escuro 18m. Resistência a ácido, fogo e frio 5. +4 contra magia.",
+					"fx": [
+						{
+							"target": "re.acid",
+							"value": 5
+						},
+						{
+							"target": "re.fire",
+							"value": 5
+						},
+						{
+							"target": "re.cold",
+							"value": 5
+						},
+						{
+							"target": "rm",
+							"value": 4
+						}
+					]
+				},
+				{
+					"id": "abissal-golpe",
+					"name": "Destruir o bem",
+					"summary": "Contra criatura Bondosa, uma vez por dia, como o destruir o mal do paladino.",
+					"uses": {
+						"max": "1",
+						"per": "day",
+						"action": "free"
+					}
+				}
+			]
+		}
+	]
+}

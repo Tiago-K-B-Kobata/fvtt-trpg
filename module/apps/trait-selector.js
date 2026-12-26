@@ -40,7 +40,7 @@ export default class TraitSelector extends ConfigSheet {
 
 	/** @override */
 	_prepareContext() {
-		const attr = foundry.utils.getProperty(this.document, this.attribute);
+		const attr = foundry.utils.getProperty(this.document._source ?? this.document, this.attribute);
 		const o = this.options;
 		const value = o.valueKey ? foundry.utils.getProperty(attr, o.valueKey) ?? [] : attr;
 		const custom = o.customKey ? foundry.utils.getProperty(attr, o.customKey) ?? "" : "";

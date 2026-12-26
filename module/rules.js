@@ -34,6 +34,32 @@ export function sizeModifiers(size) {
 	};
 }
 
+/** Posição do tamanho na tabela (Ínfimo = 0). */
+export const sizeIndex = (size) => SIZE_ORDER.indexOf(SIZE_ALIASES[size] ?? size);
+
+/** Tamanho depois de crescer ou encolher algumas categorias. */
+export function stepSize(size, steps = 0) {
+	const at = SIZE_ORDER.indexOf(SIZE_ALIASES[size] ?? size);
+	return at < 0 || !steps ? size : SIZE_ORDER[Math.max(0, Math.min(SIZE_ORDER.length - 1, at + steps))];
+}
+
+const DICE_UP = { "1": "1d2", "1d2": "1d3", "1d3": "1d4", "1d4": "1d6", "1d6": "1d8", "1d8": "2d6", "1d10": "2d8", "2d4": "2d6", "1d12": "3d6", "2d6": "3d6", "2d8": "3d8", "3d6": "4d6", "3d8": "4d8", "4d6": "6d6", "4d8": "6d8", "6d6": "8d6" };
+const DICE_DOWN = { "1d2": "1", "1d3": "1d2", "1d4": "1d3", "1d6": "1d4", "1d8": "1d6", "1d10": "1d8", "2d4": "1d6", "1d12": "1d10", "2d6": "1d8", "2d8": "1d10", "3d6": "2d6", "3d8": "2d8", "4d6": "3d6", "4d8": "3d8", "6d6": "4d6", "6d8": "4d8", "8d6": "6d6" };
+/** Dano da arma algumas categorias de tamanho acima ou abaixo (p. 130): só o primeiro dado muda. */
+export function stepDamage(formula, steps = 0) {
+	return String(formula ?? "").replace(/\d*d\d+/i, (d) => {
+		let out = d.toLowerCase().replace(/^d/, "1d");
+		for (let i = 0; i < Math.abs(steps); i++) out = (steps > 0 ? DICE_UP : DICE_DOWN)[out] ?? out;
+		return out;
+	});
+}
+
+/** O tamanho está na faixa [menor, maior]? */
+export function sizeInRange(size, [min, max]) {
+	const at = (s) => SIZE_ORDER.indexOf(SIZE_ALIASES[s] ?? s);
+	return at(size) >= at(min) && at(size) <= at(max);
+}
+
 /** Manobras de combate (p. 226–227). Fintar é teste de Enganação (p. 227), tratado à parte. */
 export const MANEUVERS = ["agarrar", "atropelar", "derrubar", "desarmar", "empurrar", "separar"];
 
@@ -63,9 +89,12 @@ export const CONDITIONS = {
 	fascinado: { label: "Fascinado", perception: -4, notes: "Fica parado observando; qualquer ameaça óbvia anula." },
 	fatigado: { label: "Fatigado", str: -2, dex: -2, notes: "Não pode correr nem fazer investidas. Fatigado de novo → exausto." },
 	inconsciente: { label: "Inconsciente", helpless: true, notes: "Indefeso e incapaz de agir." },
+	incorporeo: { label: "Incorpóreo", notes: "Só magia, arma mágica ou outro incorpóreo atinge, com 50% de falhar (essência não falha). Seus ataques são de toque." },
 	indefeso: { label: "Indefeso", helpless: true, notes: "CA 5 + modificador de tamanho; sofre golpes de misericórdia." },
 	invisivel: { label: "Invisível", notes: "Camuflagem total; inimigos ficam desprevenidos contra seus ataques." },
+	investida: { label: "Em investida", ac: -2, notes: "Guarda aberta até o início do próximo turno." },
 	lento: { label: "Lento", attack: -1, ac: -1, reflex: -1, halfSpeed: true, notes: "Só uma ação padrão ou de movimento por rodada." },
+	montado: { label: "Montado", notes: "Usa o deslocamento da montaria. Atirar com ela andando: −4. Se você ou ela sofrer dano: Cavalgar CD = dano. Magia: Vontade CD 15 + nível." },
 	ofuscado: { label: "Ofuscado", attack: -1 },
 	paralisado: { label: "Paralisado", helpless: true, zeroStrDex: true, notes: "For e Des efetivas 0; CA 5 + tamanho; pode realizar ações mentais." },
 	pasmo: { label: "Pasmo", notes: "Incapaz de agir, mas defende-se normalmente." },
@@ -285,11 +314,11 @@ export function metamagicTotal(list = []) {
  * (máx. 30 e 45 de dano → −15 = morto).
  * @returns {{state:"ok"|"negativo"|"morto", deathAt:number}}  deathAt = PV em que morre (negativo, arredondado p/ baixo)
  */
-export function hpState(value, max) {
+export function hpState(value, max, frail = false) {
 	const v = Number(value) || 0;
 	if (!((Number(max) || 0) > 0)) return { state: "ok", deathAt: 0 }; // ficha sem PV máximos: não marca nada
-	const deathAt = -Math.ceil((Math.max(0, Number(max) || 0)) / 2);
-	if (v <= deathAt && deathAt < 0) return { state: "morto", deathAt };
+	const deathAt = frail ? 0 : -Math.ceil((Math.max(0, Number(max) || 0)) / 2); // construto e morto-vivo: destruídos com 0 PV (p. 279 e 298)
+	if (v <= deathAt && (frail || deathAt < 0)) return { state: "morto", deathAt };
 	if (v <= 0) return { state: "negativo", deathAt };
 	return { state: "ok", deathAt };
 }
@@ -340,7 +369,7 @@ export function dcBonusFor(conds = [], { kind = null, list = "", school = "" } =
 			|| (t === "dc.ability" && kind === "ability")
 			|| (t === "dc.spell" && kind === "spell")
 			|| (kind === "spell" && list && t === `dc.list.${list}`)
-			|| (kind === "spell" && [].concat(school || []).some((sc) => sc && t === `dc.school.${sc}`));
+			|| (kind === "spell" && [].concat(school || []).some((sc) => sc && t.startsWith("dc.school.") && t.slice(10).split("|").includes(sc)));
 		if (ok) total += Number(v);
 	}
 	return total;
@@ -375,4 +404,16 @@ export function classCastingMode(cls) {
 export function autoSpellClass(classes = []) {
 	const casters = classes.filter((c) => classCastingMode(c) || (c.system?.spellcasting?.progression && c.system.spellcasting.progression !== "none"));
 	return casters.length === 1 ? casters[0] : null;
+}
+
+/** Carga em quilos (Básico, p. 141): 3 × Força sem penalidade; 10 × Força é o máximo. */
+export function carryLimits(str, sizeMod = 1) {
+	const base = Math.max(0, Number(str) || 0) * sizeMod;
+	return { light: Math.round(base * 30) / 10, max: base * 10 };
+}
+
+/** Nome das reservas de PM (cada classe conjuradora tem a sua, p. 45). Com uma só, sem nome. */
+export function mpPoolLabels(classes, mainId, pools) {
+	const name = (id) => classes.find((c) => c.flags?.trpg?.livro?.id === id)?.name ?? id;
+	return { main: pools.length && mainId ? name(mainId) : "", extra: pools.map((p) => ({ name: name(p.classId), value: p.value, max: p.max, path: p.path })) };
 }

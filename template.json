@@ -177,7 +177,7 @@
 					},
 					"ani": {
 						"value": 0,
-						"ability": "wis",
+						"ability": "cha",
 						"st": true,
 						"bonuses": {
 							"check": ""
@@ -296,7 +296,7 @@
 					},
 					"obinf": {
 						"value": 0,
-						"ability": "int",
+						"ability": "cha",
 						"bonuses": {
 							"check": ""
 						}
@@ -581,6 +581,7 @@
 		"npc": {
 			"templates": ["common", "creature"],
 			"details": {
+				"showSpells": false,
 				"type": {
 					"value": "",
 					"subtype": "",

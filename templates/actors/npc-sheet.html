@@ -2,8 +2,7 @@
 	{{!-- NPC Sticky Statblock Header --}}
 	<header class="sheet-header trpg-header flexrow">
 		<div class="trpg-portrait-frame">
-			<img data-action="editImage" class="profile" src="{{actor.img}}" title="{{actor.name}}" data-edit="img" />
-			<span class="trpg-level-badge">ND {{labels.cr}}</span>
+			<button type="button" class="trpg-icon-edit" data-action="editImage" title="Trocar retrato" aria-label="Trocar retrato" {{#unless editable}}disabled{{/unless}}><img class="profile" src="{{actor.img}}" alt="{{actor.name}}" data-edit="img" /><i class="fas fa-pen" aria-hidden="true"></i><span class="trpg-level-badge">ND {{labels.cr}}</span></button>
 		</div>
 
 		<section class="header-details flexcol">
@@ -28,6 +27,7 @@
 						<span>{{system.details.xp.value}}</span>
 					</div>
 				</aside>
+				{{#if canSwitchMode}}<button type="button" class="trpg-mode-btn {{#if isPlaying}}{{else}}is-editing{{/if}}" data-sheet-mode aria-pressed="{{#if isPlaying}}false{{else}}true{{/if}}" title="{{#if isPlaying}}Mudar nome, valores-base, máximos e bônus{{else}}Travar a ficha para jogar sem mudar nada sem querer{{/if}}"><i class="fas {{#if isPlaying}}fa-pen{{else}}fa-check{{/if}}" aria-hidden="true"></i> <span>{{#if isPlaying}}Editar{{else}}Concluir{{/if}}</span></button>{{/if}}
 				<a class="trpg-header-toggle" data-header-toggle role="button" tabindex="0" aria-pressed="false" aria-label="Recolher cabeçalho" title="Recolher cabeçalho"><i class="fas fa-angles-up"></i></a>
 			</div>
 
@@ -58,13 +58,13 @@
 				<li class="attribute health trpg-vital-card trpg-vital-hp">
 					<div class="trpg-vital-head">
 						<span class="trpg-dark-tag">PV</span>
-						<span class="trpg-vital-title rollable" title="Pontos de Vida — clique para rolar a fórmula de PV">Vida <i class="fas fa-dice-d20" aria-hidden="true"></i></span>
+						{{#if (and vitalMax.hp.extra (not isPlaying))}}<span class="trpg-vital-title trpg-max-extra" title="{{vitalMax.hp.hint}}">{{#if (gt vitalMax.hp.extra 0)}}+{{/if}}{{vitalMax.hp.extra}} extras</span>{{else}}{{#if system.attributes.hp.formula}}<span class="trpg-vital-title rollable" title="Rolar os PV ({{system.attributes.hp.formula}})">Vida <i class="fas fa-dice-d20" aria-hidden="true"></i></span>{{else}}<span class="trpg-vital-title" title="Pontos de Vida">Vida</span>{{/if}}{{/if}}
 					</div>
 					{{#if hpState}}<div class="trpg-hp-state {{hpState}}" title="{{hpStateHint}}"><i class="fas {{#if (eq hpState "morto")}}fa-skull{{else}}fa-heart-crack{{/if}}" aria-hidden="true"></i> {{hpStateLabel}}</div>{{else}}<div class="trpg-meter"><span class="trpg-meter-fill hp" style="width: {{hpPct}}%"></span></div>{{/if}}
 					<div class="attribute-value multiple">
 						<input name="system.attributes.hp.value" type="text" value="{{system.attributes.hp.value}}" placeholder="10" data-dtype="Number" />
 						<span class="sep">/</span>
-						<input name="system.attributes.hp.max" type="text" value="{{system.attributes.hp.max}}" placeholder="10" data-dtype="Number" />
+						<input name="system.attributes.hp.max" type="text" value="{{vitalMax.hp.shown}}" title="{{vitalMax.hp.hint}}" placeholder="10" data-dtype="Number" />
 					</div>
 				</li>
 
@@ -72,13 +72,13 @@
 				<li class="attribute health trpg-vital-card trpg-vital-mp">
 					<div class="trpg-vital-head">
 						<span class="trpg-dark-tag">PM</span>
-						<span class="trpg-vital-title" title="Pontos de Mana">Mana</span>
+						{{#if (and vitalMax.mp.extra (not isPlaying))}}<span class="trpg-vital-title trpg-max-extra" title="{{vitalMax.mp.hint}}">{{#if (gt vitalMax.mp.extra 0)}}+{{/if}}{{vitalMax.mp.extra}} extras</span>{{else}}<span class="trpg-vital-title" title="Pontos de Mana">Mana</span>{{/if}}
 					</div>
 					<div class="trpg-meter"><span class="trpg-meter-fill mp" style="width: {{mpPct}}%"></span></div>
 					<div class="attribute-value multiple">
 						<input name="system.attributes.mp.value" type="text" value="{{system.attributes.mp.value}}" placeholder="0" data-dtype="Number" />
 						<span class="sep">/</span>
-						<input name="system.attributes.mp.max" type="text" value="{{system.attributes.mp.max}}" placeholder="0" data-dtype="Number" />
+						<input name="system.attributes.mp.max" type="text" value="{{vitalMax.mp.shown}}" title="{{vitalMax.mp.hint}}" placeholder="0" data-dtype="Number" />
 					</div>
 				</li>
 				{{/if}}
@@ -132,7 +132,7 @@
 		<a class="item" data-action="tab" data-group="primary" data-tab="attributes"><i class="fas fa-skull"></i> {{ localize "TRPG.TabCombat" }}</a>
 		<a class="item" data-action="tab" data-group="primary" data-tab="skills"><i class="fas fa-dice-d20"></i> {{ localize "TRPG.TabSkills" }}</a>
 		{{#if (or hasSpells system.details.showSpells (eq idj true))}}
-		<a class="item" data-action="tab" data-group="primary" data-tab="spellbook"><i class="fas fa-book-sparkles"></i> {{ localize "TRPG.Spellbook" }}</a>
+		<a class="item" data-action="tab" data-group="primary" data-tab="spellbook"><i class="fas fa-hat-wizard"></i> {{ localize "TRPG.Spellbook" }}</a>
 		{{/if}}
 		<a class="item" data-action="tab" data-group="primary" data-tab="effects"><i class="fas fa-bolt"></i> {{ localize "TRPG.Effects" }}</a>
 		<a class="item" data-action="tab" data-group="primary" data-tab="biography"><i class="fas fa-feather-pointed"></i> {{ localize "TRPG.TabNotes" }}</a>
@@ -141,7 +141,7 @@
 	<section class="sheet-body">
 		<div class="tab attributes trpg-combat-tab" data-group="primary" data-tab="attributes">
 			<aside class="trpg-abilities-rail">
-				<div class="trpg-section-bar">HABILIDADES</div>
+				<div class="trpg-section-bar">HABILIDADES{{#if @root.editable}} <button type="button" class="trpg-abdmg-open" data-hz-ability="1" title="Dano de habilidade: anotar o que veneno, doença ou magia tirou" aria-label="Dano de habilidade"><i class="fas fa-heart-crack" aria-hidden="true"></i></button>{{/if}}</div>
 				<div class="trpg-abilities-col-head">
 					<span>Atrib.</span>
 					<span>Base</span>
@@ -152,7 +152,7 @@
 					{{#each system.abilities as |ability id|}}
 					{{#if (and (eq id "hon") (eq ../idj false))}}
 					{{else}}
-					<li class="ability trpg-ability-row-4col {{#if ability.isBuff}}is-buff{{/if}} {{#if ability.isPenalty}}is-penalty{{/if}}" data-ability="{{id}}">
+					<li class="ability trpg-ability-row-4col {{#if ability.isBuff}}is-buff{{/if}} {{#if ability.isPenalty}}is-penalty{{/if}} {{#if ability.hurt}}is-hurt{{/if}}" data-ability="{{id}}">
 						<div class="ability-name trpg-ability-badge rollable" title="Rolar teste de {{ability.label}}">
 							<span class="abbr">{{#if ability.abbr}}{{ability.abbr}}{{else}}{{id}}{{/if}}</span>
 							<span class="full">{{ability.label}}</span>
@@ -162,6 +162,7 @@
 						</div>
 						<div class="trpg-ability-temp-box">
 							<input class="ability-temp" name="flags.trpg.abilityTemp.{{id}}" type="text" value="{{ability.temp}}" placeholder="±0" />
+							{{#if ability.hurt}}<span class="trpg-ability-hurt" title="Pontos perdidos por veneno, doença ou magia">−{{ability.hurt}}</span>{{/if}}
 						</div>
 						<div class="ability-modifiers trpg-mod-box">
 							<span class="ability-mod">{{numberFormat ability.mod decimals=0 sign=true}}</span>
@@ -185,9 +186,14 @@
 			</aside>
 
 			<section class="center-pane combat-main-pane flexcol">
+				<div data-ailments>{{{ailments}}}</div>
 				<div class="trpg-panel">
-					<div class="trpg-section-bar">BBA, Ataques &amp; Deslocamento</div>
-					<div class="trpg-attack-summary-grid trpg-atk-4col">
+					<div class="trpg-attack-summary-grid trpg-atk-5col">
+						<button type="button" class="trpg-atk-chip trpg-ini-chip" data-roll-initiative title="Rolar iniciativa: entra na ordem do combate; sem combate aberto, rola a perícia">
+							<span class="chip-tag">Iniciativa</span>
+							<strong>{{numberFormat system.skills.init.total decimals=0 sign=true}}</strong>
+							<small class="trpg-move-sub"><i class="fas fa-dice-d20" aria-hidden="true"></i> Rolar</small>
+						</button>
 						<div class="trpg-atk-chip">
 							<span class="chip-tag">BBA</span>
 							<input class="trpg-inline-bab" name="system.attributes.bab.total" type="number" value="{{system.attributes.bab.total}}" placeholder="0" />
@@ -217,6 +223,8 @@
 						</div>
 					</div>
 				</div>
+
+				{{> "systems/trpg/templates/actors/parts/actor-turn.html"}}
 
 				<div class="trpg-npc-inline-features">
 					{{> "systems/trpg/templates/actors/parts/actor-features.html" sections=features hideToolbar=true}}
@@ -300,6 +308,7 @@
 		<div class="tab effects flexcol" data-group="primary" data-tab="effects">{{> "systems/trpg/templates/actors/parts/active-effects.html"}}</div>
 
 		<div class="tab biography trpg-bio-single flexcol" data-group="primary" data-tab="biography">
+			<label class="trpg-npc-treasure"><span>Tesouro desta criatura</span><select name="flags.trpg.treasure" title="Quanto ela rende no sorteio de tesouro (Atores → Tesouro)">{{selectOptions treasureKinds selected=treasureKind}}</select></label>
 			<div class="trpg-section-bar">{{ localize "TRPG.TabNotes" }} &amp; Descrição <small>só o mestre</small></div>
 			<div class="trpg-bio-editor-wrap">
 				{{#if editable}}<prose-mirror name="system.details.biography.value" value="{{system.details.biography.value}}" toggled>{{{biographyHTML}}}</prose-mirror>{{else}}{{{biographyHTML}}}{{/if}}

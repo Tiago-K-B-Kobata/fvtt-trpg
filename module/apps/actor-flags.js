@@ -25,6 +25,7 @@ export default class ActorSheetFlags extends ConfigSheet {
 	_prepareContext() {
 		const data = {};
 		data.actor = this.document;
+		data.isCharacter = this.document.type === "character";
 		data.classes = this._getClasses();
 		data.hasSpells = this._getSpells();
 		data.flags = this._getFlags();

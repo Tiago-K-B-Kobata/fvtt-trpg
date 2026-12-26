@@ -3,6 +3,7 @@
  * Dados: data/acervo-magias.json, gerado por trpg-preview/tools/build-acervo.mjs a partir de
  * github.com/RoenMidnight/grimorio-trpg (MIT). Texto das magias © Jambô Editora — uso pessoal na mesa.
  */
+import { parseAbilityDamage } from "./dano-habilidade.js";
 
 const norm = (s) => String(s ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -78,29 +79,104 @@ export function acervoAction(s) {
 	return { actionType, damage: actionType && m && !scaled ? m[1].replace(/\s+/g, "") : "" };
 }
 
+/** Marca das magias importadas já com os efeitos do livro: nelas, campo vazio é escolha do jogador. Subir se os dados mudarem. */
+export const ACERVO_REV = 1;
+
 export function acervoItemData(s, { img, prefer } = {}) {
 	const level = prefer && s.lists?.[prefer] != null ? s.lists[prefer] : s.level;
 	const act = acervoAction(s);
+	// effect: conferido no texto do livro (trpg-preview/tools/efeitos-magias.mjs); sem ele, o melhor esforço pelo texto
+	const e = s.effect ?? null;
+	const range = e?.range ?? s.rangeData;
+	const duration = e?.duration ?? s.durationData;
+	const activation = e?.activation ?? s.activation;
+	const hazard = e?.hazard ?? (e?.attr ? { ...(e.save && e.onSave !== "half" ? { save: e.save } : {}), fail: { ability: parseAbilityDamage(e.attr) }, ...(/\((?!tempor)/.test(e.attr) ? { when: e.attr.match(/\(([^)]*)\)/)[1] } : {}) } : null);
+	const parts = e ? e.damage ?? [] : act.damage ? [[act.damage, act.damageType ?? acervoDamageType(s, act.damage)]] : [];
+	const save = e?.save ?? s.saveAbility ?? "";
+	const actionType = e?.action === "none" ? "" : e?.action || act.actionType || (save ? "save" : "");
+	const area = e?.area;
 	const data = {
 		name: s.name,
 		type: "spell",
 		system: {
 			level,
 			spellList: prefer || s.spellList,
-			actionType: act.actionType,
-			damage: { parts: act.damage ? [[act.damage, act.damageType ?? acervoDamageType(s, act.damage)]] : [], versatile: "" },
+			actionType,
+			damage: { parts: structuredClone(parts), versatile: e?.alt?.formula ?? "" },
+			formula: "",
+			chatFlavor: e?.note ?? "",
+			target: { value: area?.value ?? null, width: area?.width ?? null, units: area ? "m" : "", type: area?.type ?? "" },
 			school: s.school || "",
 			source: s.source || "",
 			description: { value: s.html || "", chat: "", unidentified: "" },
-			activation: { type: s.activation?.type || "", cost: s.activation?.cost ?? 0, condition: "" },
-			duration: { value: s.durationData?.value ?? null, units: s.durationData?.units || "" },
-			range: { value: s.rangeData?.value ?? null, long: null, units: s.rangeData?.units || "" },
-			save: { ability: s.saveAbility || "", dc: null, scaling: "spell" },
+			activation: { type: activation?.type || "", cost: activation?.cost ?? 0, condition: "" },
+			duration: { value: duration?.value ?? null, units: duration?.units || "" },
+			range: { value: range?.value ?? null, long: null, units: range?.units || "" },
+			save: { ability: save, dc: null, scaling: "spell" },
+			...(e?.crit ? { critical: { threshold: e.crit, multiplier: 2 } } : {}),
 		},
-		flags: { trpg: { acervoId: s.id, ...(s.schools?.length > 1 ? { schools: s.schools } : {}) } },
+		flags: { trpg: {
+			acervoId: s.id,
+			acervoRev: ACERVO_REV,
+			...(s.schools?.length > 1 ? { schools: s.schools } : {}),
+			...(e?.onSave ? { saveEffect: e.onSave } : {}),
+			...(e?.dot ? { dot: { ...e.dot } } : {}),
+			...(e?.buff ? { buff: structuredClone(e.buff) } : {}),
+			...(hazard ? { hazard } : {}),
+			...(e?.summon ? { summon: structuredClone(e.summon) } : {}),
+			...(e?.cleanse ? { cleanse: structuredClone(e.cleanse) } : {}),
+			...(e?.conc ? { concentration: true } : {}),
+			...(e?.drain ? { drain: e.drain } : {}),
+			...(e?.active ? { active: { ...e.active } } : {}),
+			...(e?.alt ? { altLabel: e.alt.label } : {}),
+		} },
 	};
 	if (img) data.img = img;
 	return data;
+}
+
+/** Campos mecânicos que "Atualizar do Acervo" pode corrigir (nome, texto, círculo e preparação ficam como estão). */
+const UPDATE_PATHS = [
+	"system.actionType", "system.damage.parts", "system.formula", "system.chatFlavor", "system.save.ability",
+	"system.target.type", "system.target.value", "system.target.width", "system.target.units",
+	"system.range.value", "system.range.units", "system.duration.value", "system.duration.units",
+	"system.activation.type", "system.activation.cost", "system.critical.threshold",
+	"system.damage.versatile", "flags.trpg.saveEffect", "flags.trpg.drain", "flags.trpg.buff", "flags.trpg.concentration", "flags.trpg.dot", "flags.trpg.active", "flags.trpg.altLabel", "flags.trpg.summon",
+];
+const at = (o, path) => path.split(".").reduce((a, k) => a?.[k], o);
+const blank = (v) => v === undefined || v === null || v === "" || v === 0 || (Array.isArray(v) && !v.length);
+const same = (a, b) => (blank(a) && blank(b)) || JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * O que mudar numa magia que já está na ficha. Só mexe no campo vazio ou igual ao que o Acervo antigo gravava:
+ * o que o jogador alterou à mão fica.
+ * @param {{system:object, flags:object}} item  dados de origem da magia
+ * @returns {object|null} atualização, ou null se já está em dia
+ */
+export function acervoUpdate(item, s) {
+	if ((item.flags?.trpg?.acervoRev ?? 0) >= ACERVO_REV) return null; // importada em dia: o que difere é do jogador
+	const fresh = acervoItemData(s);
+	const before = acervoItemData({ ...s, effect: undefined });
+	const out = {};
+	for (const path of UPDATE_PATHS) {
+		const cur = at(item, path);
+		const want = at(fresh, path);
+		if (same(cur, want)) continue;
+		if (!blank(cur) && !same(cur, at(before, path))) continue; // mudado pelo jogador
+		if (want === undefined) continue;
+		out[path] = want;
+	}
+	return Object.keys(out).length ? { ...out, "flags.trpg.acervoRev": ACERVO_REV } : null;
+}
+
+/** Acha a magia do livro de um item: pelo id gravado ou, nas antigas, pelo nome. Magia montada pelo mestre não é do livro. */
+export function acervoMatcher(spells) {
+	const byId = new Map(spells.map((s) => [s.id, s]));
+	const byName = new Map(spells.map((s) => [norm(s.name).trim(), s]));
+	return (item) => {
+		const t = item.flags?.trpg ?? {};
+		return byId.get(t.acervoId) ?? (t.montada ? null : byName.get(norm(item.name).trim()) ?? null);
+	};
 }
 
 /** Ícone do core do Foundry por descritor (evita arte de terceiros). */

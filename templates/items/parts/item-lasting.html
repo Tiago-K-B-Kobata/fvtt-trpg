@@ -1,0 +1,66 @@
+{{!-- Efeitos além do dano na hora: segundo dano, dano por turno e magia que continua ativa. Fechados quando vazios. --}}
+<details class="trpg-lasting" {{#if system.damage.versatile}}open{{/if}}>
+	<summary><i class="fas fa-code-branch" aria-hidden="true"></i> Segundo dano <small>{{#if system.damage.versatile}}{{system.damage.versatile}}{{#if lasting.altLabel}} · {{lasting.altLabel}}{{/if}}{{else}}ex.: “em tempestade: 5d10”{{/if}}</small></summary>
+	<div class="form-group">
+		<label>Fórmula e nome do botão</label>
+		<div class="form-fields">
+			<input type="text" name="system.damage.versatile" value="{{system.damage.versatile}}" placeholder="5d10" aria-label="Fórmula do segundo dano" />
+			<input type="text" name="flags.trpg.altLabel" value="{{lasting.altLabel}}" placeholder="Em tempestade" aria-label="Nome do botão do segundo dano" />
+		</div>
+	</div>
+</details>
+
+<details class="trpg-lasting" {{#if lasting.dot.formula}}open{{/if}}>
+	<summary><i class="fas fa-hourglass-half" aria-hidden="true"></i> Dano ou cura por turno <small>{{#if lasting.dotSummary}}{{lasting.dotSummary}}{{else}}ex.: ácido que continua queimando{{/if}}</small></summary>
+	<div class="form-group">
+		<label>Fórmula e tipo</label>
+		<div class="form-fields">
+			<input type="text" name="flags.trpg.dot.formula" value="{{lasting.dot.formula}}" placeholder="2d4" aria-label="Fórmula por turno" />
+			<select name="flags.trpg.dot.type" aria-label="Tipo do dano por turno">
+				<option value="">{{ localize "TRPG.None" }}</option>
+				{{selectOptions config.damageTypes selected=lasting.dot.type}} {{selectOptions config.healingTypes selected=lasting.dot.type}}
+			</select>
+		</div>
+		<p class="hint">“1d4x” rola de novo no máximo e soma. “1d6;2d6;1d6” usa uma fórmula por turno. O ½ nível entra sozinho nas magias, uma vez só: no dano da hora ou na primeira rolagem.</p>
+	</div>
+	<div class="form-group">
+		<label>Quantos turnos</label>
+		<div class="form-fields">
+			<input type="text" name="flags.trpg.dot.turns" value="{{lasting.dot.turns}}" placeholder="2 ou 1d4; vazio = até retirar" aria-label="Quantos turnos dura" />
+		</div>
+	</div>
+	<div class="form-group">
+		<label>Quando causa</label>
+		<div class="form-fields">
+			<select name="flags.trpg.dot.who">{{selectOptions lasting.whoChoices selected=lasting.dot.who}}</select>
+		</div>
+	</div>
+	<div class="form-group">
+		<label>Só em quem falhou no teste</label>
+		<div class="form-fields"><input type="checkbox" name="flags.trpg.dot.onFail" {{checked lasting.dot.onFail}} /></div>
+	</div>
+	<div class="form-group">
+		<label>Aviso no chat</label>
+		<div class="form-fields"><input type="text" name="flags.trpg.dot.note" value="{{lasting.dot.note}}" placeholder="Até apagar o fogo (ação completa)" /></div>
+	</div>
+</details>
+
+<details class="trpg-lasting" {{#if lasting.active.turns}}open{{/if}}>
+	<summary><i class="fas fa-rotate-right" aria-hidden="true"></i> Continua ativa <small>{{#if lasting.active.turns}}{{lasting.active.turns}} rodadas · {{lasting.active.action}}{{else}}ex.: um relâmpago por rodada, durante 1 minuto{{/if}}</small></summary>
+	<div class="form-group">
+		<label>Rodadas e limite de usos</label>
+		<div class="form-fields">
+			<input type="number" name="flags.trpg.active.turns" value="{{lasting.active.turns}}" min="0" placeholder="10" aria-label="Rodadas ativa" />
+			<input type="number" name="flags.trpg.active.uses" value="{{lasting.active.uses}}" min="0" placeholder="sem limite" aria-label="Total de usos, contando o primeiro" />
+		</div>
+	</div>
+	<div class="form-group">
+		<label>Ação gasta</label>
+		<div class="form-fields"><input type="text" name="flags.trpg.active.action" value="{{lasting.active.action}}" placeholder="ação padrão" /></div>
+	</div>
+	<div class="form-group">
+		<label>O que faz de novo</label>
+		<div class="form-fields"><input type="text" name="flags.trpg.active.text" value="{{lasting.active.text}}" placeholder="invocar outro relâmpago" /></div>
+	</div>
+	<p class="hint">A cada turno de quem lançou, o chat oferece “Usar de novo” sem gastar PM.</p>
+</details>

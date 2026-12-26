@@ -2076,8 +2076,6 @@
 .dnd5e.sheet.actor.npc .summary .creature-type {
 	display: flex;
 	justify-content: space-between;
-	width: 1em;
-	padding: 0 3px;
 }
 .dnd5e.sheet.actor.npc .summary .creature-type span {
 	overflow: hidden;
@@ -2085,11 +2083,8 @@
 	white-space: nowrap;
 }
 .dnd5e.sheet.actor.npc .summary .creature-type .config-button {
-	display: none;
+	flex: 0 0 auto;
 	font-size: 12px;
 	font-weight: normal;
 	line-height: 2em;
-}
-.dnd5e.sheet.actor.npc .summary .creature-type:hover .config-button {
-	display: block;
 }

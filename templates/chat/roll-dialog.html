@@ -13,7 +13,8 @@
 	{{/if}}
 	{{#if conditionals.length}}
 	<fieldset class="trpg-roll-conditionals">
-		<legend>Condicionais <small>(marque os que valem agora)</small></legend>
+		<legend>Situações <small>(marque as que valem agora)</small></legend>
+		<div class="trpg-roll-conditional-list">
 		{{#each conditionals as |c i|}}
 		<label class="trpg-roll-conditional">
 			<input type="checkbox" name="conditional.{{i}}" data-index="{{i}}" {{#if c.active}}checked{{/if}} />
@@ -21,7 +22,20 @@
 			<strong class="trpg-roll-conditional-value">{{c.value}}</strong>
 		</label>
 		{{/each}}
+		</div>
 	</fieldset>
+	{{/if}}
+	{{#if check.against}}
+	<div class="form-group">
+		<label>Contra o alvo marcado</label>
+		<select name="against" title="O alvo rola este teste na hora; o número dele só o mestre vê">{{#each check.against as |o|}}<option value="{{o.id}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}</select>
+	</div>
+	{{/if}}
+	{{#if check.canHelp}}
+	<label class="trpg-roll-conditional trpg-roll-help" title="Prestar ajuda: com 10 ou mais, quem lidera ganha +1, e mais 1 a cada 5">
+		<input type="checkbox" name="helping" />
+		<span class="trpg-roll-conditional-name">Estou ajudando outra pessoa</span>
+	</label>
 	{{/if}}
 	<div class="form-group">
 		<label>{{ localize "TRPG.RollSituationalBonus" }}</label>

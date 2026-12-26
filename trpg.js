@@ -9,7 +9,22 @@
  */
 
 // Import Modules
-import { _getInitiativeFormula } from "./module/combat.js";
+import Treasure from "./module/apps/tesouro.js";
+import Automations from "./module/apps/automacoes.js";
+import HouseBook from "./module/apps/casa.js";
+import Journey from "./module/apps/jornada.js";
+import Lookup from "./module/apps/consulta.js";
+import { warnModules } from "./module/modulos.js";
+Hooks.once("ready", () => void warnModules().catch((err) => console.error("TRPG | módulos", err)));
+import { bindMap } from "./module/mapa.js";
+Hooks.once("setup", bindMap);
+import { bindMedia } from "./module/midia.js";
+Hooks.once("setup", bindMedia);
+Hooks.once("init", () => game.settings.registerMenu("trpg", "automations", { name: "Automações", label: "Abrir", hint: "Tudo o que o sistema faz sozinho, numa tela só, com liga e desliga e três modos: Manual, Assistido e Automático.", icon: "fas fa-gears", type: Automations, restricted: true }));
+import Bestiary, { onDropCreature } from "./module/apps/criaturas.js";
+Hooks.on("dropCanvasData", onDropCreature);
+import { restPowers } from "./module/poderes.js";
+import { _getInitiativeFormula, combatClass } from "./module/combat.js";
 import { TRPG } from "./module/config.js";
 import { CONDITIONS } from "./module/rules.js";
 import { applyTrpgThemeSettings, registerSystemSettings } from "./module/settings.js";
@@ -34,9 +49,29 @@ import AbilityTemplate from "./module/pixi/ability-template.js";
 // Import Helpers
 import ActiveEffect5e from "./module/active-effect.js";
 import * as chat from "./module/chat.js";
+import { currentIcon } from "./module/icones-antigos.js";
 import PartySummary from "./module/apps/party-summary.js";
-import { durationCombat, durationData, durationOf, roundsStatus } from "./module/combat-rules.js";
-import { bindTargetResults } from "./module/target-results.js";
+import { bindAllyCard, followOwner, refreshOwner } from "./module/aliados-mesa.js";
+import { shapeGone, shapeOnStatus } from "./module/forma.js";
+import { statusEffectList, sweepExpired, tickConditions } from "./module/condition-effects.js";
+import { bindVitals, tickVitals } from "./module/defesas.js";
+import { markWaiting, refreshTurnBars } from "./module/turno-barra.js";
+import { bindUndo } from "./module/desfazer.js";
+import { bindReroll } from "./module/repetir.js";
+import { bindConcentration, concentrationGone, magicGone } from "./module/magia-ativa.js";
+import { summonFell, summonGone } from "./module/invocar.js";
+import { bindRide } from "./module/montado.js";
+import { effectGone } from "./module/habilidade-ativa.js";
+import { afterUpdate, beforeItem, beforeUpdate, combatEnded, itemCreated, itemDeleted, itemUpdated, noteDiary } from "./module/diario.js";
+import SheetCopies from "./module/apps/copias.js";
+import { onReadyUpdate } from "./module/copias.js";
+import { openImport } from "./module/ficha-arquivo.js";
+import { openSpellBuilder } from "./module/apps/spell-builder.js";
+import { bindActiveSpell, tickActive } from "./module/active-spell.js";
+import { bindDotTick, tickDots } from "./module/dot.js";
+import { restHazards, tickHazards } from "./module/perigos.js";
+import Hazards from "./module/apps/perigos.js";
+import { bindTargetResults, onSocket } from "./module/target-results.js";
 import * as dice from "./module/dice.js";
 import * as macros from "./module/macros.js";
 
@@ -60,6 +95,13 @@ Hooks.once("init", function () {
 			ActorSensesConfig,
 		},
 		openPartySummary: () => PartySummary.open(), // macro: game.trpg.openPartySummary()
+		openWorkshop: () => HouseBook.open(), // macro: game.trpg.openWorkshop()
+		openRules: (q) => Lookup.open(q), // macro: game.trpg.openRules()
+		openJourney: () => Journey.open(), // macro: game.trpg.openJourney()
+		openAutomations: () => Automations.open(), // macro: game.trpg.openAutomations()
+		openBestiary: () => Bestiary.open(), // macro: game.trpg.openBestiary()
+		openTreasure: () => Treasure.open(), // macro: game.trpg.openTreasure() (jogador: baú do grupo)
+		openHazards: () => Hazards.open(), // macro: game.trpg.openHazards()
 		canvas: {
 			AbilityTemplate,
 		},
@@ -92,26 +134,24 @@ Hooks.once("init", function () {
 		atordoado: "icons/svg/daze.svg", caido: "icons/svg/falling.svg", cego: "icons/svg/blind.svg",
 		confuso: "icons/svg/biohazard.svg", desprevenido: "icons/svg/target.svg", enjoado: "icons/svg/poison.svg",
 		enredado: "icons/svg/acid.svg", exausto: "icons/svg/degen.svg", fascinado: "icons/svg/eye.svg",
-		fatigado: "icons/svg/downgrade.svg", inconsciente: "icons/svg/unconscious.svg", indefeso: "icons/svg/sleep.svg",
-		invisivel: "icons/svg/invisible.svg", lento: "icons/svg/frozen.svg", ofuscado: "icons/svg/sun.svg",
+		fatigado: "icons/svg/downgrade.svg", inconsciente: "icons/svg/unconscious.svg", incorporeo: "icons/svg/mystery-man.svg", indefeso: "icons/svg/sleep.svg", investida: "icons/svg/wingfoot.svg",
+		invisivel: "icons/svg/invisible.svg", lento: "icons/svg/frozen.svg", montado: "icons/svg/pawprint.svg", ofuscado: "icons/svg/sun.svg",
 		paralisado: "icons/svg/paralysis.svg", pasmo: "icons/svg/silenced.svg", sangrando: "icons/svg/blood.svg",
 		surdo: "icons/svg/deaf.svg", surpreendido: "icons/svg/upgrade.svg",
 	};
-	const dead = CONFIG.statusEffects.find((s) => s.id === "dead");
-	CONFIG.statusEffects = [
-		...(dead ? [dead] : []),
-		...Object.entries(CONDITIONS).map(([id, c]) => ({ id, name: c.label, img: conditionIcons[id] ?? "icons/svg/aura.svg" })),
-	];
+	CONFIG.statusEffects = statusEffectList(CONFIG.statusEffects, CONDITIONS, conditionIcons);
 
 	CONFIG.Dice.DamageRoll = dice.DamageRoll;
 	CONFIG.Dice.D20Roll = dice.D20Roll;
 
 	// Register System Settings
 	registerSystemSettings();
+	game.settings.registerMenu("trpg", "sheetCopies", { name: "Cópias das fichas", label: "Abrir cópias", hint: "Guardar uma cópia de todas as fichas, ou voltar uma ficha a uma cópia. O sistema guarda uma sozinho antes de cada atualização.", icon: "fas fa-copy", type: SheetCopies, restricted: true });
 
 	// Patch Core Functions
 	CONFIG.Combat.initiative.formula = "1d20 + @skills.init.total";
 	foundry.documents.Combatant.prototype._getInitiativeFormula = _getInitiativeFormula;
+	CONFIG.Combat.documentClass = combatClass(CONFIG.Combat.documentClass);
 
 	// Register Roll Extensions
 	CONFIG.Dice.rolls.push(dice.D20Roll);
@@ -232,6 +272,8 @@ Hooks.once("i18nInit", function () {
  */
 Hooks.once("ready", function () {
 	applyTrpgThemeSettings();
+	// Cartões só do mestre (CA, RD/RE) pedidos pelos jogadores
+	game.socket.on("system.trpg", onSocket);
 	// Wait to register hotbar drop hook on ready so that modules could register earlier if they want to
 	Hooks.on("hotbarDrop", (bar, data, slot) => {
 		if (data.type === "Item" && data.uuid) {
@@ -240,9 +282,7 @@ Hooks.once("ready", function () {
 		}
 	});
 
-	if (game.user.isGM && !game.settings.get("trpg", "systemMigrationVersion")) {
-		return game.settings.set("trpg", "systemMigrationVersion", game.system.version);
-	}
+	void onReadyUpdate().then((report) => report && SheetCopies.open(report)).catch((err) => console.error("TRPG | atualização", err));
 });
 
 Hooks.on("renderChatMessageHTML", (message, html) => {
@@ -253,6 +293,14 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
 	}
 	Item5e.chatListeners(html);
 	bindTargetResults(html, message);
+	bindDotTick(html, message);
+	bindActiveSpell(html);
+	bindVitals(html);
+	bindUndo(html, message);
+	bindReroll(html, message);
+	bindRide(html);
+	bindConcentration(html);
+	bindAllyCard(html);
 });
 Hooks.on("getChatMessageContextOptions", chat.addChatMessageContextOptions);
 Hooks.on("renderSettings", (app, html) => {
@@ -275,45 +323,59 @@ Handlebars.registerHelper("getProperty", function (data, property) {
 /*  Condições com duração em rodadas            */
 /* -------------------------------------------- */
 
-// A cada rodada/turno: condição com N rodadas aplicada fora do combate passa a contar; a que completou sai e avisa.
-const _trpgEnding = new Set(); // efeitos sendo removidos (o hook pode disparar de novo antes de terminar)
-Hooks.on("updateCombat", async (combat, changed) => {
-	if (!game.users.activeGM?.isSelf) return;
-	if (!("round" in changed || "turn" in changed) || !combat.started) return;
-	const now = { round: combat.round, turn: combat.turn };
-	const seen = new Set();
-	for (const cb of combat.combatants) {
-		const actor = cb.actor;
-		if (!actor || seen.has(actor.uuid)) continue;
-		seen.add(actor.uuid);
-		for (const fx of [...actor.effects]) {
-			const d = durationOf(fx);
-			if (!(d.rounds > 0) || _trpgEnding.has(fx.uuid)) continue;
-			const fxCombat = durationCombat(fx);
-			// Sem início, ou veio de outro combate: a contagem começa neste
-			if (d.startRound === null || (fxCombat && fxCombat !== combat.id)) {
-				await fx.update(durationData(d.rounds, combat));
-				continue;
-			}
-			if (!roundsStatus(d, now).expired) continue;
-			const name = fx.name;
-			_trpgEnding.add(fx.uuid);
-			try {
-				await fx.delete();
-			} catch (err) {
-				console.warn("TRPG | não removeu a condição vencida", err);
-				continue;
-			} finally {
-				_trpgEnding.delete(fx.uuid);
-			}
-			await foundry.documents.ChatMessage.create({
-				// NPC: aviso só para o mestre (não revela inimigo escondido)
-				...(actor.hasPlayerOwner ? {} : { whisper: game.users.filter((u) => u.isGM).map((u) => u.id) }),
-				speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
-				content: `<p><i class="fas fa-hourglass-end"></i> <strong>${foundry.utils.escapeHTML(name)}</strong> terminou em <strong>${foundry.utils.escapeHTML(actor.name)}</strong> (${d.rounds} rodada${d.rounds > 1 ? "s" : ""}).</p>`,
-			});
+for (const h of ["updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant"]) Hooks.on(h, refreshTurnBars);
+Hooks.on("renderCombatTracker", markWaiting);
+Hooks.on("updateCombat", tickConditions);
+Hooks.on("updateWorldTime", sweepExpired); // v14: efeito vencido só fica marcado, não some sozinho
+Hooks.on("updateActor", followOwner);
+for (const h of ["createActor", "updateActor", "deleteActor"]) Hooks.on(h, refreshOwner);
+for (const h of ["createItem", "updateItem", "deleteItem"]) Hooks.on(h, (item) => item.parent && refreshOwner(item.parent));
+// Diário automático do personagem
+for (const [h, fn] of Object.entries({ preUpdateActor: beforeUpdate, updateActor: afterUpdate, createItem: itemCreated, deleteItem: itemDeleted, preUpdateItem: beforeItem, updateItem: itemUpdated, deleteCombat: combatEnded })) Hooks.on(h, fn);
+Hooks.on("restCompleted", (actor, result) => result?.longRest && noteDiary(actor, { k: "rest" }));
+Hooks.on("deleteActiveEffect", effectGone);
+Hooks.on("deleteActiveEffect", shapeGone);
+Hooks.on("createActiveEffect", shapeOnStatus);
+Hooks.on("deleteActiveEffect", magicGone);
+Hooks.on("deleteActiveEffect", concentrationGone);
+Hooks.on("deleteActiveEffect", summonGone);
+Hooks.on("updateActor", summonFell);
+Hooks.on("updateCombat", tickVitals);
+Hooks.on("updateCombat", tickDots);
+Hooks.on("updateCombat", tickHazards);
+Hooks.on("restCompleted", (actor, result) => { if (result?.longRest && result?.newDay) void restHazards(actor).catch((err) => console.error("TRPG | perigos no descanso", err)); });
+Hooks.on("updateCombat", tickActive);
+Hooks.on("restCompleted", (actor, result) => { if (result?.newDay) void restPowers(actor).catch((err) => console.error("TRPG | poderes no descanso", err)); });
+
+// Lista do compêndio: troca a imagem dos ícones apagados do sistema (os itens abertos já vêm certos, ver Item5e.migrateData)
+Hooks.on("renderCompendium", (app, html) => {
+	const root = html instanceof HTMLElement ? html : html?.[0];
+	for (const img of root?.querySelectorAll("img") ?? []) {
+		for (const attr of ["src", "data-src"]) {
+			const path = img.getAttribute(attr)?.replace(/^\//, "");
+			if (path && currentIcon(path) !== path) img.setAttribute(attr, currentIcon(path));
 		}
 	}
+});
+
+// Botão "Montar magia" na aba Itens (só o mestre)
+Hooks.on("renderItemDirectory", (app, html) => {
+	if (!game.user.isGM) return;
+	const root = html instanceof HTMLElement ? html : html?.[0];
+	const where = root?.querySelector(".header-actions") ?? root?.querySelector(".directory-header");
+	if (!where || root.querySelector("[data-trpg-montador]")) return;
+	const btn = document.createElement("button");
+	btn.type = "button";
+	btn.dataset.trpgMontador = "1";
+	btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Montar magia';
+	btn.addEventListener("click", () => openSpellBuilder());
+	where.append(btn);
+	const shop = document.createElement("button");
+	shop.type = "button";
+	shop.innerHTML = '<i class="fas fa-hammer" aria-hidden="true"></i> Oficina do mestre';
+	shop.title = "Criar raças, classes, talentos, itens e criaturas da casa";
+	shop.addEventListener("click", () => HouseBook.open());
+	where.append(shop);
 });
 
 /* -------------------------------------------- */
@@ -332,4 +394,33 @@ Hooks.on("renderActorDirectory", (app, html) => {
 	btn.innerHTML = '<i class="fas fa-users" aria-hidden="true"></i> Resumo do grupo';
 	btn.addEventListener("click", () => PartySummary.open());
 	where.append(btn);
+	const bt = document.createElement("button");
+	bt.type = "button";
+	bt.innerHTML = '<i class="fas fa-dragon" aria-hidden="true"></i> Bestiário';
+	bt.title = "Criaturas dos livros: ler, abrir a ficha e pôr no mapa";
+	bt.addEventListener("click", () => Bestiary.open());
+	where.append(bt);
+	const hz = document.createElement("button");
+	hz.type = "button";
+	hz.innerHTML = '<i class="fas fa-skull-crossbones" aria-hidden="true"></i> Perigos';
+	hz.title = "Armadilhas, venenos, doenças, quedas, fogo…";
+	hz.addEventListener("click", () => Hazards.open());
+	where.append(hz);
+	const tr = document.createElement("button");
+	tr.type = "button";
+	tr.innerHTML = '<i class="fas fa-gem" aria-hidden="true"></i> Tesouro';
+	tr.title = "Sortear, revisar e dividir o tesouro; baú do grupo";
+	tr.addEventListener("click", () => Treasure.open());
+	where.append(tr);
+	const jo = document.createElement("button");
+	jo.type = "button";
+	jo.innerHTML = '<i class="fas fa-route" aria-hidden="true"></i> Jornada';
+	jo.title = "Viagem, clima, eventos, custo de vida e testes longos";
+	jo.addEventListener("click", () => Journey.open());
+	where.append(jo);
+	const load = document.createElement("button");
+	load.type = "button";
+	load.innerHTML = '<i class="fas fa-file-import" aria-hidden="true"></i> Importar ficha';
+	load.addEventListener("click", () => openImport());
+	where.append(load);
 });

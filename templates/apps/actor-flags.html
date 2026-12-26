@@ -2,17 +2,20 @@
 	<section class="form-body">
 		<p class="notes">{{localize 'TRPG.FlagsInstructions'}}</p>
 
+		{{#if isCharacter}}
 		<h3 class="form-header">{{localize "TRPG.ItemTypeClass"}}</h3>
 		<div class="form-group">
 			<label>{{localize "TRPG.ClassMakeOriginal"}}</label>
 			<select name="system.details.originalClass" data-dtype="String">
+				<option value="">&mdash;</option>
 				{{selectOptions classes selected=actor.system.details.originalClass}}
 			</select>
 			<p class="notes">{{localize "TRPG.ClassMakeOriginalHint"}}</p>
 		</div>
+		{{/if}}
 
 		{{#unless hasSpells}}
-		<h3 class="form-header">Spellbook</h3>
+		<h3 class="form-header">Grimório</h3>
 		<div class="form-group">
 			<label>Mostrar Pontos de Magia e Grimório</label>
 			<input type="checkbox" name="system.details.showSpells" data-dtype="Boolean" {{checked actor.system.details.showSpells}} />

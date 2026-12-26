@@ -1,7 +1,7 @@
 <div class="{{cssClass}} flexcol">
 	{{!-- Item Sheet Header --}}
 	<header class="sheet-header flexrow">
-		<img data-action="editImage" class="profile" src="{{item.img}}" title="{{item.name}}" data-edit="img" />
+		<button type="button" class="trpg-icon-edit" data-action="editImage" title="Trocar ícone" aria-label="Trocar ícone" {{#unless editable}}disabled{{/unless}}><img class="profile" src="{{item.img}}" alt="" data-edit="img" /><i class="fas fa-pen" aria-hidden="true"></i></button>
 
 		<div class="header-details flexrow">
 			<h1 class="charname">
@@ -54,7 +54,7 @@
 			<div class="form-group">
 				<label>{{ localize "TRPG.SpellSchool" }}</label>
 				<select name="system.school">
-					{{selectOptions config.spellSchools selected=system.school}}
+					{{selectOptions config.spellSchools selected=system.school blank="—"}}
 				</select>
 			</div>
 
@@ -90,7 +90,7 @@
 				<div class="trpg-metamagic-list">
 					{{#each spellMetamagics as |m|}}
 					<div class="trpg-metamagic-row">
-						<input type="text" name="flags.trpg.metamagics.{{m.id}}.name" value="{{m.name}}" placeholder="Ex.: Magia Ampliada" aria-label="Nome da metamagia" />
+						<input type="text" name="flags.trpg.metamagics.{{m.id}}.name" value="{{m.name}}" placeholder="Ex.: Ampliar Magia" list="trpg-metamagias-{{../item._id}}" aria-label="Nome da metamagia" />
 						<span class="trpg-metamagic-plus" aria-hidden="true">+</span>
 						<input type="number" name="flags.trpg.metamagics.{{m.id}}.pm" value="{{m.pm}}" min="0" step="1" title="PM extra desta metamagia" aria-label="PM extra de {{m.name}}" />
 						<span class="trpg-metamagic-unit">PM</span>
@@ -99,7 +99,8 @@
 					{{/each}}
 					{{#if editable}}<button type="button" class="trpg-metamagic-add" data-metamagic-add><i class="fas fa-plus"></i> Metamagia</button>{{/if}}
 				</div>
-				<p class="hint">Custo total: <strong>{{spellTotalCost}} PM</strong> (círculo + todas as metamagias; nível 0 = grátis + metamagias).</p>
+				<datalist id="trpg-metamagias-{{item._id}}">{{#each metamagicChoices as |m|}}<option value="{{m.name}}">+{{m.pm}} PM · {{m.hint}}</option>{{/each}}</datalist>
+				<p class="hint">Escolha da lista para o efeito entrar sozinho: área, dano, alcance, duração e CD já saem ajustados. Custo total: <strong>{{spellTotalCost}} PM</strong> (círculo + todas as metamagias; nível 0 = grátis + metamagias).</p>
 			</div>
 
 			<h3 class="form-header">{{ localize "TRPG.SpellCastingHeader" }}</h3>
@@ -119,6 +120,7 @@
 				</div>
 			</div>
 			{{/if}}
+			{{> "systems/trpg/templates/items/parts/item-media.html"}}
 		</div>
 
 		{{!-- Effects Tab --}}
