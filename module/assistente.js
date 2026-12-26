@@ -123,6 +123,13 @@ const isFeatNeed = (n) => n.kind === "feat";
  * Opções de uma pendência. `warnings` só avisa (pré-requisito); `blocked` diz por que não dá para marcar.
  * @returns {{id, name, summary, warnings: string[], blocked: string, picked: boolean, choice?, choices?, type?, circle?, page?}[]}
  */
+/** Opções de um talento já marcado. Treino em Perícia treina a própria escolha: ela é conferida como se ainda não estivesse escolhida. */
+function choicesOf(f, plan, lib, index, key, mine, state) {
+	if (f.choice !== "untrained" || !mine?.choice) return featChoices(f, lib, state);
+	const without = getPicks(plan, index, key).map((p) => (idOf(p) === f.id && p.choice === mine.choice ? { id: f.id } : p));
+	return featChoices(f, lib, planState(setPicks(plan, index, key, without), lib, index + 1));
+}
+
 export function needOptions(plan, lib, index, need) {
 	const picks = getPicks(plan, index, need.key);
 	const picked = new Set(picks.map(idOf));
@@ -136,7 +143,7 @@ export function needOptions(plan, lib, index, need) {
 			warnings: unmetRequirements(f, hero, { feats: lib.feats, deities: lib.deities, choice: mine?.choice }).filter((r) => f.choice && !mine?.choice ? !(r.requirement.same || r.requirement.skill === "choice" || r.requirement.worshipper) : true).map((r) => r.text),
 			blocked: f.firstLevel && index > 0 ? "Disponível apenas no 1º nível" : mine || f.repeat === "choice" || canRepeatFeat(f, state.feats) ? "" : "Você já tem",
 			firstLevel: !!f.firstLevel,
-			...(f.choice ? { choices: featChoices(f, lib, state), choice: mine?.choice ?? "" } : {}),
+			...(f.choice ? { choices: choicesOf(f, plan, lib, index, need.key, mine, state), choice: mine?.choice ?? "" } : {}),
 		});
 	};
 	switch (need.kind) {
@@ -324,7 +331,7 @@ function validPicks(plan, lib, index, need) {
 			const mine = state.feats.findIndex((x) => x.id === p.id && x.at === index + 1 && x.choice === p.choice && x.origin !== plan.race.id);
 			return canRepeatFeat(f, state.feats.filter((_, i) => i !== mine), p.choice) || (f.choice && !p.choice);
 		}).map((p) => { // Foco em Perícia (Intimidação) sem Intimidação: o talento fica, a escolha é pedida de novo
-			const f = lib.feats.find((x) => x.id === p.id), options = f.choice && p.choice ? featChoices(f, lib, state) : [];
+			const f = lib.feats.find((x) => x.id === p.id), options = f.choice && p.choice ? choicesOf(f, plan, lib, index, need.key, p, state) : [];
 			const { choice, ...rest } = p;
 			return choice && (options.length || f.choice === "skill") && !options.some((o) => o.id === choice) ? rest : p;
 		});
