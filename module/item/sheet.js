@@ -1,8 +1,12 @@
+import { lastingContext } from "../dot.js";
+import { METAMAGIAS } from "../metamagia.js";
+import { pickFile } from "../midia.js";
 import { flagList, formulaBonusesTyped } from "../rules.js";
 import { classCastingMode } from "../rules.js";
 import { enhanceA11y, widenForScale } from "../a11y.js";
 import ActiveEffect5e from "../active-effect.js";
 import { confirmDelete } from "../confirm-delete.js";
+import { onEditImage } from "../apps/icon-picker.js";
 import TraitSelector from "../apps/trait-selector.js";
 
 /**
@@ -28,6 +32,7 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 		position: { width: 560, height: 400 },
 		window: { resizable: true },
 		form: { submitOnChange: true },
+		actions: { editImage: onEditImage },
 	};
 	static PARTS = { sheet: { template: "systems/trpg/templates/sheet-body.html", scrollable: [".tab.details"] } };
 	static TABS = { primary: { initial: "description", tabs: ["description", "details", "effects"].map((id) => ({ id })) } };
@@ -64,13 +69,14 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 
 		// Tormenta: conjuração por classe (Cap. 8)
 		const tflags = context.item.flags?.trpg ?? {};
+		context.lasting = lastingContext(this.item, tflags);
 		context.castingModes = { prepared: "Preparada", spontaneous: "Espontânea" };
 		context.castingModesClass = { "": "— não conjura / não definido —", prepared: "Prepara magias", spontaneous: "Espontâneo", mixed: "Misto (cada magia escolhe)" };
 		context.classCastingMode = this.item.type === "class" ? classCastingMode(this.item) : (tflags.castingMode ?? "");
 		if (this.item.type === "spell") {
 			const actorClasses = this.item.actor?.items?.filter((i) => i.type === "class") ?? [];
 			context.spellClassOptions = Object.fromEntries(actorClasses.map((c) => [c.id, `${c.name} (${(CONFIG.TRPG.abilityAbbreviations[c.system.spellcasting?.ability] || "—").toLocaleUpperCase()})`]));
-			context.spellClassId = tflags.classId ?? "";
+			context.spellClassId = tflags.classId ? this.item.spellClass?.id ?? tflags.classId : ""; // aceita o código do livro
 			const clsMode = classCastingMode(this.item.spellClass);
 			context.spellClassAutoName = this.item.getFlag("trpg", "classId") ? "" : (this.item.spellClassAuto?.name ?? "");
 			context.spellModeFromClass = clsMode === "prepared" || clsMode === "spontaneous";
@@ -78,9 +84,13 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 			context.spellModeLabel = context.castingModes[this.item.castingMode];
 			context.spellMetamagics = this.item.metamagics; // várias por magia; cada uma soma seus PM
 			context.spellTotalCost = this.item.spellCostPM;
+			context.metamagicChoices = METAMAGIAS;
 		}
 		// Arma: dano automático (½ nível + For, p. 223)
 		if (this.item.type === "weapon") {
+			context.weaponSizeChoices = { 0: "Do meu tamanho", 1: "Uma categoria maior", "-1": "Uma categoria menor" };
+			context.weaponSize = String(this.item.sizeStep);
+			context.weaponSizeHint = this.item.sizePenalty ? `${String(this.item.sizePenalty).replace("-", "−")} nos ataques, e o dado de dano ${this.item.sizeStep > 0 ? "aumenta" : "diminui"} uma categoria.` : "";
 			context.weaponAutoDamage = tflags.autoDamage !== false;
 			context.weaponDamageStrChoices = { "": "Automático (corpo a corpo/arremesso sim, disparo não)", true: "Sempre somar Força", false: "Nunca somar Força" };
 			// Aceita booleano ou texto ("true"/"false", como o <select> grava): senão a ficha mostraria "Automático"
@@ -105,9 +115,13 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 
 		// Potential consumption targets
 		context.abilityConsumptionTargets = this._getItemConsumptionTargets(context.item);
+		// Alvo gravado que não está na lista (item fora de personagem, alvo apagado): continua escolhido em vez de sumir ao salvar
+		const target = context.system.consume?.target;
+		if (target && !(target in context.abilityConsumptionTargets)) context.abilityConsumptionTargets = { ...context.abilityConsumptionTargets, [target]: `${target} (fora desta ficha)` };
 
 		// Action Details
 		context.hasAttackRoll = this.item.hasAttack;
+		context.touchAuto = ["msak", "rsak"].includes(this.item.system.actionType); // magia com ataque já é de toque
 		context.isHealing = context.system.actionType === "heal";
 		context.isFlatDC = foundry.utils.getProperty(context.item, "system.save.scaling") === "flat";
 		context.isLine = ["line", "wall"].includes(context.system.target?.type);
@@ -139,7 +153,7 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 	 */
 	_getItemConsumptionTargets(item) {
 		const consume = item.system.consume || {};
-		if (!consume.type) return [];
+		if (!consume.type) return {};
 		const actor = this.item.actor;
 		if (!actor) return {};
 
@@ -180,7 +194,7 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 		// Materials
 		else if (consume.type === "material") {
 			return actor.items.reduce((obj, i) => {
-				if (["consumable", "loot"].includes(i.type) && !i.system.activation) {
+				if (["consumable", "loot"].includes(i.type) && !i.system.activation?.type) {
 					obj[i.id] = `${i.name} (${i.system.quantity})`;
 				}
 				return obj;
@@ -344,6 +358,7 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 					return ui.notifications.warn("Managing Active Effects within an Owned Item is not currently supported and will be added in a subsequent update.");
 				ActiveEffect5e.onManageActiveEffect(ev, this.item);
 			});
+			for (const b of html.querySelectorAll("[data-media-pick]")) b.addEventListener("click", async () => { const field = b.parentElement.querySelector("input"); const src = await pickFile(b.dataset.mediaPick, field.value); if (src) { field.value = src; field.dispatchEvent(new Event("change", { bubbles: true })); } });
 			// Metamagias da magia (lista): + adiciona uma linha; lixeira apaga (confirma; Shift apaga direto)
 			html.querySelector("[data-metamagic-add]")?.addEventListener("click", async (ev) => {
 				ev.preventDefault();
@@ -357,12 +372,18 @@ export default class ItemSheet5e extends foundry.applications.api.HandlebarsAppl
 				updates[`flags.trpg.metamagics.${foundry.utils.randomID()}`] = { name: "", pm: 1, sort: Date.now() };
 				await this.item.update(updates);
 			});
+			// Escolher uma metamagia do livro na lista já preenche o custo em PM
+			for (const inp of html.querySelectorAll(".trpg-metamagic-row input[type=text]")) inp.addEventListener("change", () => {
+				const known = METAMAGIAS.find((m) => m.name === inp.value);
+				const pm = inp.closest(".trpg-metamagic-row")?.querySelector("input[type=number]");
+				if (known && pm) pm.value = known.pm;
+			});
 			for (const btn of html.querySelectorAll("[data-metamagic-delete]")) btn.addEventListener("click", async (ev) => {
 				ev.preventDefault();
 				const id = btn.dataset.metamagicDelete;
 				const m = this.item.metamagics.find((x) => x.id === id);
 				if (!m || !(await confirmDelete(m.name || "esta metamagia", ev, "metamagia"))) return;
-				const updates = { [`flags.trpg.metamagics.-=${id}`]: null };
+				const updates = id === "bastao" ? { "flags.trpg.-=rod": null } : { [`flags.trpg.metamagics.-=${id}`]: null };
 				if (id === "legado") Object.assign(updates, { "flags.trpg.-=metamagic": null, "flags.trpg.-=metamagicPM": null });
 				await this.item.update(updates);
 			});

@@ -1,3 +1,10 @@
+/** Chave de tradução do tipo do item (ou, para consumível, do tipo de consumível). */
+export function itemTypeKey(item, consumable = false) {
+	if (consumable) return CONFIG.TRPG.consumableTypes[item.system.consumableType] ?? "TRPG.ItemTypeConsumable";
+	const type = item.type === "backpack" ? "container" : item.type;
+	return `TRPG.ItemType${type.charAt(0).toUpperCase()}${type.slice(1)}`;
+}
+
 /**
  * A specialized Dialog subclass for ability usage
  * @type {Dialog}
@@ -24,11 +31,11 @@ export default class AbilityUseDialog {
 		// Prepare dialog form data
 		const data = {
 			item: item,
-			title: game.i18n.format("TRPG.AbilityUseHint", { type: game.i18n.localize(`TRPG.ItemType${item.type.capitalize()}`), name: item.name }),
+			title: game.i18n.format("TRPG.AbilityUseHint", { type: game.i18n.localize(itemTypeKey(item)), name: item.name }),
 			note: this._getAbilityUseNote(item, uses, recharge),
 			consumeSpellSlot: false,
 			consumeRecharge: recharges,
-			consumeResource: !!itemData.consume.target,
+			consumeResource: !!itemData.consume.target && itemData.consume.type !== "ammo", // munição sai ao rolar o ataque
 			consumeUses: uses.per && uses.max > 0,
 			canUse: recharges ? recharge.charged : sufficientUses,
 			createTemplate: foundry.documents.RegionDocument.canUserCreate(game.user) && item.hasAreaTarget,
@@ -120,7 +127,7 @@ export default class AbilityUseDialog {
 		// Abilities which use Recharge
 		if (!!recharge.value) {
 			return game.i18n.format(recharge.charged ? "TRPG.AbilityUseChargedHint" : "TRPG.AbilityUseRechargeHint", {
-				type: game.i18n.localize(`TRPG.ItemType${item.type.capitalize()}`),
+				type: game.i18n.localize(itemTypeKey(item)),
 			});
 		}
 
@@ -134,7 +141,7 @@ export default class AbilityUseDialog {
 			else if (item.system.quantity === 1 && uses.autoDestroy) str = "TRPG.AbilityUseConsumableDestroyHint";
 			else if (item.system.quantity > 1) str = "TRPG.AbilityUseConsumableQuantityHint";
 			return game.i18n.format(str, {
-				type: game.i18n.localize(`TRPG.Consumable${item.system.consumableType.capitalize()}`),
+				type: game.i18n.localize(itemTypeKey(item, true)),
 				value: uses.value,
 				quantity: item.system.quantity,
 				max: uses.max,
@@ -145,7 +152,7 @@ export default class AbilityUseDialog {
 		// Other Items
 		else {
 			return game.i18n.format("TRPG.AbilityUseNormalHint", {
-				type: game.i18n.localize(`TRPG.ItemType${item.type.capitalize()}`),
+				type: game.i18n.localize(itemTypeKey(item)),
 				value: uses.value,
 				max: uses.max,
 				per: CONFIG.TRPG.limitedUsePeriods[uses.per],

@@ -22,7 +22,7 @@ export default class ActorSensesConfig extends ConfigSheet {
 
 	/** @inheritdoc */
 	_prepareContext(options) {
-		const senses = this.document.system.attributes.senses;
+		const senses = this.document._source.system.attributes.senses; // valor base, sem efeitos ativos
 		const data = {
 			senses: {},
 			special: senses.special ?? "",

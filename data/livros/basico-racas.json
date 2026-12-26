@@ -1,0 +1,802 @@
+{
+	"book": "basico",
+	"bookName": "Módulo Básico",
+	"races": [
+		{
+			"id": "anao",
+			"name": "Anão",
+			"page": 32,
+			"abilities": {
+				"con": 4,
+				"wis": 2,
+				"dex": -2
+			},
+			"size": "med",
+			"speed": 6,
+			"senses": {
+				"darkvision": 18
+			},
+			"language": "dwarvish",
+			"traits": [
+				{
+					"id": "passo-firme",
+					"name": "Passo firme",
+					"summary": "Deslocamento 6m, que nunca diminui por armadura ou excesso de carga."
+				},
+				{
+					"id": "escuro",
+					"name": "Visão no escuro",
+					"summary": "Enxerga no escuro a até 18m, em preto e branco, e ignora camuflagem por escuridão, inclusive a total."
+				},
+				{
+					"id": "resistente",
+					"name": "Resistente",
+					"summary": "+4 em testes de resistência contra venenos e magia.",
+					"fx": [
+						{
+							"target": "save",
+							"value": 4,
+							"when": "contra venenos e magia"
+						}
+					]
+				},
+				{
+					"id": "machados-martelos",
+					"name": "Machados e martelos",
+					"summary": "Todos os machados e martelos são armas simples para você."
+				},
+				{
+					"id": "contra-grandes",
+					"name": "Defesa contra grandes",
+					"summary": "+4 na CA contra adversários de tamanho Grande ou maior.",
+					"fx": [
+						{
+							"target": "ac",
+							"value": 4,
+							"when": "contra tamanho Grande ou maior",
+							"vs": {
+								"size": [
+									"lg",
+									"col"
+								]
+							}
+						}
+					]
+				},
+				{
+					"id": "pedra-metal",
+					"name": "Pedra e metal",
+					"summary": "+2 em perícias de Inteligência ou Sabedoria ligadas a pedra e metal.",
+					"fx": [
+						{
+							"target": "skill",
+							"value": 2,
+							"when": "pedra ou metal, em perícia de Int ou Sab"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "elfo",
+			"name": "Elfo",
+			"page": 33,
+			"abilities": {
+				"dex": 4,
+				"int": 2,
+				"con": -2
+			},
+			"size": "med",
+			"speed": 9,
+			"senses": {
+				"lowLight": true
+			},
+			"language": "elvish",
+			"traits": [
+				{
+					"id": "penumbra",
+					"name": "Visão na penumbra",
+					"summary": "Ignora camuflagem por escuridão (não a total) e enxerga o dobro da distância com pouca luz."
+				},
+				{
+					"id": "mente-elfica",
+					"name": "Mente élfica",
+					"summary": "+4 em Vontade contra encantamentos; imune à magia sono.",
+					"fx": [
+						{
+							"target": "save.will",
+							"value": 4,
+							"when": "contra encantamentos"
+						}
+					]
+				},
+				{
+					"id": "sentidos",
+					"name": "Magia e sentidos",
+					"summary": "+4 em Identificar Magia e Percepção.",
+					"fx": [
+						{
+							"target": "skill.ide",
+							"value": 4
+						},
+						{
+							"target": "skill.prc",
+							"value": 4
+						}
+					]
+				},
+				{
+					"id": "magia-arcana",
+					"name": "Dom arcano",
+					"summary": "+2 na CD das suas magias arcanas.",
+					"fx": [
+						{
+							"target": "dc.list.arcana",
+							"value": 2
+						}
+					]
+				},
+				{
+					"id": "armas-elficas",
+					"name": "Armas élficas",
+					"summary": "Sabe usar espadas curtas e longas, floretes e arcos; recebe Foco em Arma para uma delas.",
+					"feats": [
+						"Foco em Arma"
+					],
+					"feature": "espada curta, espada longa, florete ou arco"
+				}
+			]
+		},
+		{
+			"id": "goblin",
+			"name": "Goblin",
+			"page": 34,
+			"abilities": {
+				"dex": 4,
+				"con": 2,
+				"cha": -2
+			},
+			"size": "sm",
+			"speed": 9,
+			"senses": {
+				"darkvision": 18
+			},
+			"language": "goblin",
+			"traits": [
+				{
+					"id": "escuro",
+					"name": "Visão no escuro",
+					"summary": "Enxerga no escuro a até 18m, em preto e branco, e ignora camuflagem por escuridão, inclusive a total."
+				},
+				{
+					"id": "estomago",
+					"name": "Estômago de goblin",
+					"summary": "+4 em Fortitude contra doenças e venenos; não testa por comida estragada.",
+					"fx": [
+						{
+							"target": "save.fortitude",
+							"value": 4,
+							"when": "contra doenças e venenos"
+						}
+					]
+				},
+				{
+					"id": "maos-leves",
+					"name": "Mãos leves",
+					"summary": "+4 em Ladinagem e em um Ofício à sua escolha.",
+					"fx": [
+						{
+							"target": "skill.lad",
+							"value": 4
+						}
+					],
+					"pick": {
+						"kind": "oficio",
+						"count": 1,
+						"value": 4
+					}
+				}
+			]
+		},
+		{
+			"id": "halfling",
+			"name": "Halfling",
+			"page": 35,
+			"abilities": {
+				"dex": 4,
+				"cha": 2,
+				"str": -2
+			},
+			"size": "sm",
+			"speed": 6,
+			"senses": {},
+			"language": "halfling",
+			"traits": [
+				{
+					"id": "sorte",
+					"name": "Sorte",
+					"summary": "+2 em todos os testes de resistência.",
+					"fx": [
+						{
+							"target": "save",
+							"value": 2
+						}
+					]
+				},
+				{
+					"id": "arremesso",
+					"name": "Arremesso",
+					"summary": "+1 no ataque com armas de arremesso e fundas.",
+					"fx": [
+						{
+							"target": "attack.ranged",
+							"value": 1,
+							"when": "arma de arremesso ou funda"
+						}
+					]
+				},
+				{
+					"id": "agil",
+					"name": "Ágil",
+					"summary": "Atletismo usa Destreza no lugar de Força.",
+					"sets": {
+						"skill.ath": "dex"
+					}
+				},
+				{
+					"id": "inocente",
+					"name": "Cara de inocente",
+					"summary": "+4 em Enganação.",
+					"fx": [
+						{
+							"target": "skill.eng",
+							"value": 4
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "humano",
+			"name": "Humano",
+			"page": 36,
+			"abilities": {},
+			"abilityChoice": {
+				"count": 2,
+				"value": 2
+			},
+			"size": "med",
+			"speed": 9,
+			"senses": {},
+			"language": "",
+			"extraSkills": 2,
+			"extraFeats": 2,
+			"traits": [
+				{
+					"id": "versatil",
+					"name": "Versátil",
+					"summary": "2 perícias treinadas extras, de qualquer classe, e 2 talentos adicionais."
+				}
+			]
+		},
+		{
+			"id": "lefou",
+			"name": "Lefou",
+			"page": 37,
+			"abilities": {},
+			"abilityChoice": {
+				"count": 2,
+				"value": 2,
+				"except": [
+					"cha"
+				]
+			},
+			"size": "med",
+			"speed": 9,
+			"senses": {
+				"darkvision": 18
+			},
+			"language": "",
+			"traits": [
+				{
+					"id": "monstro",
+					"name": "Monstro",
+					"summary": "Não conta como humano nem humanoide: imune ao que só afeta essas criaturas."
+				},
+				{
+					"id": "escuro",
+					"name": "Visão no escuro",
+					"summary": "Enxerga no escuro a até 18m, em preto e branco, e ignora camuflagem por escuridão, inclusive a total."
+				},
+				{
+					"id": "talentos-tormenta",
+					"name": "Talentos da Tormenta",
+					"summary": "2 talentos da Tormenta adicionais, sem perder Carisma por eles.",
+					"extraFeats": {
+						"count": 2,
+						"category": "tormenta"
+					}
+				},
+				{
+					"id": "deformidade",
+					"name": "Deformidade",
+					"summary": "Um defeito físico que dá vantagem.",
+					"options": [
+						{
+							"id": "articulacoes",
+							"name": "articulações flexíveis",
+							"summary": "+4 em Acrobacia.",
+							"fx": [
+								{
+									"target": "skill.acr",
+									"value": 4
+								}
+							]
+						},
+						{
+							"id": "dedos-rigidos",
+							"name": "dedos rígidos",
+							"summary": "Deslocamento de escalada 4,5m.",
+							"fx": [
+								{
+									"target": "speed.climb",
+									"value": 4.5
+								}
+							]
+						},
+						{
+							"id": "dentes-afiados",
+							"name": "dentes afiados",
+							"summary": "+4 em Intimidação.",
+							"fx": [
+								{
+									"target": "skill.inti",
+									"value": 4
+								}
+							]
+						},
+						{
+							"id": "maos-membranosas",
+							"name": "mãos membranosas",
+							"summary": "Deslocamento de natação 4,5m.",
+							"fx": [
+								{
+									"target": "speed.swim",
+									"value": 4.5
+								}
+							]
+						},
+						{
+							"id": "olhos-vermelhos",
+							"name": "olhos vermelhos",
+							"summary": "+4 em Percepção.",
+							"fx": [
+								{
+									"target": "skill.prc",
+									"value": 4
+								}
+							]
+						},
+						{
+							"id": "pele-rigida",
+							"name": "pele rígida",
+							"summary": "+1 na CA.",
+							"fx": [
+								{
+									"target": "ac",
+									"value": 1
+								}
+							]
+						}
+					]
+				},
+				{
+					"id": "afinidade",
+					"name": "Afinidade com a Tormenta",
+					"summary": "Não recebe níveis negativos causados pela Tormenta ou seus habitantes."
+				}
+			]
+		},
+		{
+			"id": "minotauro",
+			"name": "Minotauro",
+			"page": 38,
+			"abilities": {
+				"str": 4,
+				"con": 2,
+				"cha": -2
+			},
+			"size": "med",
+			"speed": 9,
+			"senses": {},
+			"language": "taurico",
+			"traits": [
+				{
+					"id": "couro",
+					"name": "Couro rígido",
+					"summary": "+1 na CA.",
+					"fx": [
+						{
+							"target": "ac",
+							"value": 1
+						}
+					]
+				},
+				{
+					"id": "chifres",
+					"name": "Chifres",
+					"summary": "Ataque natural (1d6, x2, perfuração). Pode atacar com eles além do normal na rodada, com –4 em todos os ataques.",
+					"fx": [
+						{
+							"target": "attack",
+							"value": -4,
+							"when": "atacando também com os chifres"
+						}
+					],
+					"weapon": {
+						"name": "Chifres",
+						"damage": "1d6",
+						"crit": "x2",
+						"type": "piercing"
+					}
+				},
+				{
+					"id": "faro",
+					"name": "Faro",
+					"summary": "+4 em Sobrevivência para rastrear pelo faro; percebe criaturas a até 9m.",
+					"fx": [
+						{
+							"target": "skill.sur",
+							"value": 4,
+							"when": "rastrear pelo faro"
+						}
+					]
+				},
+				{
+					"id": "logica",
+					"name": "Lógica labiríntica",
+					"summary": "+8 em Sobrevivência para não se perder.",
+					"fx": [
+						{
+							"target": "skill.sur",
+							"value": 8,
+							"when": "para não se perder"
+						}
+					]
+				},
+				{
+					"id": "medo-altura",
+					"name": "Medo de altura",
+					"summary": "A 3m ou menos de uma queda de 3m ou mais: –4 em jogadas e testes, e nenhuma ação que exija concentração.",
+					"fx": [
+						{
+							"target": "all",
+							"value": -4,
+							"when": "perto de queda de 3m ou mais"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "qareen",
+			"name": "Qareen",
+			"page": 39,
+			"abilities": {
+				"cha": 4,
+				"int": 2,
+				"wis": -2
+			},
+			"size": "med",
+			"speed": 9,
+			"senses": {},
+			"language": "",
+			"traits": [
+				{
+					"id": "natureza-magica",
+					"name": "Natureza mágica",
+					"summary": "+4 em Identificar Magia.",
+					"fx": [
+						{
+							"target": "skill.ide",
+							"value": 4
+						}
+					]
+				},
+				{
+					"id": "desejos",
+					"name": "Desejos",
+					"summary": "1 vez por dia, lança uma magia sem gastar PM (ou sem esquecê-la) se alguém pedir na mesma rodada.",
+					"uses": {
+						"max": 1,
+						"per": "day"
+					}
+				},
+				{
+					"id": "pequenos-desejos",
+					"name": "Pequenos desejos",
+					"summary": "Lança qualquer truque arcano, mas só quando outra pessoa pede."
+				},
+				{
+					"id": "voo",
+					"name": "Voo",
+					"summary": "Lança a magia voo 1 vez por dia.",
+					"uses": {
+						"max": 1,
+						"per": "day"
+					}
+				},
+				{
+					"id": "descendencia",
+					"name": "Descendência",
+					"summary": "Resistência conforme o elemento do ancestral.",
+					"options": [
+						{
+							"id": "agua",
+							"name": "água",
+							"summary": "Resistência a ácido e frio 5.",
+							"fx": [
+								{
+									"target": "re.acid",
+									"value": 5
+								},
+								{
+									"target": "re.cold",
+									"value": 5
+								}
+							]
+						},
+						{
+							"id": "ar",
+							"name": "ar",
+							"summary": "Resistência a eletricidade e sônico 5.",
+							"fx": [
+								{
+									"target": "re.lightning",
+									"value": 5
+								},
+								{
+									"target": "re.thunder",
+									"value": 5
+								}
+							]
+						},
+						{
+							"id": "fogo",
+							"name": "fogo",
+							"summary": "Resistência a fogo 5.",
+							"fx": [
+								{
+									"target": "re.fire",
+									"value": 5
+								}
+							]
+						},
+						{
+							"id": "terra",
+							"name": "terra",
+							"summary": "Redução de dano 3/cortante ou perfurante.",
+							"fx": [
+								{
+									"target": "rd",
+									"value": 3,
+									"unless": "cortante ou perfurante"
+								}
+							]
+						},
+						{
+							"id": "luz",
+							"name": "luz",
+							"summary": "Resistência a eletricidade 10.",
+							"fx": [
+								{
+									"target": "re.lightning",
+									"value": 10
+								}
+							]
+						},
+						{
+							"id": "trevas",
+							"name": "trevas",
+							"summary": "Resistência a ácido e energia negativa 5.",
+							"fx": [
+								{
+									"target": "re.acid",
+									"value": 5
+								},
+								{
+									"target": "re.necrotic",
+									"value": 5
+								}
+							]
+						}
+					]
+				},
+				{
+					"id": "marca",
+					"name": "Marca de Wynna",
+					"summary": "Marca visível no corpo que denuncia a raça."
+				}
+			]
+		},
+		{
+			"id": "gnomo",
+			"name": "Gnomo",
+			"page": 40,
+			"abilities": {
+				"int": 4,
+				"con": 2,
+				"str": -2
+			},
+			"size": "sm",
+			"speed": 6,
+			"senses": {
+				"lowLight": true
+			},
+			"language": "",
+			"traits": [
+				{
+					"id": "penumbra",
+					"name": "Visão na penumbra",
+					"summary": "Ignora camuflagem por escuridão (não a total) e enxerga o dobro da distância com pouca luz."
+				},
+				{
+					"id": "perspicaz",
+					"name": "Perspicaz",
+					"summary": "+4 em Intuição e Ofício (alquimia).",
+					"fx": [
+						{
+							"target": "skill.intu",
+							"value": 4
+						},
+						{
+							"target": "skill.ofiAlq",
+							"value": 4
+						}
+					]
+				},
+				{
+					"id": "contra-grandes",
+					"name": "Defesa contra grandes",
+					"summary": "+4 na CA contra adversários de tamanho Grande ou maior.",
+					"fx": [
+						{
+							"target": "ac",
+							"value": 4,
+							"when": "contra tamanho Grande ou maior",
+							"vs": {
+								"size": [
+									"lg",
+									"col"
+								]
+							}
+						}
+					]
+				},
+				{
+					"id": "animais",
+					"name": "Fala com animais",
+					"summary": "Comunica-se livremente com animais (como a magia falar com animais)."
+				},
+				{
+					"id": "magias-gnomicas",
+					"name": "Magias gnômicas",
+					"summary": "Com Carisma 10 ou mais, lança livremente globos de luz, som fantasma e prestidigitação."
+				}
+			]
+		},
+		{
+			"id": "meio-elfo",
+			"name": "Meio-elfo",
+			"page": 40,
+			"abilities": {
+				"dex": 2
+			},
+			"abilityChoice": {
+				"count": 1,
+				"value": 2,
+				"except": [
+					"con",
+					"dex"
+				]
+			},
+			"size": "med",
+			"speed": 9,
+			"senses": {
+				"lowLight": true
+			},
+			"language": "elvish",
+			"extraSkills": 1,
+			"extraFeats": 1,
+			"note": "Regra opcional: por padrão, meio-elfos usam os traços dos elfos (p. 40).",
+			"traits": [
+				{
+					"id": "penumbra",
+					"name": "Visão na penumbra",
+					"summary": "Ignora camuflagem por escuridão (não a total) e enxerga o dobro da distância com pouca luz."
+				},
+				{
+					"id": "adaptavel",
+					"name": "Adaptável",
+					"summary": "1 talento e 1 perícia treinada extra, de qualquer classe."
+				},
+				{
+					"id": "mente-elfica",
+					"name": "Sangue élfico",
+					"summary": "+2 em Vontade contra encantamentos.",
+					"fx": [
+						{
+							"target": "save.will",
+							"value": 2,
+							"when": "contra encantamentos"
+						}
+					]
+				},
+				{
+					"id": "sentidos",
+					"name": "Magia e sentidos",
+					"summary": "+2 em Identificar Magia e Percepção.",
+					"fx": [
+						{
+							"target": "skill.ide",
+							"value": 2
+						},
+						{
+							"target": "skill.prc",
+							"value": 2
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "meio-orc",
+			"name": "Meio-orc",
+			"page": 41,
+			"abilities": {
+				"str": 2
+			},
+			"abilityChoice": {
+				"count": 1,
+				"value": 2,
+				"except": [
+					"int",
+					"cha",
+					"str"
+				]
+			},
+			"size": "med",
+			"speed": 9,
+			"senses": {
+				"darkvision": 18
+			},
+			"language": "orc",
+			"traits": [
+				{
+					"id": "escuro",
+					"name": "Visão no escuro",
+					"summary": "Enxerga no escuro a até 18m, em preto e branco, e ignora camuflagem por escuridão, inclusive a total."
+				},
+				{
+					"id": "duro",
+					"name": "Duro de Matar",
+					"summary": "Recebe o talento Duro de Matar.",
+					"feats": [
+						"Duro de Matar"
+					]
+				},
+				{
+					"id": "ameacador",
+					"name": "Ameaçador",
+					"summary": "+4 em Intimidação.",
+					"fx": [
+						{
+							"target": "skill.inti",
+							"value": 4
+						}
+					]
+				}
+			]
+		}
+	]
+}

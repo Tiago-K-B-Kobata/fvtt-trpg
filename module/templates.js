@@ -24,6 +24,7 @@ export const preloadHandlebarsTemplates = async function () {
 
 		// Actor Sheet Partials
 		"systems/trpg/templates/actors/parts/actor-traits.html",
+		"systems/trpg/templates/actors/parts/actor-turn.html",
 		"systems/trpg/templates/actors/parts/actor-inventory.html",
 		"systems/trpg/templates/actors/parts/actor-features.html",
 		"systems/trpg/templates/actors/parts/actor-spellbook.html",
@@ -35,7 +36,9 @@ export const preloadHandlebarsTemplates = async function () {
 
 		// Item Sheet Partials
 		"systems/trpg/templates/items/parts/item-action.html",
+		"systems/trpg/templates/items/parts/item-lasting.html",
 		"systems/trpg/templates/items/parts/item-activation.html",
+		"systems/trpg/templates/items/parts/item-media.html",
 		"systems/trpg/templates/items/parts/item-description.html",
 		"systems/trpg/templates/items/parts/item-mountable.html",
 	]);

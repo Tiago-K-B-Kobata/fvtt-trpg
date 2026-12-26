@@ -17,7 +17,7 @@ export default class ProficiencySelector extends TraitSelector {
 
 	/** @inheritdoc */
 	async _prepareContext() {
-		const attr = foundry.utils.getProperty(this.document, this.attribute);
+		const attr = foundry.utils.getProperty(this.document._source ?? this.document, this.attribute);
 		const value = this.options.valueKey ? foundry.utils.getProperty(attr, this.options.valueKey) ?? [] : attr;
 
 		this.options.choices = CONFIG.TRPG[`${this.options.type}Proficiencies`];

@@ -1,6 +1,11 @@
+import { applyLook } from "../../aparencia-ui.js";
+import { explainWords } from "../../consulta.js";
 import ActiveEffect5e from "../../active-effect.js";
 import { enhanceA11y, widenForScale } from "../../a11y.js";
-import { durationData, durationOf, roundsStatus } from "../../combat-rules.js";
+import { durationOf, roundsStatus } from "../../combat-rules.js";
+import { applyCondition } from "../../condition-effects.js";
+import { critThreshold } from "../../efeitos.js";
+import { dropUntouchedOverrides, dropVitalTotals, vitalInputs } from "../../form-overrides.js";
 import ActorArmorConfig from "../../apps/actor-armor.js";
 import ActorSheetFlags from "../../apps/actor-flags.js";
 import ActorTypeConfig from "../../apps/actor-type.js";
@@ -8,12 +13,25 @@ import ActorMovementConfig from "../../apps/movement-config.js";
 import ProficiencySelector from "../../apps/proficiency-selector.js";
 import PropertyAttribution from "../../apps/property-attribution.js";
 import ActorSensesConfig from "../../apps/senses-config.js";
+import { ailmentView, onHazardAct, openAbilityDamage } from "../../apps/perigos.js";
+import { ailmentsHTML } from "../../perigos-ui.js";
+import { exportSheet, openImport } from "../../ficha-arquivo.js";
+import { onEditImage } from "../../apps/icon-picker.js";
 import ForgeApp from "../../apps/forge.js";
-import SpellCompendium from "../../apps/spell-compendium.js";
+import { openSpellBuilder } from "../../apps/spell-builder.js";
+import SpellCompendium, { updateSpellsFromAcervo } from "../../apps/spell-compendium.js";
 import TraitSelector from "../../apps/trait-selector.js";
 import { confirmDelete } from "../../confirm-delete.js";
+import { bindFeatFilter, bindSkillFilter, plain } from "../../filtros.js";
 import { bindHeaderMode } from "../../header-mode.js";
-import { CONDITIONS, flagList, hasDice, sizeModifiers, spellCost } from "../../rules.js";
+import { applySheetMode, applyViewer, fitName, readSheetMode, sheetMode, writeSheetMode } from "../../modo-ficha.js";
+import { usePower } from "../../poderes.js";
+import { bindTurn, turnGroups } from "../../turno.js";
+import { turnView } from "../../acoes.js";
+import { bindTurnBar, turnBarHTML } from "../../turno-barra.js";
+import { bindPoints, pointsHTML } from "../../pontos-acao-ui.js";
+import { givePoint, options as pointOptions, pointsOf, resistable, spendPoint } from "../../pontos-acao.js";
+import { CONDITIONS, flagList, hasDice, mpPoolLabels, sizeModifiers, spellCost } from "../../rules.js";
 import Item5e from "../../item/entity.js";
 import Actor5e from "../entity.js";
 
@@ -41,7 +59,7 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 	/* -------------------------------------------- */
 
 	/** @override */
-	static DEFAULT_OPTIONS = { classes: ["dnd5e", "sheet", "actor", "trpg-modern"], form: { submitOnChange: true } };
+	static DEFAULT_OPTIONS = { classes: ["dnd5e", "sheet", "actor", "trpg-modern"], form: { submitOnChange: true }, actions: { openRules: () => void import("../../apps/consulta.js").then((m) => m.default.open()), openLook: function () { void import("../../apps/aparencia.js").then((m) => m.default.open(this.actor)); }, editImage: onEditImage, exportSheet() { exportSheet(this.actor); }, importSheet() { return openImport(this.actor); } } };
 	static PARTS = {
 		sheet: {
 			template: "systems/trpg/templates/sheet-body.html",
@@ -60,10 +78,70 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 
 	/* -------------------------------------------- */
 
+	/** Menu ⋮ da janela: exportar e importar a ficha. */
+	_getHeaderControls() {
+		const mine = !this.actor.isOwner ? [] : [
+			{ icon: "fas fa-palette", label: "Aparência e falas", action: "openLook" },
+			{ icon: "fas fa-book-open", label: "Consulta rápida", action: "openRules" },
+			{ icon: "fas fa-file-export", label: "Exportar ficha", action: "exportSheet" },
+			...(this.actor.isToken ? [] : [{ icon: "fas fa-file-import", label: "Importar ficha", action: "importSheet" }]),
+		];
+		return [...super._getHeaderControls(), ...mine];
+	}
+
 	/** @override */
 	get template() {
 		if (!game.user.isGM && this.actor.limited) return "systems/trpg/templates/actors/limited-sheet.html";
 		return `systems/trpg/templates/actors/${this.actor.type}-sheet.html`;
+	}
+
+	/* -------------------------------------------- */
+
+	/** @override */
+	_processFormData(event, form, formData) {
+		return dropVitalTotals(dropUntouchedOverrides(super._processFormData(event, form, formData), this.actor.overrides, this.actor), this.actor, this._sheetMode === "play");
+	}
+
+	/* -------------------------------------------- */
+
+	/**
+	 * Linha de arma com o que de fato rola (ataque, dano, crítico), igual na ficha de personagem e na de NPC.
+	 * @protected
+	 */
+	_weaponRow(w) {
+		const realItem = this.actor.items.get(w._id);
+		const thr = realItem ? critThreshold(this.actor, realItem) : w.system.critical?.threshold || 20;
+		const mult = w.system.critical?.multiplier || 2;
+		const critRange = thr < 20 ? `${thr}-20` : "20";
+		// Mostra o que de fato rola: fórmula + ½ nível + For do dano automático (mesma conta da rolagem)
+		const ex = realItem?.weaponAutoDamageExtras?.() ?? { halfLevel: 0, str: 0 };
+		const extraTxt = [ex.halfLevel, ex.str].filter((n) => n).map((n) => (n > 0 ? ` + ${n}` : ` - ${-n}`)).join("");
+		const dmgFormula = ((w.system.damage?.parts || []).map((p) => p[0]).filter(Boolean).join(" + ") || "—") + (extraTxt && w.system.damage?.parts?.length ? extraTxt : "");
+		return {
+			...w,
+			toHitLabel: w.labels?.toHit || "+0",
+			hasAttack: realItem ? realItem.hasAttack : true,
+			hasDamage: realItem ? realItem.hasDamage : Boolean(w.system.damage?.parts?.length),
+			critLabel: `${critRange}/×${mult}`,
+			damageFormula: extraTxt ? dmgFormula : w.labels?.damage || dmgFormula,
+			rangeLabel: w.labels?.range || (w.system.range?.value ? `${w.system.range.value} ${w.system.range.units || "m"}` : "Corpo-a-Corpo"),
+		};
+	}
+
+	/* -------------------------------------------- */
+
+	/** Pontos de ação para a faixa de "No seu turno" (module/pontos-acao-ui.js). */
+	_pointsView() {
+		const points = pointsOf(this.actor);
+		if (points === null) return null;
+		const turn = turnView(this.actor);
+		return { points, options: pointOptions(this.actor), effects: resistable(this.actor), actions: ["std", "move"].filter((k) => turn?.[k]), isGM: game.user.isGM, editable: this.isEditable, open: !!this._pointsOpen };
+	}
+
+	/** "play" ou "edit": escolha guardada deste jogador; ficha ainda vazia abre em edição. */
+	get _sheetMode() {
+		const empty = this.actor.type === "character" ? !this.actor.items.some((i) => i.type === "class") : !this.actor.items.size;
+		return sheetMode({ empty, stored: this._modeChoice ?? readSheetMode(this.actor.uuid), locked: game.settings.get("trpg", "lockSheets"), isGM: game.user.isGM });
 	}
 
 	/* -------------------------------------------- */
@@ -80,9 +158,14 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 			limited: this.actor.limited,
 			options: this.options,
 			editable: this.isEditable,
+			canBuildSpell: game.user.isGM,
 			cssClass: isOwner ? "editable" : "locked",
 			isCharacter: this.actor.type === "character",
 			isNPC: this.actor.type === "npc",
+			ailments: ailmentsHTML({ ...ailmentView(this.actor), editable: this.isEditable }),
+			toggles: this.actor.items.filter((i) => i.flags?.trpg?.toggle).map((i) => ({ id: i.id, name: i.name, active: Boolean(i.flags.trpg.active), uses: Number(i.system.uses?.max) > 0 ? `${i.system.uses.value ?? 0}/${i.system.uses.max}` : "" })),
+			mpPools: mpPoolLabels(this.actor.items.filter((i) => i.type === "class"), this.actor.flags?.trpg?.mpClass, this.actor.extraMpPools),
+			hasSpells: this.actor.items.some((i) => i.type === "spell"), // mostra PM e Grimório
 			config: CONFIG.TRPG,
 			rollData: this.actor.getRollData.bind(this.actor),
 		};
@@ -123,6 +206,7 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 			abl.tempNum = parseInt(rawTemp) || 0;
 			abl.isBuff = abl.tempNum > 0;
 			abl.isPenalty = abl.tempNum < 0;
+			abl.hurt = (Number(abl.damage) || 0) + (Number(abl.loss) || 0);
 		}
 
 		// Saving Throws (Tormenta RPG: 1/2 Level + Ability Mod + Outros)
@@ -144,7 +228,7 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 		// PV negativos (regra da mesa): selo no cartão de PV
 		const hpSt = actorData.system.attributes.hp ?? {};
 		context.hpState = hpSt.state === "morto" || hpSt.state === "negativo" ? hpSt.state : "";
-		context.hpStateLabel = hpSt.state === "morto" ? "Morto" : hpSt.state === "negativo" ? `Morre em ${hpSt.deathAt}` : "";
+		context.hpStateLabel = hpSt.state === "morto" ? (["construto", "mortoVivo"].includes(actorData.system.details?.type?.value) ? "Destruído" : "Morto") : hpSt.state === "negativo" ? `Morre em ${hpSt.deathAt}` : "";
 		context.hpStateHint = hpSt.state === "morto"
 			? `Chegou a ${hpSt.deathAt} PV (metade dos PV máximos, negativo): morto.`
 			: `PV 0 ou menos: ainda pode ser curado. Morre ao chegar a ${hpSt.deathAt} PV.`;
@@ -283,6 +367,23 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 		// Prepare owned items
 		this._prepareItems(context);
 
+		// "No seu turno" (module/turno.js) e modo jogar/editar (module/modo-ficha.js)
+		const ofType = (...types) => context.items.filter((i) => types.includes(i.type));
+		context.turn = turnGroups(
+			{
+				weapons: context.equippedWeapons ?? ofType("weapon").map((w) => this._weaponRow(w)),
+				spellbook: context.spellbook,
+				feats: ofType("feat"),
+				gear: ofType("consumable", "equipment", "backpack", "loot", "weapon"),
+			},
+			{ pm: mpCur + (Number(actorData.system.attributes.mp?.temp) || 0), expanded: (this._turnOpen ??= new Set()) }
+		);
+		context.turnBar = turnBarHTML(turnView(this.actor), { editable: this.isEditable });
+		context.actionPoints = pointsHTML(this._pointsView());
+		context.isPlaying = this._sheetMode === "play";
+		context.vitalMax = vitalInputs(this.actor, context.isPlaying);
+		context.canSwitchMode = this.isEditable && (game.user.isGM || !game.settings.get("trpg", "lockSheets"));
+
 		// Prepare active effects
 		context.effects = ActiveEffect5e.prepareActiveEffectCategories(this.actor.effects);
 
@@ -356,7 +457,7 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 		const senses = actorData.system.attributes.senses || {};
 		const tags = {};
 		for (let [k, label] of Object.entries(CONFIG.TRPG.senses)) {
-			const v = senses[k] ?? 0;
+			const v = (Number(senses[k]) || 0) + (this.actor.bookEffects?.sum?.([`sense.${k}`]).total ?? 0);
 			if (v === 0) continue;
 			tags[k] = `${game.i18n.localize(label)} ${v} ${senses.units}`;
 		}
@@ -377,7 +478,7 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 			let source = e.sourceName;
 			if (e.origin === this.actor.uuid) source = e.name;
 			if (!source) return arr;
-			const value = e.changes.reduce((n, change) => {
+			const value = (e.system?.changes ?? e.changes ?? []).reduce((n, change) => {
 				if (change.key !== target || !Number.isNumeric(change.value)) return n;
 				if (change.type !== "add") return n;
 				return n + Number(change.value);
@@ -652,7 +753,8 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 			spell.castingMode = castingMode;
 			spell.isPreparedMode = castingMode === "prepared";
 			spell.costPM = realSpell?.spellCostPM ?? (Number(spell.system.level) || 0);
-			spell.atWill = spell.costPM === 0 && (Number(spell.system.level) || 0) === 0;
+			spell.pmLeft = realSpell?.mpPool ? (Number(realSpell.mpPool.value) || 0) + (Number(realSpell.mpPool.temp) || 0) : undefined;
+			spell.atWill = spell.costPM === 0 && ((Number(spell.system.level) || 0) === 0 || Boolean(spell.flags?.trpg?.atWill));
 			spell.preparedCount = realSpell?.preparedCount ?? 0;
 			spell.isReady = spell.atWill || !spell.isPreparedMode || spell.preparedCount > 0;
 			spell.leftoverCopies = !spell.isPreparedMode && !spell.atWill && spell.preparedCount > 0;
@@ -800,6 +902,8 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 		for (const tab of html.querySelectorAll('[data-group="primary"][data-tab]')) {
 			tab.classList.toggle("active", tab.dataset.tab === active);
 		}
+		explainWords(html);
+		applyLook(html, this.actor.flags?.trpg?.look, { caster: Boolean(context?.hasSpells || context?.system?.details?.showSpells) });
 		// Cabeçalho compacto (automático em janela baixa + botão ▴/▾)
 		bindHeaderMode(html);
 		// Activate Item Filters
@@ -895,32 +999,65 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 
 		if (this.isEditable) injectActorSheet(this, html);
 
-		// Instant Skill Search & Trained-Only Filter (auto-expands matching accordions)
-		const skillSearch = html.querySelector("[data-skill-search]");
-		const trainedBtn = html.querySelector("[data-skill-trained-only]");
-		if (skillSearch || trainedBtn) {
-			const applySkillFilter = () => {
-				const query = (skillSearch?.value || "").trim().toLocaleLowerCase();
-				const onlyTrained = trainedBtn?.classList.contains("active") ?? false;
-				for (const li of html.querySelectorAll(".skills-list .skill")) {
-					const name = (li.querySelector(".skill-name")?.textContent || "").toLocaleLowerCase();
-					const isTrained = li.classList.contains("proficient");
-					const matchQuery = !query || name.includes(query);
-					const matchTrained = !onlyTrained || isTrained;
-					li.hidden = !(matchQuery && matchTrained);
-				}
-				for (const details of html.querySelectorAll("details.trpg-skill-accordion")) {
-					const visibleInside = details.querySelectorAll(".skill:not([hidden])").length;
-					if ((query || onlyTrained) && visibleInside > 0) details.open = true;
-				}
-			};
-			skillSearch?.addEventListener("input", applySkillFilter);
-			trainedBtn?.addEventListener("click", (ev) => {
+		for (const btn of html.querySelectorAll("[data-toggle-active]")) {
+			btn.addEventListener("click", (ev) => {
 				ev.preventDefault();
-				trainedBtn.classList.toggle("active");
-				applySkillFilter();
+				ev.stopPropagation();
+				if (this.isEditable) void this.actor.items.get(btn.dataset.toggleActive)?.toggleActive();
 			});
 		}
+
+		for (const btn of html.querySelectorAll("[data-repair]")) {
+			btn.addEventListener("click", async (ev) => {
+				ev.preventDefault();
+				ev.stopPropagation();
+				const item = this.isEditable && this.actor.items.get(btn.dataset.repair);
+				if (!item) return;
+				const ok = ev.shiftKey || (await foundry.applications.api.DialogV2.confirm({ window: { title: `Consertar ${item.name}` }, classes: ["dnd5e", "trpg-config-app"], content: `<p>${foundry.utils.escapeHTML(item.name)} volta a ter todos os PV.</p>`, rejectClose: false }));
+				if (ok) await item.update({ "flags.trpg.objDamage": 0 });
+			});
+		}
+
+		// No seu turno: mostrar mais, favoritos e iniciativa
+		bindTurnBar(html, this.actor);
+		bindPoints(html.querySelector("[data-action-points]"), {
+			read: () => this._pointsView(), spend: (id, choice) => spendPoint(this.actor, id, choice), give: (by) => givePoint(this.actor, by), onToggle: (open) => { this._pointsOpen = open; },
+		});
+		bindTurn(html, (this._turnOpen ??= new Set()));
+		for (const btn of html.querySelectorAll("[data-favorite]")) {
+			btn.addEventListener("click", (ev) => {
+				ev.preventDefault();
+				ev.stopPropagation();
+				const item = this.isEditable && this.actor.items.get(btn.dataset.favorite);
+				if (item) void item.setFlag("trpg", "favorite", !item.getFlag("trpg", "favorite"));
+			});
+		}
+		for (const btn of html.querySelectorAll("[data-roll-initiative]")) {
+			btn.addEventListener("click", (ev) => {
+				ev.preventDefault();
+				if (!this.actor.isOwner) return;
+				// Sem combate aberto o jogador não pode criar um: rola a perícia
+				if (game.combat || game.user.isGM) void this.actor.rollInitiative({ createCombatants: true });
+				else void this.actor.rollSkill("init", { event: ev });
+			});
+		}
+
+		// Modo jogar/editar
+		if (this.isEditable) applySheetMode(html, this._sheetMode);
+		applyViewer(html, { owner: this.actor.isOwner, editable: this.isEditable });
+		requestAnimationFrame(() => fitName(html));
+		html.querySelector("[data-sheet-mode]")?.addEventListener("click", async (ev) => {
+			ev.preventDefault();
+			await this.submit(); // o que ainda não foi gravado (campo em edição) não se perde
+			this._modeChoice = this._sheetMode === "play" ? "edit" : "play";
+			writeSheetMode(this.actor.uuid, this._modeChoice);
+			void this.render();
+		});
+
+		// Busca e filtros: o que o jogador digitou continua valendo quando a ficha se redesenha
+		this._listFilters ??= { skills: {}, feats: {} };
+		bindSkillFilter(html, this._listFilters.skills);
+		bindFeatFilter(html, this._listFilters.feats);
 
 		// Quick Spell Create by Selected Level in Spellbook Toolbar
 		const quickSpellBtn = html.querySelector("[data-quick-spell-create]");
@@ -937,6 +1074,23 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 				return this.actor.createEmbeddedDocuments("Item", [itemData], { renderSheet: true });
 			});
 		}
+
+		// Itens mágicos: usar um poder, revelar o que é, abrir o baú do grupo
+		for (const btn of html.querySelectorAll("[data-power]")) btn.addEventListener("click", async (ev) => {
+			ev.preventDefault(); ev.stopPropagation();
+			btn.disabled = true;
+			try { await usePower(this.actor.items.get(btn.closest("[data-item-id]").dataset.itemId), btn.dataset.power); } finally { btn.disabled = false; }
+		});
+		for (const btn of html.querySelectorAll("[data-identify]")) btn.addEventListener("click", async (ev) => {
+			ev.preventDefault(); ev.stopPropagation();
+			const item = this.actor.items.get(btn.closest("[data-item-id]").dataset.itemId);
+			const { identify, peek } = await import("../../bau.js");
+			const name = await peek(item);
+			if (!name) return void ui.notifications.warn("O item verdadeiro não está mais no compêndio do mestre.");
+			const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: `Revelar ${item.name}?` }, classes: ["dnd5e", "trpg-config-app"], content: `<p>De verdade é <strong>${foundry.utils.escapeHTML(name)}</strong>. A ficha passa a mostrar o nome, os números e os poderes.</p>`, yes: { label: "Revelar" }, no: { label: "Ainda não", default: true }, rejectClose: false });
+			if (ok === true) await identify(item);
+		});
+		html.querySelector("[data-open-chest]")?.addEventListener("click", async (ev) => { ev.preventDefault(); (await import("../../apps/tesouro.js")).default.open("chest"); });
 
 		// Forja (janela aberta pelo Inventário)
 		const forgeBtn = html.querySelector("[data-open-forge]");
@@ -962,6 +1116,25 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 			});
 		}
 
+		html.querySelector("[data-open-montador]")?.addEventListener("click", (ev) => {
+			ev.preventDefault();
+			openSpellBuilder(this.actor);
+		});
+		html.querySelector("[data-update-acervo]")?.addEventListener("click", (ev) => {
+			ev.preventDefault();
+			if (this.isEditable) void updateSpellsFromAcervo(this.actor);
+		});
+
+		// Venenos, doenças e dano de habilidade
+		html.querySelector("[data-ailments]")?.addEventListener("click", (ev) => {
+			const b = ev.target.closest("[data-hz-act]");
+			if (!b) return;
+			ev.preventDefault();
+			b.disabled = true;
+			void onHazardAct(b.dataset.hzAct, b.dataset.hzUuid).finally(() => { if (b.isConnected) b.disabled = false; });
+		});
+		for (const b of html.querySelectorAll("[data-hz-ability]")) b.addEventListener("click", (ev) => { ev.preventDefault(); if (this.isEditable) void openAbilityDamage(this.actor); });
+
 		// Negative Levels +/- Stepper
 		for (const btn of html.querySelectorAll("[data-neg-level-step]")) {
 			btn.addEventListener("click", async (ev) => {
@@ -972,33 +1145,6 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 				const next = Math.max(0, current + step);
 				await this.actor.setFlag("trpg", "negativeLevels", next);
 			});
-		}
-
-		// Talents / Features Search & Tag Filter
-		const featSearch = html.querySelector("[data-feat-search]");
-		const featTagBtns = html.querySelectorAll("[data-feat-tag]");
-		if (featSearch || featTagBtns.length) {
-			let activeTag = "";
-			const applyFeatFilter = () => {
-				const q = (featSearch?.value || "").trim().toLocaleLowerCase();
-				for (const li of html.querySelectorAll(".tab.features .item-list .item")) {
-					const name = (li.querySelector(".item-name h4")?.textContent || "").toLocaleLowerCase();
-					const tags = (li.dataset.tags || "").toLocaleLowerCase();
-					const matchQ = !q || name.includes(q) || tags.includes(q);
-					const matchTag = !activeTag || tags.split("|").includes(activeTag);
-					li.hidden = !(matchQ && matchTag);
-				}
-			};
-			featSearch?.addEventListener("input", applyFeatFilter);
-			for (const b of featTagBtns) {
-				b.addEventListener("click", (ev) => {
-					ev.preventDefault();
-					const t = (b.dataset.featTag || "").toLocaleLowerCase();
-					activeTag = activeTag === t ? "" : t;
-					featTagBtns.forEach((x) => x.classList.toggle("active", (x.dataset.featTag || "").toLocaleLowerCase() === activeTag && activeTag !== ""));
-					applyFeatFilter();
-				});
-			}
 		}
 
 		// Toggle "Recover on Rest" (↻) for Feature Items & Character Resources
@@ -1036,6 +1182,11 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 			addNoteBtn.addEventListener("click", async (ev) => {
 				ev.preventDefault();
 				const notes = foundry.utils.deepClone(this.actor.getFlag("trpg", "customNotes") || []);
+				// O que foi digitado e ainda não salvou entra junto (antes o bloco novo apagava)
+				for (const el of html.querySelectorAll("[data-custom-note-id]")) {
+					const n = notes.find((x) => x.id === el.dataset.customNoteId);
+					if (n) Object.assign(n, { title: el.querySelector("[data-note-title]")?.value ?? n.title, content: el.querySelector("[data-note-body]")?.value ?? n.content, open: el.open });
+				}
 				notes.push({ id: foundry.utils.randomID(), title: "Novo Bloco de Notas", content: "", open: true });
 				await this.actor.setFlag("trpg", "customNotes", notes);
 			});
@@ -1133,26 +1284,12 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 			const wasOn = this.actor.statuses?.has(id);
 			// Duração (menu): ao LIGAR com N rodadas, grava no efeito; no combate conta a partir de agora
 			const rounds = parseInt(this.element.querySelector("[data-condition-duration]")?.value) || 0;
-			// Com duração: cria a condição já com as rodadas (uma gravação só = um redesenho da ficha)
-			const AEClass = CONFIG.ActiveEffect?.documentClass;
-			if (!wasOn && rounds > 0 && typeof AEClass?.fromStatusEffect === "function") {
-				try {
-					const eff = await AEClass.fromStatusEffect(id);
-					eff.updateSource(durationData(rounds, game.combat));
-					return await AEClass.create(eff.toObject(), { parent: this.actor, keepId: true });
-				} catch (err) {
-					console.warn("TRPG | condição com duração: caindo para o modo de duas etapas", err);
-				}
-			}
-			const result = await this.actor.toggleStatusEffect(id);
-			if (wasOn || rounds <= 0) return result;
-			const fx = result instanceof foundry.documents.ActiveEffect ? result : this.actor.effects.find((e) => e.statuses?.has(id));
-			if (!fx) return result;
-			return fx.update(durationData(rounds, game.combat));
+			if (!wasOn && rounds > 0) return applyCondition(this.actor, id, rounds);
+			return this.actor.toggleStatusEffect(id);
 		});
 
 		// Manobras
-		on("[data-maneuver-roll]", (el, ev) => this.actor.rollManeuver(el.dataset.maneuverRoll, { event: ev }));
+		on("[data-maneuver-roll]", (el, ev) => this.actor.isOwner && this.actor.rollManeuver(el.dataset.maneuverRoll, { event: ev }));
 
 		// Condicionais
 		on("[data-conditional-add]", () => {
@@ -1167,7 +1304,7 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 		});
 
 		// Rolagens personalizadas
-		on("[data-custom-roll]", (el, ev) => this.actor.rollCustom(el.dataset.customRoll, { event: ev }));
+		on("[data-custom-roll]", (el, ev) => this.actor.isOwner && this.actor.rollCustom(el.dataset.customRoll, { event: ev }));
 		on("[data-custom-roll-add]", () => {
 			if (!editable) return;
 			const id = newId();
@@ -1209,11 +1346,12 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 		const spellFilterBtns = html.querySelectorAll("[data-spell-filter]");
 		if (spellSearch || spellFilterBtns.length) {
 			this._spellFilter ??= "all";
+			if (spellSearch && this._spellQuery) spellSearch.value = this._spellQuery;
 			const applySpellFilter = () => {
-				const q = (spellSearch?.value || "").trim().toLocaleLowerCase();
+				const q = plain(this._spellQuery);
 				for (const li of html.querySelectorAll(".trpg-spell-row")) {
 					const state = li.dataset.spellState;
-					const name = (li.querySelector(".item-name h4")?.textContent || "").toLocaleLowerCase();
+					const name = plain(li.querySelector(".item-name h4")?.textContent);
 					const okFilter = this._spellFilter === "all" || (this._spellFilter === "prepared" ? state !== "unprepared" : state === "unprepared");
 					li.hidden = !(okFilter && (!q || name.includes(q)));
 				}
@@ -1233,7 +1371,10 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 					applySpellFilter();
 				});
 			}
-			spellSearch?.addEventListener("input", applySpellFilter);
+			spellSearch?.addEventListener("input", () => {
+				this._spellQuery = spellSearch.value;
+				applySpellFilter();
+			});
 			applySpellFilter();
 		}
 
@@ -1275,8 +1416,9 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 		const input = event.target;
 		const value = input.value;
 		if (["+", "-"].includes(value[0])) {
-			let delta = parseFloat(value);
-			input.value = foundry.utils.getProperty(this.actor, input.name) + delta;
+			const current = Number(foundry.utils.getProperty(this.actor, input.name)) || 0;
+			const delta = Number(value.replace(/\s+/g, "").replace(",", ".")); // aceita "- 5"; só "-" não muda nada
+			input.value = current + (Number.isFinite(delta) ? delta : 0);
 		} else if (value[0] === "=") {
 			input.value = value.slice(1);
 		}
@@ -1322,6 +1464,7 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 	 */
 	_onCycleSkillProficiency(event) {
 		event.preventDefault();
+		if (this._sheetMode === "play") return; // jogando, treinar perícia sem querer não acontece
 		const field = event.currentTarget.previousElementSibling;
 		const skillName = field.parentElement.dataset.skill;
 		const source = this.actor._source.system.skills[skillName];
@@ -1391,7 +1534,7 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 				delete itemData.flags.trpg.preparedCosts;
 			delete itemData.flags.trpg.preparedPlanned;
 			const classId = itemData.flags.trpg.classId;
-			if (classId && this.actor.items.get(classId)?.type !== "class") delete itemData.flags.trpg.classId;
+			if (classId && this.actor.items.get(classId)?.type !== "class" && !this.actor.items.some((i) => i.type === "class" && i.flags?.trpg?.livro?.id === classId)) delete itemData.flags.trpg.classId;
 		}
 
 		if (itemData.system) {

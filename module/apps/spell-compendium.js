@@ -1,4 +1,4 @@
-import { acervoContext, acervoIcon, acervoItemData, bindAcervoUI } from "../acervo.js";
+import { acervoContext, acervoIcon, acervoItemData, acervoMatcher, acervoUpdate, bindAcervoUI } from "../acervo.js";
 import { enhanceA11y } from "../a11y.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -12,6 +12,33 @@ export async function loadAcervo() {
 		ACERVO_CACHE = await res.json();
 	}
 	return ACERVO_CACHE;
+}
+
+/**
+ * Magias do grimório que vieram do livro: completa área, dano, teste e efeitos por turno que faltavam.
+ * Mostra a lista antes de gravar; o que o jogador mudou à mão não é tocado.
+ */
+export async function updateSpellsFromAcervo(actor) {
+	const { spells } = await loadAcervo();
+	const find = acervoMatcher(spells);
+	const updates = [];
+	for (const item of actor.items) {
+		if (item.type !== "spell") continue;
+		const s = find(item);
+		const u = s && acervoUpdate(item.toObject(), s);
+		if (u) updates.push({ _id: item.id, "flags.trpg.acervoId": s.id, ...u, name: item.name });
+	}
+	if (!updates.length) return ui.notifications.info("As magias do grimório já estão em dia com o Acervo.");
+	const esc = foundry.utils.escapeHTML;
+	const ok = await foundry.applications.api.DialogV2.confirm({
+		classes: ["dnd5e", "trpg-config-app"],
+		window: { title: `Atualizar ${updates.length} magia${updates.length > 1 ? "s" : ""}?` },
+		content: `<p>Área, dano, teste e efeitos por turno serão completados. O que você mudou à mão fica como está.</p><p>${updates.map((u) => esc(u.name)).join(", ")}.</p>`,
+		rejectClose: false,
+	});
+	if (!ok) return;
+	await actor.updateEmbeddedDocuments("Item", updates.map(({ name, ...u }) => u));
+	ui.notifications.info(`${updates.length} magia${updates.length > 1 ? "s atualizadas" : " atualizada"}.`);
 }
 
 /**

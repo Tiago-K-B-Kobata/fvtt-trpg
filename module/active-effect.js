@@ -28,6 +28,7 @@ export default class ActiveEffect5e extends foundry.documents.ActiveEffect {
 		const a = event.currentTarget;
 		const li = a.closest("li");
 		const effect = li.dataset.effectId ? owner.effects.get(li.dataset.effectId) : null;
+		if (!effect && a.dataset.action !== "create") return; // acabou de expirar ou ser apagado
 		switch (a.dataset.action) {
 			case "create":
 				return owner.createEmbeddedDocuments("ActiveEffect", [

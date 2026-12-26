@@ -22,7 +22,7 @@ export default class ActorMovementConfig extends ConfigSheet {
 
 	/** @override */
 	_prepareContext(options) {
-		const sourceMovement = this.document.system.attributes.movement;
+		const sourceMovement = this.document._source.system.attributes.movement; // valor base, sem efeitos ativos
 		const data = {
 			movement: foundry.utils.deepClone(sourceMovement),
 			units: CONFIG.TRPG.movementUnits,

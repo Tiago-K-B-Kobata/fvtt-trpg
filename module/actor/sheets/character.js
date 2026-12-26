@@ -1,5 +1,16 @@
+import { magicRow } from "../../poderes.js";
+import { openConverter, revertConversion } from "../../apps/converter.js";
+import { objectState } from "../../objetos.js";
 import Actor5e from "../entity.js";
 import ActorSheet5e from "./base.js";
+import { alliesHTML, bindAllies } from "../../aliados-ui.js";
+import { allyLink, allyRows, callAlly, linkedAllies, releaseAlly, transformAlly } from "../../aliados-mesa.js";
+import { readPlan } from "../../ficha-itens.js";
+import { grantLevel, levelStatus, openWizard, peekLibrary, undoLevel } from "../../apps/wizard.js";
+import { countTags } from "../../filtros.js";
+import { confirmDelete } from "../../confirm-delete.js";
+import { entries, erase, rewrite, textOf, writeNote } from "../../diario.js";
+import { bindDiary, diaryHTML } from "../../diario-ui.js";
 
 /**
  * An Actor sheet for player character type actors.
@@ -59,11 +70,28 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 			})
 			.join(", ");
 
+		// Assistente: criar, subir e desfazer nível
+		context.levelStatus = levelStatus(this.actor);
+
+		// Companheiro animal, montaria sagrada e familiar. Os livros carregam depois; a ficha se redesenha quando chegam
+		if (!allyLink(this.actor)) {
+			const lib = readPlan(this.actor) || linkedAllies(this.actor).length ? peekLibrary(() => this.rendered && this.render()) : null;
+			context.allies = alliesHTML({ ...allyRows(this.actor, lib), editable: this.isEditable, editing: !context.isPlaying, isGM: game.user.isGM });
+		}
+
+		context.diary = this._diaryHTML();
+
 		// Return data for rendering
 		return context;
 	}
 
 	/* -------------------------------------------- */
+
+	/** Diário da aba História; o que está aberto ou digitado fica em this._diary e sobrevive ao redesenho. */
+	_diaryHTML() {
+		this._diary ??= {};
+		return diaryHTML({ ...this._diary, entries: entries(this.actor.flags?.trpg?.diary), editable: this.isEditable, key: this.actor.id, auto: game.settings.get("trpg", "autoDiary") });
+	}
 
 	/**
 	 * Organize and classify Owned Items for Character sheets
@@ -84,6 +112,8 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 			(arr, item) => {
 				// Item details
 				item.img = item.img || CONST.DEFAULT_TOKEN;
+				item.wear = objectState(item);
+				magicRow(item, this.actor.items.get(item._id), game.user.isGM);
 				item.isStack = Number.isNumeric(item.system.quantity) && item.system.quantity !== 1;
 				item.attunement = {
 					[CONFIG.TRPG.attunementTypes.REQUIRED]: {
@@ -129,7 +159,8 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 		for (let i of items) {
 			i.system.quantity = i.system.quantity || 0;
 			i.system.weight = i.system.weight || 0;
-			i.totalWeight = (i.system.quantity * i.system.weight).toNearest(0.1);
+			const weight = (i.system.quantity * i.system.weight).toNearest(0.1);
+			i.totalWeight = weight ? weight.toLocaleString("pt-BR") : "";
 			inventory[i.type].items.push(i);
 		}
 
@@ -166,7 +197,6 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 				dataset: { type: "feat", "feat-category": "talent" },
 			},
 		};
-		const tagSet = new Set();
 		for (let f of feats) {
 			const explicitCat = f.flags?.trpg?.featCategory;
 			const srcId = String(f._stats?.compendiumSource || f.flags?.core?.sourceId || "").toLowerCase();
@@ -177,7 +207,7 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 				.filter(Boolean);
 			f.tagList = parsedTags;
 			f.tagData = parsedTags.map((t) => t.toLocaleLowerCase()).join("|");
-			parsedTags.forEach((t) => tagSet.add(t));
+			f.isFavorite = Boolean(f.flags?.trpg?.favorite);
 			f.recoverOnRest = f.system?.uses?.per === "lr" || f.system?.uses?.per === "day";
 
 			const lowerType = rawType.toLowerCase();
@@ -187,33 +217,20 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 			else if (explicitCat === "class" || srcId.includes(".habilidades-de-classe")) bucket = "classFeatures";
 			features[bucket].items.push(f);
 		}
-		data.featTags = [...tagSet].sort((a, b) => a.localeCompare(b, "pt-BR"));
+		data.featTags = countTags(feats.map((f) => f.tagList));
+		for (const sec of Object.values(features)) sec.items.sort((a, b) => Number(b.isFavorite) - Number(a.isFavorite)); // favoritos no topo
 		classes.sort((a, b) => b.system.levels - a.system.levels);
 		features.classes.items = classes;
+
+		const load = this.actor.system.attributes.encumbrance;
+		data.loadLabel = load ? `${load.heavy ? "Carga pesada" : "Carga"}: ${load.value.toLocaleString("pt-BR")} de ${load.max.toLocaleString("pt-BR")} kg` : "";
+		data.loadHint = load ? `Até ${load.light.toLocaleString("pt-BR")} kg sem penalidade. Acima: −2 em Acrobacia, Atletismo, Furtividade e Ladinagem e −3 m.` : "";
 
 		// Assign and return
 		data.inventory = Object.values(inventory);
 		data.equippedWeapons = inventory.weapon.items
 			.filter((w) => w.system.equipped)
-			.map((w) => {
-				const realItem = this.actor.items.get(w._id);
-				const thr = w.system.critical?.threshold || 20;
-				const mult = w.system.critical?.multiplier || 2;
-				const critRange = thr < 20 ? `${thr}-20` : "20";
-				// Mostra o que de fato rola: fórmula + ½ nível + For do dano automático (mesma conta da rolagem)
-				const ex = realItem?.weaponAutoDamageExtras?.() ?? { halfLevel: 0, str: 0 };
-				const extraTxt = [ex.halfLevel, ex.str].filter((n) => n).map((n) => (n > 0 ? ` + ${n}` : ` - ${-n}`)).join("");
-				const dmgFormula = ((w.system.damage?.parts || []).map((p) => p[0]).filter(Boolean).join(" + ") || "—") + (extraTxt && w.system.damage?.parts?.length ? extraTxt : "");
-				return {
-					...w,
-					toHitLabel: w.labels?.toHit || "+0",
-					hasAttack: realItem ? realItem.hasAttack : true,
-					hasDamage: realItem ? realItem.hasDamage : Boolean(w.system.damage?.parts?.length),
-					critLabel: `${critRange}/×${mult}`,
-					damageFormula: extraTxt ? dmgFormula : w.labels?.damage || dmgFormula,
-					rangeLabel: w.labels?.range || (w.system.range?.value ? `${w.system.range.value} ${w.system.range.units || "m"}` : "Corpo-a-Corpo"),
-				};
-			});
+			.map((w) => this._weaponRow(w));
 		data.equippedDefenses = [this.actor.armor, this.actor.shield].filter(Boolean).map((eq) => ({
 			_id: eq.id,
 			name: eq.name,
@@ -263,15 +280,39 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 		const html = this.element;
 		if (!this.isEditable) return;
 
+		const diary = html.querySelector("[data-diary-box]");
+		bindDiary(diary, (this._diary ??= {}), {
+			write: (text) => writeNote(this.actor, text),
+			rewrite: (id, text) => rewrite(this.actor, id, text),
+			erase: async (id, ev) => { const e = this.actor.flags.trpg.diary?.[id]; if (e && (await confirmDelete(textOf(e).slice(0, 80), ev, "linha do diário"))) await erase(this.actor, id); },
+			redraw: () => { diary.innerHTML = this._diaryHTML(); },
+		});
+
 		// Item State Toggling
 		for (const element of html.querySelectorAll(".item-toggle")) element.addEventListener("click", this._onToggleItem.bind(this));
+
+		// Assistente (criar, subir, desfazer, liberar)
+		const wizard = { create: () => openWizard(this.actor, "create"), levelup: () => openWizard(this.actor, "levelup"), undo: () => undoLevel(this.actor), grant: () => grantLevel(this.actor), convert: () => openConverter(this.actor), revert: () => revertConversion(this.actor) };
+		for (const el of html.querySelectorAll("[data-wizard]")) el.addEventListener("click", (ev) => { ev.preventDefault(); void wizard[el.dataset.wizard]?.(); });
+
+		bindAllies(html.querySelector("[data-allies]"), {
+			call: (key) => callAlly(this.actor, key),
+			act: async (name, uuid) => {
+				const ally = await fromUuid(uuid);
+				if (name === "release") {
+					const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: `Soltar ${ally.name}?` }, classes: ["dnd5e", "trpg-config-app"], content: "<p>A ficha dele continua existindo, mas não sobe mais de nível com a sua.</p>", yes: { label: "Soltar" }, no: { label: "Cancelar", default: true }, rejectClose: false });
+					return ok === true && releaseAlly(ally);
+				}
+				return { open: () => ally.sheet.render({ force: true }), levelup: () => openWizard(ally, "levelup"), complete: () => openWizard(ally, "complete"), undo: () => undoLevel(ally), transform: () => transformAlly(ally) }[name]?.();
+			},
+		});
 
 		// Short and Long Rest
 		for (const element of html.querySelectorAll(".long-rest")) element.addEventListener("click", this._onLongRest.bind(this));
 
 		// Rollable sheet actions
-		// (.currency-convert não é "rollable": não rola dado, só abre a confirmação de conversão)
-		for (const element of html.querySelectorAll(".rollable[data-action], .currency-convert[data-action]")) element.addEventListener("click", this._onSheetAction.bind(this));
+		// (o botão Converter não é "rollable": não rola dado, só abre a confirmação de conversão)
+		for (const element of html.querySelectorAll(".rollable[data-action], [data-action='convertCurrency']")) element.addEventListener("click", this._onSheetAction.bind(this));
 	}
 
 	/* -------------------------------------------- */
@@ -294,8 +335,6 @@ export default class ActorSheet5eCharacter extends ActorSheet5e {
 				});
 			case "rollDeathSave":
 				return this.actor.rollDeathSave({ event: event });
-			case "rollInitiative":
-				return this.actor.rollInitiative({ createCombatants: true });
 		}
 	}
 

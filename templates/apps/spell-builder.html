@@ -1,0 +1,80 @@
+{{!-- Montador de Magias: formulário à esquerda, magia pronta (como no livro) à direita. Lógica em module/montador.js --}}
+<section class="trpg-forge-root trpg-mm-root">
+	<div class="trpg-forge-body">
+		<div class="trpg-forge-form">
+			<label class="trpg-forge-field"><span>Começar de uma magia do livro <small>(opcional)</small></span><input type="text" data-mm-base list="trpg-mm-bases" placeholder="Bola de Fogo" /><datalist id="trpg-mm-bases" data-mm-base-list></datalist></label>
+			<label class="trpg-forge-field"><span>Nome</span><input type="text" data-mm="name" placeholder="Nome da magia" /></label>
+			<div class="trpg-mm-grid">
+				<label class="trpg-forge-field"><span>Lista</span><select data-mm="list">{{#each L.list as |l v|}}<option value="{{v}}">{{l}}</option>{{/each}}</select></label>
+				<label class="trpg-forge-field"><span>Círculo</span><select data-mm="level">{{#each levels}}<option value="{{this}}">{{this}}º</option>{{/each}}</select></label>
+				<label class="trpg-forge-field"><span>Escola ou elemento</span><select data-mm="school"><option value="">—</option>{{#each L.school as |l v|}}<option value="{{v}}">{{l}}</option>{{/each}}</select></label>
+			</div>
+			<div class="trpg-mm-grid">
+				<label class="trpg-forge-field"><span>Execução</span><select data-mm="activation">{{#each L.activation as |l v|}}<option value="{{v}}">{{l}}</option>{{/each}}</select></label>
+				<label class="trpg-forge-field" data-mm-if="activation=minute|hour"><span>Quantos</span><input type="number" min="0" step="any" data-mm="activationCost" placeholder="1" /></label>
+				<label class="trpg-forge-field"><span>Alcance</span><select data-mm="rangeUnits">{{#each L.range as |l v|}}<option value="{{v}}">{{l}}</option>{{/each}}</select></label>
+				<label class="trpg-forge-field" data-mm-if="rangeUnits=m|km"><span>Distância</span><input type="number" min="0" step="any" data-mm="range" placeholder="9" /></label>
+			</div>
+			<div class="trpg-mm-grid">
+				<label class="trpg-forge-field"><span>Área</span><select data-mm="areaType">{{#each L.area as |l v|}}<option value="{{v}}">{{l}}</option>{{/each}}</select></label>
+				<label class="trpg-forge-field" data-mm-if="areaType"><span>Metros</span><input type="number" min="0" step="any" data-mm="area" placeholder="6" /></label>
+				<label class="trpg-forge-field" data-mm-if="areaType=line|wall"><span>Largura</span><input type="number" min="0" step="any" data-mm="areaWidth" placeholder="1,5" /></label>
+				<label class="trpg-forge-field" data-mm-if="areaType="><span>Alvo</span><input type="text" data-mm="targetText" placeholder="1 criatura" /></label>
+			</div>
+			<div class="trpg-mm-grid">
+				<label class="trpg-forge-field"><span>Duração</span><select data-mm="durationUnits">{{#each L.duration as |l v|}}<option value="{{v}}">{{l}}</option>{{/each}}</select></label>
+				<label class="trpg-forge-field" data-mm-if="durationUnits=round|minute|hour|day"><span>Quanto</span><input type="number" min="0" step="any" data-mm="duration" placeholder="1" /></label>
+				<label class="trpg-forge-field"><span>Teste de resistência</span><select data-mm="save">{{#each L.save as |l v|}}<option value="{{v}}">{{l}}</option>{{/each}}</select></label>
+				<label class="trpg-forge-field" data-mm-if="save"><span>Quem passa</span><select data-mm="saveEffect"><option value="">não diz</option>{{#each L.saveEffect as |l v|}}<option value="{{v}}">{{l}}</option>{{/each}}</select></label>
+			</div>
+			<div class="trpg-mm-grid">
+				<label class="trpg-forge-field"><span>Como acerta</span><select data-mm="action">{{#each L.action as |l v|}}<option value="{{v}}">{{l}}</option>{{/each}}</select></label>
+				<label class="trpg-forge-field" data-mm-if="action=rsak|msak"><span>Crítico a partir de</span><input type="number" min="2" max="20" step="1" data-mm="critThreshold" placeholder="20" /></label>
+			</div>
+			<div class="trpg-forge-field" data-mm-if="action=save|rsak|msak|other|heal"><span>Dano ou cura na hora <small>(o ½ nível entra sozinho no dano rolado)</small></span><div class="trpg-mm-rows" data-mm-rows></div><button type="button" class="trpg-mm-add" data-mm-add><i class="fas fa-plus"></i> Outro tipo de dano</button></div>
+			<details class="trpg-mm-more" data-mm-open="altFormula"><summary>Segundo dano <small>“em tempestade: 5d10”</small></summary>
+			<div class="trpg-mm-grid">
+				<label class="trpg-forge-field"><span>Fórmula</span><input type="text" data-mm="altFormula" placeholder="5d10" /></label>
+				<label class="trpg-forge-field"><span>Nome do botão</span><input type="text" data-mm="altLabel" placeholder="Em tempestade" /></label>
+			</div>
+			</details>
+			<details class="trpg-mm-more" data-mm-open="dotFormula"><summary>Dano ou cura por turno <small>ácido que queima, névoa, enxame</small></summary>
+			<div class="trpg-mm-grid">
+				<label class="trpg-forge-field"><span>Fórmula</span><input type="text" data-mm="dotFormula" placeholder="2d4" /></label>
+				<label class="trpg-forge-field"><span>Tipo</span><select data-mm="dotType">{{#each L.damageType as |l v|}}<option value="{{v}}">{{l}}</option>{{/each}}</select></label>
+				<label class="trpg-forge-field"><span>Turnos</span><input type="text" data-mm="dotTurns" placeholder="2 ou 1d4" /></label>
+			</div>
+			<div class="trpg-mm-grid">
+				<label class="trpg-forge-field"><span>Quando</span><select data-mm="dotWho">{{#each L.dotWho as |l v|}}<option value="{{v}}">{{l}}</option>{{/each}}</select></label>
+				<label class="trpg-forge-field"><span>Dano em atributo</span><select data-mm="dotAttr">{{#each L.dotAttr as |l v|}}<option value="{{v}}">{{l}}</option>{{/each}}</select></label>
+			</div>
+			<label class="trpg-mm-check"><input type="checkbox" data-mm="dotOnFail" /> <span>Só em quem falhou no teste</span></label>
+			<label class="trpg-forge-field"><span>Aviso no chat</span><input type="text" data-mm="dotNote" placeholder="Até apagar o fogo (ação completa)" /></label>
+			</details>
+			<details class="trpg-mm-more" data-mm-open="activeTurns"><summary>Continua ativa <small>um ataque ou raio por rodada</small></summary>
+			<div class="trpg-mm-grid">
+				<label class="trpg-forge-field"><span>Rodadas</span><input type="number" min="0" step="1" data-mm="activeTurns" placeholder="10" /></label>
+				<label class="trpg-forge-field"><span>Ação gasta</span><input type="text" data-mm="activeAction" placeholder="ação padrão" /></label>
+				<label class="trpg-forge-field"><span>Limite de usos</span><input type="number" min="0" step="1" data-mm="activeUses" placeholder="sem limite" /></label>
+			</div>
+			<label class="trpg-forge-field"><span>O que faz de novo</span><input type="text" data-mm="activeText" placeholder="invocar outro relâmpago" /></label>
+			</details>
+			<details class="trpg-mm-more" data-mm-open="otherFormula,note"><summary>Dano em atributo e avisos</summary>
+			<div class="trpg-mm-grid">
+				<label class="trpg-forge-field"><span>Outra fórmula</span><input type="text" data-mm="otherFormula" placeholder="1d10" /></label>
+				<label class="trpg-forge-field"><span>Aviso no cartão</span><input type="text" data-mm="note" placeholder="Dano de Constituição" /></label>
+			</div>
+			</details>
+			<label class="trpg-forge-field"><span>Descrição</span><textarea data-mm="text" rows="4" placeholder="O que a magia faz, como no livro"></textarea></label>
+		</div>
+		<aside class="trpg-forge-side">
+			<div class="trpg-mm-preview" data-mm-preview aria-live="polite"></div>
+			<p class="trpg-mm-ref" data-mm-ref></p>
+			<ul class="trpg-mm-issues" data-mm-issues aria-live="polite"></ul>
+			<div class="trpg-forge-actions">
+				<button type="button" data-mm-clear><i class="fas fa-eraser"></i> Limpar</button>
+				<button type="button" data-mm-create class="primary"><i class="fas fa-wand-magic-sparkles"></i> {{createLabel}}</button>
+			</div>
+		</aside>
+	</div>
+</section>

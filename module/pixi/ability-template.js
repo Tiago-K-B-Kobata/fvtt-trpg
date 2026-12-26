@@ -2,9 +2,9 @@ import { TRPG } from "../config.js";
 
 export default class AbilityTemplate {
 	static async place(item) {
-		const target = item.system.target ?? {};
+		const target = item.areaTarget ?? item.system.target ?? {}; // com Ampliar Magia
 		const shapeType = TRPG.areaTargetTypes[target.type];
-		const distance = Number(target.value);
+		const distance = Number(target.value) * (target.units === "km" ? 1000 : 1);
 		if (!canvas.ready || !shapeType || !Number.isFinite(distance) || distance <= 0) return null;
 
 		const pixelsPerUnit = canvas.dimensions.distancePixels;
@@ -28,6 +28,7 @@ export default class AbilityTemplate {
 				shape = { type: "circle", x: 0, y: 0, radius: size };
 		}
 
+		const dot = item.dotData; // Névoa Ácida, Nuvem Incendiária…: a área machuca quem começa o turno nela
 		const sheet = item.actor?.sheet;
 		const restoreSheet = sheet?.rendered && !sheet.minimized;
 		try {
@@ -36,7 +37,13 @@ export default class AbilityTemplate {
 				name: item.name,
 				color: game.user.color,
 				shapes: [shape],
-				flags: { trpg: { origin: item.uuid } },
+				// Sem isto a área só apareceria na camada de Regiões, e não na mesa
+				visibility: CONST.REGION_VISIBILITY.ALWAYS,
+				highlightMode: "coverage",
+				displayMeasurements: true,
+				ownership: { [game.user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER },
+				...(canvas.level?.id ? { levels: [canvas.level.id] } : {}),
+				flags: { trpg: { origin: item.uuid, ...(dot?.who === "area" ? { dot } : {}) } },
 			});
 		} catch (error) {
 			ui.notifications.error(error.message);

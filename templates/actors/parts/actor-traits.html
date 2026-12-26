@@ -76,6 +76,16 @@
 		</ul>
 	</div>
 
+	<div class="form-group trpg-trait-field">
+		<label for="fh-{{actor._id}}" title="PV recuperados no começo de cada turno. Depois da barra, o dano que ela não recupera">Cura acelerada</label>
+		<input id="fh-{{actor._id}}" type="text" name="flags.trpg.fastHeal" value="{{actor.flags.trpg.fastHeal}}" placeholder="Ex.: 5/ácido ou fogo" />
+	</div>
+
+	<div class="form-group trpg-trait-field">
+		<label for="rm-{{actor._id}}" title="Bônus nos testes de resistência contra magias">Resistência a magia</label>
+		<input id="rm-{{actor._id}}" type="text" name="flags.trpg.rm" value="{{actor.flags.trpg.rm}}" placeholder="Ex.: +4" />
+	</div>
+
 	{{#if isCharacter}}
 	<div class="form-group {{system.traits.weaponProf.cssClass}}">
 		<label>{{localize "TRPG.TraitWeaponProf"}}</label>

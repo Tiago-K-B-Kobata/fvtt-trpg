@@ -1,0 +1,42 @@
+{{!-- No seu turno: ataques, magias prontas, poderes e itens de uso em um lugar só (module/turno.js) --}}
+<div class="trpg-panel trpg-turn-panel">
+	<div class="trpg-section-bar">{{#if isNPC}}Ações{{else}}No seu turno{{/if}}</div>
+	<div data-turn-bar>{{{turnBar}}}</div>
+	{{#if actionPoints}}<div data-action-points>{{{actionPoints}}}</div>{{/if}}
+	{{#each turn as |g|}}
+	<section class="trpg-turn-group {{#if g.open}}show-all{{/if}}" data-turn-group="{{g.id}}">
+		<h4 class="trpg-turn-title">{{g.label}}{{#if g.rows.length}} <small>{{g.count}}</small>{{/if}}</h4>
+		{{#if g.rows.length}}
+		<ol class="item-list trpg-turn-list">
+			{{#each g.rows as |r|}}
+			<li class="item trpg-weapon-row-actions {{#if r.spent}}is-spent{{/if}} {{#if r.extra}}is-extra{{/if}}" data-item-id="{{r.id}}">
+				<div class="item-name rollable trpg-weapon-main">
+					<div class="item-image trpg-roll-icon" style="background-image: url('{{r.img}}')" title="Mandar o cartão de {{r.name}} para o chat"></div>
+					<div class="trpg-weapon-meta">
+						<h4 title="Clique para ler a descrição">{{r.name}}{{#if r.count}} <span class="trpg-turn-count">{{r.count}}</span>{{/if}}</h4>
+						{{#if r.why}}<small class="trpg-turn-why">{{r.why}}</small>{{else if r.sub}}<small>{{r.sub}}</small>{{/if}}
+					</div>
+				</div>
+				<div class="trpg-weapon-quick-btns">
+					{{#if r.weapon}}
+					{{#if r.hasAttack}}<button type="button" class="trpg-qroll-btn atk" data-item-roll="attack" title="Rolar o ataque com {{r.name}}"><i class="fas fa-crosshairs" aria-hidden="true"></i> Ataque {{r.toHitLabel}}</button>{{/if}}
+					{{#if r.hasDamage}}<button type="button" class="trpg-qroll-btn dmg" data-item-roll="damage" title="Rolar o dano de {{r.name}}"><i class="fas fa-burst" aria-hidden="true"></i> {{r.damageFormula}}</button>{{/if}}
+					{{else}}
+					{{#if r.cost}}<span class="trpg-turn-cost">{{r.cost}}</span>{{/if}}
+					<button type="button" class="trpg-qroll-btn atk trpg-turn-use" {{#if r.power}}data-power{{else}}data-item-roll="use"{{/if}} title="{{r.button}} {{r.name}}"><i class="fas {{r.icon}}" aria-hidden="true"></i> {{r.button}}</button>
+					{{/if}}
+				</div>
+				<div class="item-controls">
+					{{#if @root.editable}}<button type="button" class="trpg-fav {{#if r.fav}}is-fav{{/if}}" data-favorite="{{r.id}}" aria-pressed="{{#if r.fav}}true{{else}}false{{/if}}" title="{{#if r.fav}}Tirar dos favoritos{{else}}Deixar no topo da lista{{/if}}" aria-label="Favorito: {{r.name}}"><i class="fa{{#if r.fav}}s{{else}}r{{/if}} fa-star" aria-hidden="true"></i></button>{{/if}}
+					<a class="item-control item-edit" title="{{localize 'TRPG.ItemEdit'}}"><i class="fas fa-pen-to-square"></i></a>
+				</div>
+			</li>
+			{{/each}}
+		</ol>
+		{{#if g.more}}<button type="button" class="trpg-turn-more" data-turn-more="Mostrar mais {{g.more}}" aria-expanded="{{#if g.open}}true{{else}}false{{/if}}"><span>{{#if g.open}}Mostrar menos{{else}}Mostrar mais {{g.more}}{{/if}}</span></button>{{/if}}
+		{{else}}
+		<p class="trpg-empty-hint">{{#if @root.isNPC}}Nenhum ataque. Adicione uma arma na lista abaixo.{{else}}Nenhuma arma empunhada. <a data-open-tab="inventory">Abra o Inventário</a> e toque em Usar na arma que vai empunhar.{{/if}}</p>
+		{{/if}}
+	</section>
+	{{/each}}
+</div>

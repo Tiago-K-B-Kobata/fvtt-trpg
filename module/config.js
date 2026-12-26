@@ -194,6 +194,8 @@ TRPG.creatureTypes = {
 	monstro: "TRPG.CreatureMonstro",
 	mortoVivo: "TRPG.CreatureMortoVivo",
 };
+/** Plural de cada tipo (enxames). Fica como chave de tradução: creatureTypes vira texto pronto ao abrir o Foundry. */
+TRPG.creatureTypesPl = Object.fromEntries(Object.entries(TRPG.creatureTypes).map(([k, v]) => [k, `${v}Pl`]));
 
 /* -------------------------------------------- */
 
@@ -602,12 +604,14 @@ TRPG.bab = {
 	low: "TRPG.Low",
 	med: "TRPG.Medium",
 	high: "TRPG.High",
+	none: "Nenhum (nível em branco)",
 };
 
 TRPG.classBABFormulas = {
 	low: 0.5,
 	med: 0.75,
 	high: 1,
+	none: 0,
 };
 
 /**
@@ -654,7 +658,7 @@ TRPG.skills = {
 	ofiPil: "TRPG.SkillOfiPil", //Oficio Piloto
 	ofiAdm: "TRPG.SkillOfiAdm", //Oficio Administração
 	ofiArma: "TRPG.SkillOfiArma", //Oficio Armadilhas
-	ofiAlme: "TRPG.SkillOfiArme", //Oficio Armeiro
+	ofiArme: "TRPG.SkillOfiArme", //Oficio Armeiro
 	ofiSol: "TRPG.SkillOfiSol", //Oficio Soldado
 	ofiEng: "TRPG.SkillOfiEng", //Oficio Engenhoqueiro
 	prc: "TRPG.SkillPrc", //Percepção

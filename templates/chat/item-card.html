@@ -5,6 +5,7 @@
 		<h3 class="item-name">{{item.name}}</h3>
 	</header>
 
+	{{{mediaHTML}}}
 	<div class="card-content">
 		{{{system.description.value}}} {{#if system.materials.value}}
 		<p><strong>{{ localize "TRPG.RequiredMaterials" }}.</strong> {{system.materials.value}}</p>
@@ -12,12 +13,29 @@
 	</div>
 
 	<div class="card-buttons">
+		{{#each castChecks as |c|}}
+		<button data-action="castCheck" data-dc="{{c.dc}}" title="Se falhar, a magia não funciona, mas os PM são gastos">{{c.label}}: Vontade CD {{c.dc}}</button>
+		{{/each}}
 		{{#if hasAttack}}<button data-action="attack">{{ localize "TRPG.Attack" }}</button>{{/if}} {{#if hasDamage}}
 		<button data-action="damage">{{#if isHealing}}{{ localize "TRPG.Healing" }} {{else}}{{localize "TRPG.Damage" }}{{/if}}</button>
 		{{/if}} {{#if isVersatile}}
-		<button data-action="versatile">{{ localize "TRPG.Versatile" }}</button>
+		<button data-action="versatile">{{#if altLabel}}{{localize "TRPG.Damage"}}: {{altLabel}}{{else}}{{ localize "TRPG.Versatile" }}{{/if}}</button>
+		{{/if}} {{#if dotLabel}}
+		<button data-action="dot" title="Prende o efeito nos alvos marcados (T)">{{dotLabel}}</button>
+		{{/if}} {{#if isDispel}}
+		<button data-action="dispel" title="Testa Vontade contra cada magia ativa nos alvos marcados (T)">Dissipar magias do alvo</button>
 		{{/if}} {{#if hasSave}}
 		<button data-action="save" data-ability="{{system.save.ability}}">{{ localize "TRPG.SavingThrow" }}: {{labels.save}}</button>
+		{{/if}} {{#if hasBuff}}
+		<button data-action="buff" title="Prende o efeito em quem recebe: os números mudam sozinhos e voltam quando ele acaba">Aplicar efeito</button>
+		{{/if}} {{#if hasSummon}}
+		<button data-action="summon" title="A criatura aparece ao lado do seu token, com você no controle">Invocar</button>
+		{{/if}} {{#if hazardLabel}}
+		<button data-action="hazard" title="Vale para os alvos marcados (T); quem já testou neste cartão não testa de novo">{{hazardLabel}}</button>
+		{{/if}} {{#if canCleanse}}
+		<button data-action="cleanse" title="Vale para os alvos marcados (T); sem alvo, para você">Curar</button>
+		{{/if}} {{#if poisonUse}}
+		<button data-action="poison">{{poisonUse}}</button>
 		{{/if}} {{#if system.formula}}
 		<button data-action="formula">{{ localize "TRPG.OtherFormula"}}</button>
 		{{/if}} {{#if hasAreaTarget}}
@@ -26,6 +44,8 @@
 		<button data-action="toolCheck" data-ability="{{system.ability.value}}">{{ localize "TRPG.Use" }} {{item.name}}</button>
 		{{/if}}
 	</div>
+
+	{{#if spent}}<button type="button" class="trpg-card-refund" data-trpg-refund title="Lançou ou usou por engano: devolve PM, usos e cópias"><i class="fas fa-rotate-left" aria-hidden="true"></i> Devolver o gasto</button>{{/if}}
 
 	<footer class="card-footer">
 		{{#each system.properties}}

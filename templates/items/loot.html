@@ -1,7 +1,7 @@
 <div class="{{cssClass}} flexcol">
 	{{!-- Item Sheet Header --}}
 	<header class="sheet-header loot-header flexrow">
-		<img data-action="editImage" class="profile" src="{{item.img}}" title="{{item.name}}" data-edit="img" />
+		<button type="button" class="trpg-icon-edit" data-action="editImage" title="Trocar ícone" aria-label="Trocar ícone" {{#unless editable}}disabled{{/unless}}><img class="profile" src="{{item.img}}" alt="" data-edit="img" /><i class="fas fa-pen" aria-hidden="true"></i></button>
 
 		<div class="header-details flexrow">
 			<h1 class="charname">

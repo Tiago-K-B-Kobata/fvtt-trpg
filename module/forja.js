@@ -93,6 +93,11 @@ export function aprimBlock(base, apr, kind) {
 	return "";
 }
 
+/** Energias de "resistência a energia" (chaves do sistema). */
+export const ENERGY = { acid: "ácido", lightning: "eletricidade", fire: "fogo", cold: "frio", thunder: "sônico", necrotic: "energia negativa" };
+/** A montagem tem um poder que pede escolher a energia? */
+export const needsEnergy = (sel) => (sel?.poderes ?? []).some((id) => /^resistenciaAEnergia/.test(id));
+
 /**
  * Calcula o item forjado.
  * @param {object} data  conteúdo de forja.json
@@ -135,6 +140,7 @@ export function forgeItem(data, sel) {
 		if (marcados.length > 1) errors.push(`${marcados.map((a) => a.nome).join(" e ")} não acumulam: a arma é uma ou outra.`);
 	}
 	const poderes = (Array.isArray(sel.poderes) ? sel.poderes : []).map((id) => T.poderes.find((p) => p.id === id)).filter(Boolean);
+	if (needsEnergy(sel) && !ENERGY[sel.energia]) errors.push("Escolha contra qual energia é a resistência.");
 	for (const p of poderes) {
 		const why = powerBlock(base, p, kind);
 		if (why) errors.push(why);
@@ -226,12 +232,29 @@ export function forgeItem(data, sel) {
 	craft.artifice = artifice;
 
 	const suffix = bonus ? ` +${bonus}` : "";
-	const nomeAuto = [base.nome, ...poderes.map((p) => p.nome.toLowerCase()), material ? `de ${material.nome.toLowerCase()}` : ""].filter(Boolean).join(" ") + suffix;
+	const nomeAuto = [base.nome, ...poderes.map((p) => p.nome.toLowerCase() + (/^resistenciaAEnergia/.test(p.id) && ENERGY[sel.energia] ? ` (${ENERGY[sel.energia]})` : "")), material ? `de ${material.nome.toLowerCase()}` : ""].filter(Boolean).join(" ") + suffix;
 	return {
 		ok: errors.length === 0, errors, notes, kind, sel: { ...sel }, base, material, aprimoramentos: aprims, poderes,
 		bonus, bonusPoderes, bonusTotal, magic, price, priceParts, stats, craft,
 		nome: sel.nome?.trim() || nomeAuto,
 	};
+}
+
+const CATEGORY_CON = { "armadura:leve": 1, "armadura:media": 2, "armadura:pesada": 3 };
+/** Números que o material e os aprimoramentos da armadura dão a quem veste (RD, RE, imunidades…). */
+export function materialFx(result) {
+	const { base, material: m } = result;
+	if (result.kind !== "armadura") return [];
+	const out = [];
+	const rd = base.rd + [m, ...result.aprimoramentos].reduce((s, x) => s + (x?.rd || 0), 0);
+	if (rd > 0) out.push({ target: "rd", value: rd });
+	const cold = m?.id === "geloEterno" && Number(m.descricao?.match(/(\d+)/)?.[1]);
+	if (cold) out.push({ target: "re.cold", value: cold });
+	const n = base.monstroNivel || 1;
+	const MONSTER = { kraken: ["con", n], ursoCoruja: ["str", n], quimera: ["save", 1], wyvern: ["imm.veneno", 1], couatl: ["rm", 2], caoDoInferno: ["re.fire", 5], warg: ["skill.inti", 2], manticora: ["damage.melee", 1], jade: ["con", CATEGORY_CON[armorCategoryKey(base)]], basilisco: ["skill.ath", 5, "para nadar"] };
+	const [target, value, when] = MONSTER[m?.id] ?? [];
+	if (value) out.push({ target, value, ...(when ? { when } : {}) });
+	return out;
 }
 
 /** Entrada do histórico (guardada em flags.trpg.forge.<id>). */
@@ -285,16 +308,15 @@ export function forgeItemData(result) {
 			flags: { trpg: { forged: { sel: result.sel ?? null, preco: result.price }, ...(b.forcaNoDano ? { damageStr: true } : {}) } },
 		};
 	}
-	// RD não tem campo no item de armadura deste sistema: vai na descrição (some à RD da ficha à mão)
-	const rdTxt = result.stats.rd ? `<p><strong>RD ${result.stats.rd}</strong> (anote na RD do personagem).</p>` : "";
+	const fx = materialFx(result); // RD, RE e afins entram sozinhos enquanto a peça está em uso
 	return {
 		name: result.nome, type: "equipment", img: result.base.tipo === "escudo" ? "icons/svg/shield.svg" : "icons/svg/statue.svg",
 		system: {
-			description: { value: rdTxt + desc, chat: "", unidentified: "" },
+			description: { value: desc, chat: "", unidentified: "" },
 			price: result.price, weight: result.base.peso, quantity: 1,
 			stealth: result.stats.penalidade, // penalidade de armadura (negativa), como no resto do sistema
 			armor: { value: result.stats.ca, dex: result.stats.destrezaMaxima, type: result.base.tipo === "escudo" ? "shield" : { 1: "light", 2: "medium", 3: "heavy" }[result.base.categoria] ?? "light" },
 		},
-		flags: { trpg: { forged: { sel: result.sel ?? null, preco: result.price } } },
+		flags: { trpg: { forged: { sel: result.sel ?? null, preco: result.price }, ...(fx.length ? { fx } : {}) } },
 	};
 }

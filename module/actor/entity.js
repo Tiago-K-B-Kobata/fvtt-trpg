@@ -1,10 +1,23 @@
+import { postManeuverTargets } from "../target-results.js";
+import { syncVitals } from "../defesas.js";
+import { conHpLoss, healAbilities, hpLevels } from "../dano-habilidade.js";
+import { spendTurn } from "../acoes.js";
+import { clearShortMagic, spendOnce } from "../magia-ativa.js";
+import { stepSize } from "../rules.js";
+import { checkExtras, helpOptions, postCheck } from "../testes.js";
+import { clearToggleEffects } from "../habilidade-ativa.js";
 import { getMessageMode } from "../dice/message-mode.js";
 import LongRestDialog from "../apps/long-rest.js";
 import SelectItemsPrompt from "../apps/select-items-prompt.js";
 import { TRPG } from "../config.js";
 import { d20Roll, damageRoll } from "../dice.js";
+import { EffectSet, collectEffects, damageReductionText, energyResistanceText, markAgainst } from "../efeitos.js";
 import Item5e, { withSpendLock } from "../item/entity.js";
-import { abilityDC, conditionModifiers, dcBonusFor, flagList, hpState, payMagicPoints, planReprepare, sizeModifiers } from "../rules.js";
+import { allyDied } from "../aliados-mesa.js";
+import { carryLimits, convertCurrencyToGold, abilityDC, conditionModifiers, dcBonusFor, flagList, hpState, payMagicPoints, planReprepare, sizeModifiers } from "../rules.js";
+
+/** Fila das gravações de PV (separada da de PM). */
+const HP_QUEUE = "_trpgHpQueue";
 
 /**
  * Extend the base Actor class to implement additional system-specific logic.
@@ -96,10 +109,13 @@ export default class Actor5e extends foundry.documents.Actor {
 		data.attributes.negativeLevels = negLevels;
 
 		// Tamanho (p. 230) e condições ativas (p. 239) — ver module/rules.js
-		const size = sizeModifiers(data.traits?.size);
 		const cond = conditionModifiers([...(this.statuses ?? [])]);
-		data.attributes.sizeMods = size;
 		data.attributes.conditionMods = cond;
+
+		// Efeitos dos livros (talentos, raça, classe, itens): bônus de habilidade primeiro, o resto depois dos modificadores
+		this._bookEffects = collectEffects(this);
+		data.attributes.sizeSteps = this._bookEffects.sum(["size"]).total; // Aumentar Pessoa
+		data.attributes.sizeMods = sizeModifiers(stepSize(data.traits?.size, data.attributes.sizeSteps));
 
 		// Ability modifiers (supports temporary ability modifier delta in flags.trpg.abilityTemp)
 		// Bônus de CD = bônus fixo da ficha + condicionais de alvo "CD" marcados como "sempre" (a CD não é rolada,
@@ -108,6 +124,7 @@ export default class Actor5e extends foundry.documents.Actor {
 		// escola-elemento). As magias somam os de lista e escola em Item5e#getSaveDC.
 		const dcEffect = Number.isNumeric(data.bonuses?.spell?.dc) ? parseInt(data.bonuses.spell.dc) : 0;
 		const dcConds = flagList(this.flags?.trpg?.conditionals).filter((c) => String(c?.target ?? "").startsWith("dc")).map((c) => ({ target: c.target, value: c.value }));
+		for (const e of this._bookEffects.list) if (!e.when && !e.with && e.target.startsWith("dc")) dcConds.push({ target: e.target, value: this._bookEffects.valueOf(e) ?? 0 });
 		data.attributes.dcConditionals = dcConds;
 		data.attributes.dcBonusEffect = dcEffect;
 		data.attributes.dcBonusTotal = dcEffect + dcBonusFor(dcConds, {}); // vale para tudo
@@ -119,7 +136,12 @@ export default class Actor5e extends foundry.documents.Actor {
 			const tempDelta = parseInt(flags.abilityTemp?.[id]) || 0;
 			const condDelta = id === "str" ? cond.str : id === "dex" ? cond.dex : 0; // fatigado/exausto/enredado
 			abl.temp = tempDelta;
-			abl.effectiveValue = abl.value + tempDelta + condDelta;
+			abl.bookBonus = this._bookEffects.sum([id]).total;
+			// Dano de habilidade (p. 239): veneno, doença, magia. O permanente fica à parte
+			abl.damage = Math.max(0, parseInt(flags.abilityDamage?.[id]) || 0);
+			abl.loss = Math.max(0, parseInt(flags.abilityLoss?.[id]) || 0);
+			abl.effectiveValue = Math.max(0, (Number(abl.value) || 0) + tempDelta + condDelta + abl.bookBonus - abl.damage - abl.loss);
+			abl.left = Math.max(0, abl.effectiveValue - condDelta); // sem as condições: é este que chega a 0
 			// Paralisado (p. 239): Força e Destreza efetivas 0
 			if (cond.zeroStrDex && (id === "str" || id === "dex")) abl.effectiveValue = 0;
 			abl.mod = Math.floor((abl.effectiveValue - 10) / 2);
@@ -128,6 +150,8 @@ export default class Actor5e extends foundry.documents.Actor {
 			abl.dc = abilityDC(data.details.level || 0, abl.mod, dcBonus);
 		}
 
+		const book = (this._bookEffects = collectEffects(this)); // refeito com os modificadores já calculados
+
 		// Saves — Tormenta RPG: ½ nível + mod + outros − níveis negativos ± condições (sem treino)
 		for (let [id, abl] of Object.entries(data.saves)) {
 			abl.proficient = 0;
@@ -135,11 +159,27 @@ export default class Actor5e extends foundry.documents.Actor {
 			abl.prof = Math.floor((data.details.level || 0) / 2);
 			abl.saveBonus = saveBonus;
 			abl.condMod = cond.save + (id === "reflex" ? cond.reflex : 0);
-			abl.save = abl.mod + abl.prof + abl.saveBonus + abl.condMod - negLevels;
+			abl.bookBonus = book.sum(["all", "save", `save.${id}`]).total;
+			abl.save = abl.mod + abl.prof + abl.saveBonus + abl.condMod + abl.bookBonus - negLevels;
+		}
+
+		// Deslocamento: só aumenta os que a criatura já tem; escalar, nadar, voar e cavar valem o maior
+		const move = data.attributes.movement;
+		if (move) {
+			move.walk = Math.max(0, (Number(move.walk) || 0) + book.sum(["speed", "speed.walk"]).total);
+			for (const k of ["climb", "swim", "fly", "burrow"]) move[k] = Math.max(Number(move[k]) || 0, ...book.active([`speed.${k}`]).map((e) => book.valueOf(e) ?? 0));
 		}
 
 		// Inventory encumbrance
 		data.attributes.encumbrance = this._computeEncumbrance(actorData);
+		// Carga acima de 3 × Força (p. 141): −3 m; anões ignoram no deslocamento (as perícias ficam em _prepareSkills)
+		this._heavyLoad = this.type === "character" && data.attributes.encumbrance.heavy && Boolean(game.settings.get("trpg", "loadPenalty"));
+		if (this._heavyLoad && move?.walk && !/^an[ãa]o|^an[ãa]\b/i.test(String(data.details.race ?? "").trim())) move.walk = Math.max(0, move.walk - 3);
+
+		// Foco em Armadura: penalidade menor na armadura escolhida
+		const penalty = this.items.reduce((sum, i) => sum + (i.type === "equipment" && i.system.equipped ? Number(i.system.stealth) || 0 : 0), 0);
+		const relief = book.sum(["armorPenalty"]).total;
+		if (relief && penalty < 0) data.attributes.penalidadeArmadura = Math.min(0, penalty + relief);
 
 		// Prepare skills
 		this._prepareSkills(actorData, bonuses, checkBonus);
@@ -162,9 +202,25 @@ export default class Actor5e extends foundry.documents.Actor {
 		this.shield = ac.equippedShield || null;
 		if (ac.warnings) this._preparationWarnings.push(...ac.warnings);
 
-		// PV negativos (regra da mesa): estado e limite de morte (−metade dos PV máximos)
+		// PV e PM de talentos e itens postos à mão (os do assistente já estão no valor gravado). Quem não tem PM não ganha
+		const levels = this.items.reduce((n, i) => n + (i.type === "class" && i.flags?.trpg?.plan !== "class:em-branco" ? parseInt(i.system.levels) || 0 : 0), 0);
 		const hp = data.attributes.hp;
-		if (hp) Object.assign(hp, hpState(hp.value, Number(hp.max) || 0));
+		const mp = data.attributes.mp;
+		for (const [pool, extra] of [[hp, book.sum(["hp"]).total + book.sum(["hp.level"]).total * (this.type === "npc" ? data.details.level || 0 : levels)], [mp, Number(mp?.max) ? book.sum(["mp"]).total : 0]]) {
+			if (!pool) continue;
+			pool.base = Number(pool.max) || 0;
+			pool.extra = extra;
+			if (extra) pool.max = Math.max(0, pool.base + extra);
+		}
+		// Constituição perdida para sempre: menos PV por nível. O que é temporário (dano, magia, item) não muda PV nem PM: regra da mesa
+		if (hp) {
+			const con = data.abilities.con ?? {};
+			hp.conLoss = con.loss ? conHpLoss({ value: Number(con.value) || 0, hurt: con.loss, levels: hpLevels(this), max: Number(hp.max) || 0 }) : 0;
+			if (hp.conLoss) hp.max -= hp.conLoss;
+		}
+
+		// PV negativos (regra da mesa): estado e limite de morte (−metade dos PV máximos)
+		if (hp) Object.assign(hp, hpState(hp.value, Number(hp.max) || 0, this.type === "npc" && ["construto", "mortoVivo"].includes(data.details.type?.value)));
 	}
 
 	/* -------------------------------------------- */
@@ -187,7 +243,7 @@ export default class Actor5e extends foundry.documents.Actor {
 	 * @return {Number}       The amount of experience granted per kill
 	 */
 	getCRExp(cr) {
-		return cr * 300;
+		return Math.round((Number(cr) || 0) * 300);
 	}
 
 	/* -------------------------------------------- */
@@ -319,7 +375,7 @@ export default class Actor5e extends foundry.documents.Actor {
 					arr[2] += Math.floor(classLevels * (CONFIG.TRPG.classBABFormulas[item.system.bab] ?? 0));
 				}
 				if (item.type === "equipment" && item.system.equipped) {
-					arr[3] += item.system.stealth;
+					arr[3] += Number(item.system.stealth) || 0;
 				}
 				return arr;
 			},
@@ -342,7 +398,7 @@ export default class Actor5e extends foundry.documents.Actor {
 		xp.max = this.getLevelExp(level || 1);
 		const prior = this.getLevelExp(Math.max(0, level - 1)) || 0;
 		const required = xp.max - prior || 1; // nível máximo: evita divisão por zero (barra NaN)
-		const pct = Math.round(((xp.value - prior) * 100) / required);
+		const pct = xp.max > prior ? Math.round(((xp.value - prior) * 100) / required) : xp.value >= xp.max ? 100 : 0;
 		xp.pct = Math.clamp(pct, 0, 100);
 	}
 
@@ -353,6 +409,9 @@ export default class Actor5e extends foundry.documents.Actor {
 	 */
 	_prepareNPCData(actorData) {
 		const data = actorData.system;
+
+		// Penalidade de armadura (o personagem soma a dele em _prepareCharacterData)
+		data.attributes.penalidadeArmadura = this.items.reduce((sum, i) => sum + (i.type === "equipment" && i.system.equipped ? Number(i.system.stealth) || 0 : 0), 0);
 
 		// Kill Experience
 		data.details.xp.value = this.getCRExp(data.details.cr);
@@ -403,10 +462,14 @@ export default class Actor5e extends foundry.documents.Actor {
 
 			// Compute modifier (treinada = nível + 3; sem treino = ½ nível — p. 78), −1 por nível negativo
 			skl.bonus = checkBonus + skillBonus;
+			// "Pode usar Destreza no lugar da Força" (Ágil…): troca só quando melhora
+			const swap = this._bookSkillAbility(id);
+			if (swap && data.abilities[swap].mod > data.abilities[skl.ability].mod) skl.ability = swap;
 			skl.mod = data.abilities[skl.ability].mod;
 			skl.prof = skl.value ? 3 + data.details.level : Math.floor(data.details.level / 2);
-			skl.autoMod = this._skillAutoModifier(id, skl.ability);
-			skl.total = skl.mod + skl.prof + skl.bonus + skl.autoMod - (data.attributes.negativeLevels || 0);
+			skl.autoMod = this._skillAutoModifier(id, skl.ability) + (this._heavyLoad && ["acr", "ath", "fur", "lad"].includes(id) ? -2 : 0);
+			skl.bookBonus = this.bookEffects.sum(["all", "skill", `skill.${id}`]).total;
+			skl.total = skl.mod + skl.prof + skl.bonus + skl.autoMod + skl.bookBonus - (data.attributes.negativeLevels || 0);
 
 			// Compute passive bonus
 			// const passive = observant && (feats.observantFeat.skills.includes(id)) ? 5 : 0;
@@ -415,6 +478,74 @@ export default class Actor5e extends foundry.documents.Actor {
 	}
 
 	/* -------------------------------------------- */
+
+	/** Efeitos dos livros já somáveis (module/efeitos.js). */
+	get bookEffects() {
+		return (this._bookEffects ??= new EffectSet([]));
+	}
+
+	/**
+	 * Reserva de PM de uma classe (p. 45: PM de classes diferentes não se somam). A primeira classe que conjura usa a
+	 * reserva principal da ficha; as outras ficam em flags.trpg.mp.<classe>.
+	 * @param {string} [classId]  código da classe no livro
+	 * @returns {{value:number, max:number, temp:number, tempmax:number, path:string, classId:string}}
+	 */
+	mpPool(classId = "") {
+		const own = classId && classId !== this.flags?.trpg?.mpClass ? this.flags?.trpg?.mp?.[classId] : null;
+		if (own?.max === undefined || own.max === null) return { ...this.system.attributes.mp, path: "system.attributes.mp", classId: "" };
+		return { value: Number(own.value) || 0, max: Number(own.max) || 0, temp: 0, tempmax: 0, path: `flags.trpg.mp.${classId}`, classId };
+	}
+
+	/** Reservas além da principal que ainda existem: [mpPool]. */
+	get extraMpPools() {
+		return Object.keys(this.flags?.trpg?.mp ?? {}).map((id) => this.mpPool(id)).filter((p) => p.classId && p.max > 0);
+	}
+
+	/** Gravação depois de pagar PM de uma reserva (a principal também guarda os temporários). */
+	static mpUpdates(pool, paid) {
+		return { [`${pool.path}.value`]: paid.value, ...(pool.classId ? {} : { "system.attributes.mp.temp": paid.temp }) };
+	}
+
+	/** Habilidade que um talento deixa usar nesta perícia, se houver. */
+	_bookSkillAbility(skillId) {
+		for (const i of this.items) {
+			const to = i.flags?.trpg?.sets?.[skillId];
+			if (to) return to;
+		}
+		return null;
+	}
+
+	/** De onde vem um bônus: [{ source, value }] dos alvos pedidos. */
+	explainBonus(targets) {
+		return this.bookEffects.sum(targets).parts;
+	}
+
+	/** Redução de dano em texto ("5/adamante; 3"): a digitada na ficha e a das habilidades. */
+	getDamageReduction() {
+		return damageReductionText(this.flags?.trpg?.rd ?? "", this.bookEffects);
+	}
+
+	/** Cura acelerada em texto ("5/ácido ou fogo"): a digitada na ficha ou a maior das habilidades. */
+	getFastHealing() {
+		const own = Math.max(0, ...(this.bookEffects?.active(["fastHeal"]) ?? []).map((e) => this.bookEffects.valueOf(e) ?? 0));
+		return String(this.flags?.trpg?.fastHeal ?? "").trim() || (own ? String(own) : "");
+	}
+
+	/** Itens mágicos em uso: { used, max, over } (limite de quatro, p. 251). */
+	get magicUse() {
+		return this.bookEffects?.magicUse ?? { used: 0, max: 4, over: new Set() };
+	}
+
+	/** Bônus em testes de resistência contra magia (Resistência a Magia, armaduras e criaturas): vale o maior. */
+	get magicResistance() {
+		const own = Math.max(0, ...(this.bookEffects?.active(["rm"]) ?? []).map((e) => this.bookEffects.valueOf(e) ?? 0));
+		return Math.max(own, parseInt(this.flags?.trpg?.rm) || 0);
+	}
+
+	/** Resistência a energia em texto ("fogo 10; frio 5"). */
+	getEnergyResistance() {
+		return energyResistanceText(this.flags?.trpg?.re ?? "", this.bookEffects);
+	}
 
 	/**
 	 * Condicionais cadastrados na aba Combate (flags.trpg.conditionals) que valem para um teste.
@@ -426,9 +557,12 @@ export default class Actor5e extends foundry.documents.Actor {
 	getConditionals(targets = []) {
 		const list = flagList(this.flags?.trpg?.conditionals);
 		const wanted = new Set(targets);
-		return list
+		const own = list
 			.filter((c) => c && String(c.value ?? "").trim() && wanted.has(c.target || "all"))
 			.map((c) => ({ id: c.id, name: c.name || "Condicional", value: String(c.value).trim(), active: Boolean(c.always) }));
+		// Curar a si mesmo: −5 (p. 85), menos para quem é Autossuficiente
+		const self = wanted.has("skill.cur") && !this.items?.some?.((i) => i.type === "feat" && /^autossuficiente/i.test(i.name)) ? [{ id: "sit-autocura", name: "Cura em si mesmo", value: "-5", active: false }] : [];
+		return [...own, ...self, ...this.bookEffects.situational([...wanted])];
 	}
 
 	/* -------------------------------------------- */
@@ -448,21 +582,31 @@ export default class Actor5e extends foundry.documents.Actor {
 		const ability = own.ability || (isFeint ? "cha" : "str");
 		const abilityMod = Number(sys.abilities?.[ability]?.mod) || 0;
 		const general = parseInt(store.general) || 0;
-		const bonus = parseInt(own.bonus) || 0;
+		const fx = this.bookEffects;
+		const bonus = (parseInt(own.bonus) || 0) + fx.sum([`maneuver.${id}`]).total; // só para fazer
+		const both = fx.sum(["maneuver"]).total; // fazer e resistir
 		const neg = Number(sys.attributes?.negativeLevels) || 0;
 		if (isFeint) {
 			// Parte do total de Enganação mostrado na ficha (treino, bônus manual, condições, níveis negativos)
 			// e troca só o atributo
 			const skl = sys.skills?.eng ?? {};
-			const total = (Number(skl.total) || 0) - (Number(skl.mod) || 0) + abilityMod + bonus;
-			return { id, ability, abilityMod, bonus, general: 0, size: 0, total, isFeint };
+			const total = (Number(skl.total) || 0) - (Number(skl.mod) || 0) + abilityMod + bonus + both;
+			return { id, ability, abilityMod, bonus: bonus + both, general: 0, size: 0, total, isFeint };
 		}
 		const bab = Number(sys.attributes?.bab?.total) || 0;
-		const size = Number(sys.attributes?.sizeMods?.maneuver) || 0;
+		let size = (Number(sys.attributes?.sizeMods?.maneuver) || 0) + 4 * fx.sum(["maneuver.size"]).total;
+		if (size < 0 && fx.active(["maneuver.noPenalty"]).length) size = 0;
 		const cond = sys.attributes?.conditionMods ?? {};
 		const condAtk = (Number(cond.attack) || 0) + (Number(cond.melee) || 0);
-		const total = bab + abilityMod + size + general + bonus + condAtk - neg;
-		return { id, ability, abilityMod, bab, size, general, bonus, condAtk, total, isFeint };
+		const attack = fx.sum(["all", "attack", "attack.melee"]).total; // a manobra é uma jogada de ataque corpo a corpo (p. 226)
+		const base = bab + abilityMod + size + general + both + attack + condAtk - neg;
+		return {
+			id, ability, abilityMod, bab, size, general, bonus: bonus + both + attack, condAtk, total: base + bonus, isFeint,
+			resist: base + fx.sum(["maneuver.resist", `maneuver.resist.${id}`]).total,
+			// O bônus de tamanho do outro lado some: sempre, ou só quando ele resiste
+			negates: Boolean(fx.active(["maneuver.negate"]).length),
+			negatesResisting: Boolean(fx.active(["maneuver.negate", "maneuver.negate.resist"]).length),
+		};
 	}
 
 	/**
@@ -470,7 +614,7 @@ export default class Actor5e extends foundry.documents.Actor {
 	 * @param {string} id   agarrar | atropelar | derrubar | desarmar | empurrar | separar | fintar
 	 * @param {object} options
 	 */
-	rollManeuver(id, options = {}) {
+	async rollManeuver(id, options = {}) {
 		const m = this.getManeuver(id);
 		const label = CONFIG.TRPG.maneuvers?.[id] ?? id;
 		const parts = ["@total"];
@@ -482,7 +626,7 @@ export default class Actor5e extends foundry.documents.Actor {
 			data.extra = engBonus;
 		}
 		const targets = m.isFeint ? ["all", "skill", "skill.eng", "maneuver", "maneuver.fintar"] : ["all", "attack", "attack.melee", "maneuver", `maneuver.${id}`];
-		return d20Roll(
+		const roll = await d20Roll(
 			foundry.utils.mergeObject(options, {
 				parts,
 				data,
@@ -495,6 +639,10 @@ export default class Actor5e extends foundry.documents.Actor {
 				},
 			}),
 		);
+		// Com alvos marcados, eles respondem o teste oposto na hora
+		if (roll) await spendTurn(this, "std").catch((err) => console.error(err));
+		if (roll) await postManeuverTargets(this, id, roll).catch((err) => console.error(err));
+		return roll;
 	}
 
 	/* -------------------------------------------- */
@@ -705,7 +853,10 @@ export default class Actor5e extends foundry.documents.Actor {
 		const cond = data.attributes.conditionMods ?? { ac: 0, helpless: false };
 		ac.size = size.ac || 0;
 		ac.conditions = cond.ac || 0;
-		ac.value = ac.base + ac.shield + ac.bonus + ac.cover + ac.size + ac.conditions;
+		ac.book = this.bookEffects.sum(["ac"]).total;
+		// Armadura Arcana: não soma com o bônus da armadura vestida (vale o maior)
+		for (const e of this.bookEffects.active(["ac"]).filter((x) => x.armor)) ac.book -= Math.min(this.bookEffects.valueOf(e) ?? 0, Number(ac.equippedArmor?.system?.armor?.value) || 0);
+		ac.value = ac.base + ac.shield + ac.bonus + ac.cover + ac.size + ac.conditions + ac.book;
 		// Indefeso / paralisado / inconsciente: CA 5 + modificador de tamanho (p. 239)
 		if (cond.helpless) ac.value = 5 + ac.size;
 		// CA contra corpo a corpo / à distância quando caído (p. 230): mostrada como referência
@@ -745,6 +896,8 @@ export default class Actor5e extends foundry.documents.Actor {
 		// Determine the encumbrance size class
 		let mod =
 			{
+				infimo: 0.125,
+				diminuto: 0.25,
 				tiny: 0.5,
 				sm: 1,
 				med: 1,
@@ -757,9 +910,10 @@ export default class Actor5e extends foundry.documents.Actor {
 
 		// Compute Encumbrance percentage
 		weight = weight.toNearest(0.1);
-		const max = actorData.system.abilities.str.value * CONFIG.TRPG.encumbrance.strMultiplier * mod;
-		const pct = Math.clamp((weight * 100) / max, 0, 100);
-		return { value: weight.toNearest(0.1), max, pct, encumbered: max > 0 && weight > max };
+		const { light, max } = carryLimits(actorData.system.abilities.str.value, mod);
+		const heavy = weight > light;
+		const pct = max > 0 ? Math.clamp((weight * 100) / max, 0, 100) : weight > 0 ? 100 : 0;
+		return { value: weight.toNearest(0.1), max, light, heavy, pct, encumbered: max > 0 && weight > max };
 	}
 
 	/* -------------------------------------------- */
@@ -787,7 +941,10 @@ export default class Actor5e extends foundry.documents.Actor {
 		await super._preUpdate(changed, options, user);
 
 		// PV negativos: guarda o estado anterior; o aviso sai em _onUpdate, depois de gravar
-		if (foundry.utils.hasProperty(changed, "system.attributes.hp.value") || foundry.utils.hasProperty(changed, "system.attributes.hp.max")) options.trpgHpBefore = this.system.attributes.hp?.state ?? "ok";
+		if (foundry.utils.hasProperty(changed, "system.attributes.hp.value") || foundry.utils.hasProperty(changed, "system.attributes.hp.max")) {
+			options.trpgHpBefore = this.system.attributes.hp?.state ?? "ok";
+			options.trpgHpValue = Number(this.system.attributes.hp?.value) || 0;
+		}
 
 		// Apply changes in Actor size to Token width/height
 		const newSize = foundry.utils.getProperty(changed, "system.traits.size");
@@ -827,9 +984,12 @@ export default class Actor5e extends foundry.documents.Actor {
 	/** @override */
 	async modifyTokenAttribute(attribute, value, isDelta, isBar) {
 		if (attribute === "attributes.hp") {
-			const hp = foundry.utils.getProperty(this.system, attribute);
-			const delta = isDelta ? -1 * value : hp.value + hp.temp - value;
-			return this.applyDamage(delta);
+			if (isDelta) return this.applyDamage(-1 * value);
+			// Valor absoluto: a diferença é calculada dentro da fila, com os PV atuais
+			return withSpendLock(this, () => {
+				const hp = this.system.attributes.hp;
+				return this._applyDamage((Number(hp.value) || 0) + (Number(hp.temp) || 0) - value);
+			}, HP_QUEUE);
 		} else if (attribute === "attributes.mp") {
 			// Valor absoluto: a diferença é calculada dentro da fila, com o saldo atual (não o de antes do gasto pendente)
 			if (isDelta) return this.reduceMagicPoints(-1 * value);
@@ -849,7 +1009,13 @@ export default class Actor5e extends foundry.documents.Actor {
 	 * @param {number} multiplier   A multiplier which allows for resistance, vulnerability, or healing
 	 * @return {Promise<Actor>}     A Promise which resolves once the damage has been applied
 	 */
-	async applyDamage(amount = 0, multiplier = 1) {
+	async applyDamage(amount = 0, multiplier = 1, options = {}) {
+		// Fila: dois danos quase simultâneos não podem ler os mesmos PV
+		return withSpendLock(this, () => this._applyDamage(amount, multiplier, options), HP_QUEUE);
+	}
+
+	/** @private */
+	async _applyDamage(amount = 0, multiplier = 1, { nonlethal = false } = {}) {
 		amount = Math.floor((parseInt(amount) || 0) * (Number(multiplier) || 0));
 		const hp = this.system.attributes.hp;
 
@@ -881,7 +1047,13 @@ export default class Actor5e extends foundry.documents.Actor {
 			},
 			updates
 		);
-		return allowed !== false ? this.update(updates) : this;
+		return allowed !== false ? this.update(updates, nonlethal ? { trpgNonlethal: true } : {}) : this;
+	}
+
+	/** PV temporários: não somam com os atuais, vale o maior. */
+	async applyTempHP(amount = 0) {
+		const n = Math.floor(Number(amount) || 0);
+		return withSpendLock(this, () => (n > (Number(this.system.attributes.hp.temp) || 0) ? this.update({ "system.attributes.hp.temp": n }) : this), HP_QUEUE);
 	}
 
 	/**
@@ -897,7 +1069,9 @@ export default class Actor5e extends foundry.documents.Actor {
 		if (typeof ChatMessage?.create !== "function") return;
 		const chatData = { speaker: ChatMessage.getSpeaker({ actor: this }), flavor: state === "morto" ? "Morte" : "PV negativos", content };
 		try {
-			ChatMessage.applyMode?.(chatData, game.settings.get("core", "messageMode"));
+			// NPC: os PV são segredo do mestre
+			if (!this.hasPlayerOwner) chatData.whisper = game.users.filter((u) => u.isGM).map((u) => u.id);
+			else ChatMessage.applyMode?.(chatData, game.settings.get("core", "messageMode"));
 		} catch {
 			/* sem ajuste de modo: mensagem pública */
 		}
@@ -910,7 +1084,11 @@ export default class Actor5e extends foundry.documents.Actor {
 		// Aviso de PV negativos/morte: só quem fez a alteração manda, e só quando o estado muda
 		if (options?.trpgHpBefore === undefined || userId !== game.user?.id) return;
 		const hp = this.system.attributes?.hp;
-		if (hp?.state && hp.state !== "ok" && hp.state !== options.trpgHpBefore) this._announceHpState(hp, hp.value);
+		if (hp?.state && hp.state !== "ok" && hp.state !== options.trpgHpBefore) {
+			this._announceHpState(hp, hp.value);
+			if (hp.state === "morto" && this.flags?.trpg?.ally?.of) void allyDied(this).catch((err) => console.error("TRPG | aliados", err));
+		}
+		if (hp?.state && !options.trpgNoVitals && Number(hp.value) !== options.trpgHpValue) void syncVitals(this, options.trpgHpValue ?? 1, { nonlethal: options.trpgNonlethal === true }).catch((err) => console.error(err));
 	}
 
 	async reduceMagicPoints(amount = 0, multiplier = 1) {
@@ -920,7 +1098,7 @@ export default class Actor5e extends foundry.documents.Actor {
 
 	/** @private */
 	async _reduceMagicPoints(amount = 0, multiplier = 1) {
-		amount = Math.floor(parseInt(amount) * multiplier);
+		amount = Math.floor((parseInt(amount) || 0) * (Number(multiplier) || 0));
 		const hp = this.system.attributes.mp;
 
 		// Deduct damage from temp HP first
@@ -929,7 +1107,7 @@ export default class Actor5e extends foundry.documents.Actor {
 
 		// Remaining goes to health
 		const tmpMax = parseInt(hp.tempmax) || 0;
-		const dh = Math.clamp(hp.value - (amount - dt), 0, hp.max + tmpMax);
+		const dh = Math.clamp((Number(hp.value) || 0) - (amount - dt), 0, Math.max(0, (Number(hp.max) || 0) + tmpMax));
 
 		// Update the Actor
 		const updates = {
@@ -971,6 +1149,11 @@ export default class Actor5e extends foundry.documents.Actor {
 		if (this.system.attributes?.negativeLevels > 0) {
 			parts.push("@negLevels");
 			data.negLevels = -this.system.attributes.negativeLevels;
+		}
+		// Talentos, raça, classe e magias: o mesmo que entra no total da ficha
+		if (skl.bookBonus) {
+			parts.push("@book");
+			data.book = skl.bookBonus;
 		}
 		// Tamanho (Furtividade) e condições — o mesmo que entra no total da ficha
 		if (skl.autoMod) {
@@ -1015,7 +1198,8 @@ export default class Actor5e extends foundry.documents.Actor {
 			parts: parts,
 			data: data,
 			title: game.i18n.format("TRPG.SkillPromptTitle", { skill: CONFIG.TRPG.skills[skillId] }),
-			conditionals: this.getConditionals(["all", "skill", `skill.${skillId}`]),
+			conditionals: [...this.getConditionals(["all", "skill", `skill.${skillId}`]), ...helpOptions(game.messages?.contents ?? [], this.uuid, skillId)],
+			check: checkExtras(this, { skill: skillId }),
 			halflingLucky: this.getFlag("trpg", "halflingLucky"),
 			reliableTalent: reliableTalent,
 			messageData: {
@@ -1023,7 +1207,7 @@ export default class Actor5e extends foundry.documents.Actor {
 				"flags.trpg.roll": { type: "skill", skillId },
 			},
 		});
-		return d20Roll(rollData);
+		return this._rollCheck(rollData, { skill: skillId, label: game.i18n.localize(CONFIG.TRPG.skills[skillId]) });
 	}
 
 	/* -------------------------------------------- */
@@ -1035,8 +1219,7 @@ export default class Actor5e extends foundry.documents.Actor {
 	 * @param {Object} options      Options which configure how ability tests or saving throws are rolled
 	 */
 	rollAbility(abilityId, options = {}) {
-		const label = CONFIG.TRPG.abilities[abilityId];
-		this.rollAbilityTest(abilityId, options);
+		return this.rollAbilityTest(abilityId, options);
 	}
 
 	/* -------------------------------------------- */
@@ -1058,6 +1241,11 @@ export default class Actor5e extends foundry.documents.Actor {
 		if (this.system.attributes?.negativeLevels > 0) {
 			parts.push("@negLevels");
 			data.negLevels = -this.system.attributes.negativeLevels;
+		}
+		const book = this.bookEffects?.sum?.(["all", "ability"]).total ?? 0;
+		if (book) {
+			parts.push("@book");
+			data.book = book;
 		}
 		// Condições (abalado etc. −2 em testes de habilidade)
 		const condAbility = Number(this.system.attributes?.conditionMods?.ability) || 0;
@@ -1093,14 +1281,23 @@ export default class Actor5e extends foundry.documents.Actor {
 			parts: parts,
 			data: data,
 			title: game.i18n.format("TRPG.AbilityPromptTitle", { ability: label }),
-			conditionals: this.getConditionals(["all", "ability"]),
+			conditionals: [...this.getConditionals(["all", "ability"]), ...helpOptions(game.messages?.contents ?? [], this.uuid, `ability.${abilityId}`)],
+			check: checkExtras(this, { ability: abilityId }),
 			halflingLucky: feats.halflingLucky,
 			messageData: {
 				speaker: options.speaker || foundry.documents.ChatMessage.getSpeaker({ actor: this }),
 				"flags.trpg.roll": { type: "ability", abilityId },
 			},
 		});
-		return d20Roll(rollData);
+		return this._rollCheck(rollData, { ability: abilityId, label });
+	}
+
+	/** Rola a perícia ou habilidade e responde o que a janela pediu: teste oposto ou ajuda (module/testes.js). */
+	async _rollCheck(rollData, info) {
+		const roll = await d20Roll(rollData);
+		if (roll) await spendOnce(this, roll.options?.situations);
+		if (roll && rollData.chatMessage !== false) await postCheck(this, info, roll).catch((err) => console.error(err));
+		return roll;
 	}
 
 	/* -------------------------------------------- */
@@ -1122,6 +1319,10 @@ export default class Actor5e extends foundry.documents.Actor {
 		if (this.system.attributes?.negativeLevels > 0) {
 			parts.push("@negLevels");
 			data.negLevels = -this.system.attributes.negativeLevels;
+		}
+		if (abl.bookBonus) {
+			parts.push("@book");
+			data.book = abl.bookBonus;
 		}
 		// Condições (abalado −2, lento −1 em Reflexos…)
 		if (abl.condMod) {
@@ -1159,7 +1360,7 @@ export default class Actor5e extends foundry.documents.Actor {
 			parts: parts,
 			data: data,
 			title: game.i18n.format("TRPG.SavePromptTitle", { ability: label }),
-			conditionals: this.getConditionals(["all", "save", `save.${abilityId}`]),
+			conditionals: markAgainst(this.getConditionals(["all", "save", `save.${abilityId}`]), options.against),
 			halflingLucky: this.getFlag("trpg", "halflingLucky"),
 			messageData: {
 				speaker: options.speaker || foundry.documents.ChatMessage.getSpeaker({ actor: this }),
@@ -1178,7 +1379,7 @@ export default class Actor5e extends foundry.documents.Actor {
 	 */
 	async rollDeathSave(options = {}) {
 		// Display a warning if we are not at zero HP or if we already have reached 3
-		const death = this.system.attributes.death;
+		const death = this.system.attributes.death ?? { success: 0, failure: 0 };
 		if (this.system.attributes.hp.value > 0 || death.failure >= 3 || death.success >= 3) {
 			ui.notifications.warn(game.i18n.localize("TRPG.DeathSaveUnnecessary"));
 			return null;
@@ -1327,7 +1528,7 @@ export default class Actor5e extends foundry.documents.Actor {
 		// Adjust actor data
 		await cls.update({ "system.hitDiceUsed": cls.system.hitDiceUsed + 1 });
 		const hp = this.system.attributes.hp;
-		const dhp = Math.min(hp.max + (hp.tempmax ?? 0) - hp.value, roll.total);
+		const dhp = Math.max(0, Math.min(hp.max + (hp.tempmax ?? 0) - hp.value, roll.total));
 		await this.update({ "system.attributes.hp.value": hp.value + dhp });
 		return roll;
 	}
@@ -1398,7 +1599,7 @@ export default class Actor5e extends foundry.documents.Actor {
 		const spells = this.items
 			.filter((i) => i.type === "spell" && i.castingMode === "prepared")
 			// Plano = cópias planejadas; magia antiga sem o plano gravado usa as cópias que ainda tem (não fica de fora do descanso)
-			.map((i) => ({ id: i.id, name: i.name, planned: Math.max(0, parseInt(i.getFlag("trpg", "preparedPlanned")) || 0, Number(i.preparedCount) || 0), cost: i.spellCostPM, level: Number(i.system.level) || 0 }))
+			.map((i) => ({ id: i.id, name: i.name, planned: Math.max(0, parseInt(i.getFlag("trpg", "preparedPlanned")) || 0, Number(i.preparedCount) || 0), cost: i.spellCostPM, level: Number(i.system.level) || 0, pool: i.mpPool }))
 			.filter((s) => s.planned > 0)
 			.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, "pt-BR"));
 		// Truque/prece sem metamagia é à vontade: não se reprepara (as cópias velhas são zeradas no descanso)
@@ -1417,20 +1618,30 @@ export default class Actor5e extends foundry.documents.Actor {
 	 * @private
 	 */
 	async _restPrepareSpells(plan, reprepare, chat = true) {
-		const mp = this.system.attributes.mp ?? {};
-		const outcome = reprepare ? planReprepare(plan.spells, (Number(mp.value) || 0) + (Number(mp.temp) || 0)) : { counts: {}, spent: 0, short: [] };
+		// Cada classe reprepara com os PM dela
+		const outcome = { counts: {}, spent: 0, short: [] };
+		const paidUpdates = {};
+		for (const path of reprepare ? new Set(plan.spells.map((s) => s.pool.path)) : []) {
+			const spells = plan.spells.filter((s) => s.pool.path === path);
+			const pool = this.mpPool(spells[0].pool.classId);
+			const part = planReprepare(spells, (Number(pool.value) || 0) + (Number(pool.temp) || 0));
+			Object.assign(outcome.counts, part.counts);
+			outcome.spent += part.spent;
+			outcome.short.push(...part.short);
+			const paid = part.spent ? payMagicPoints(pool, part.spent) : null;
+			if (paid) Object.assign(paidUpdates, Actor5e.mpUpdates(pool, paid));
+		}
+		const nextCycle = (id) => (Number(this.items.get(id)?.flags?.trpg?.prepCycle) || 0) + 1; // devolução de um preparo antigo não vale no novo
 		const updates = plan.spells.map((s) => ({
 			_id: s.id,
 			"flags.trpg.preparedCount": outcome.counts[s.id] ?? 0,
 			"flags.trpg.preparedPlanned": reprepare ? s.planned : 0,
 			"flags.trpg.preparedCosts": Array(outcome.counts[s.id] ?? 0).fill(s.cost),
+			"flags.trpg.prepCycle": nextCycle(s.id),
 		}));
-		for (const f of [...(plan.free ?? []), ...(plan.stale ?? [])]) updates.push({ _id: f.id, "flags.trpg.preparedCount": 0, "flags.trpg.preparedPlanned": 0, "flags.trpg.preparedCosts": [] });
+		for (const f of [...(plan.free ?? []), ...(plan.stale ?? [])]) updates.push({ _id: f.id, "flags.trpg.preparedCount": 0, "flags.trpg.preparedPlanned": 0, "flags.trpg.preparedCosts": [], "flags.trpg.prepCycle": nextCycle(f.id) });
 		await this.updateEmbeddedDocuments("Item", updates);
-		if (outcome.spent) {
-			const paid = payMagicPoints(mp, outcome.spent);
-			if (paid) await this.update({ "system.attributes.mp.value": paid.value, "system.attributes.mp.temp": paid.temp });
-		}
+		if (Object.keys(paidUpdates).length) await this.update(paidUpdates);
 		if (!chat) return;
 		const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 		const short = outcome.short.map((id) => esc(plan.spells.find((s) => s.id === id)?.name)).filter(Boolean);
@@ -1479,7 +1690,7 @@ export default class Actor5e extends foundry.documents.Actor {
 			updateData: {
 				...hitPointUpdates,
 				...magicPointUpdates,
-				...this._getRestResourceRecovery({ recoverShortRestResources: !longRest, recoverLongRestResources: longRest }),
+				...this._getRestResourceRecovery({ recoverShortRestResources: true, recoverLongRestResources: longRest }),
 				...this._getRestSpellRecovery({ recoverSpells: longRest }),
 			},
 			updateItems: [...hitDiceUpdates, ...this._getRestItemUsesRecovery({ recoverLongRestUses: longRest, recoverDailyUses: newDay })],
@@ -1490,6 +1701,14 @@ export default class Actor5e extends foundry.documents.Actor {
 		// Perform updates
 		await this.update(result.updateData);
 		await this.updateEmbeddedDocuments("Item", result.updateItems);
+		if (longRest) {
+			await clearToggleEffects(this);
+			await clearShortMagic(this);
+			// Dano de habilidade: volta 1 ponto por dia em cada uma (p. 27)
+			await healAbilities(this, "dia");
+			// Cura acelerada: o descanso zera o que ela não recuperava e o limite opcional
+			for (const key of ["noFastHeal", "fastHealed"]) if (this.flags?.trpg?.[key]) await this.unsetFlag("trpg", key);
+		}
 
 		// Display a Chat Message summarizing the rest effects
 		if (chat) await this._displayRestResultMessage(result, longRest);
@@ -1503,6 +1722,16 @@ export default class Actor5e extends foundry.documents.Actor {
 
 	/* -------------------------------------------- */
 
+	/** Frase do descanso completo, com tudo o que foi recuperado (PV, PM e dados de vida). */
+	static restSummary(name, { dhp = 0, dmp = 0, dhd = 0 } = {}) {
+		const parts = [[dhp, "ponto de vida", "pontos de vida"], [dmp, "ponto de magia", "pontos de magia"], [dhd, "dado de vida", "dados de vida"]]
+			.filter(([n]) => n > 0)
+			.map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
+		if (!parts.length) return `${name} faz um descanso completo.`;
+		const last = parts.pop();
+		return `${name} faz um descanso completo e recupera ${parts.length ? `${parts.join(", ")} e ` : ""}${last}.`;
+	}
+
 	/**
 	 * Display a chat message with the result of a rest.
 	 *
@@ -1515,7 +1744,6 @@ export default class Actor5e extends foundry.documents.Actor {
 		const { dhd, dhp, dmp, newDay } = result;
 		const diceRestored = dhd !== 0;
 		const healthRestored = dhp !== 0;
-		const magicRestored = dmp !== 0;
 		const length = longRest ? "Long" : "Short";
 
 		let restFlavor, message;
@@ -1530,18 +1758,15 @@ export default class Actor5e extends foundry.documents.Actor {
 
 		// Determine the chat message to display
 		if (diceRestored && healthRestored) message = `TRPG.${length}RestResult`;
-		else if (longRest && !diceRestored && healthRestored && magicRestored) message = "TRPG.LongRestResultHitPointsMagicPoints";
-		else if (longRest && !diceRestored && healthRestored) message = "TRPG.LongRestResultHitPoints";
-		else if (longRest && diceRestored && !healthRestored) message = "TRPG.LongRestResultHitDice";
 		else message = `TRPG.${length}RestResultShort`;
 
 		// Create a chat message
 		let chatData = {
 			speaker: foundry.documents.ChatMessage.getSpeaker({ actor: this }),
 			flavor: game.i18n.localize(restFlavor),
-			content: game.i18n.format(message, {
+			content: longRest ? this.constructor.restSummary(this.name, { dhp, dmp, dhd }) : game.i18n.format(message, {
 				name: this.name,
-				dice: longRest ? dhd : -dhd,
+				dice: -dhd,
 				health: dhp,
 				magic: dmp,
 			}),
@@ -1584,45 +1809,31 @@ export default class Actor5e extends foundry.documents.Actor {
 	 * @protected
 	 */
 	_getRestHitPointRecovery({ recoverTemp = true, recoverTempMax = true } = {}) {
-		const data = this.system;
-		let updates = {};
-		let max = data.attributes.hp.max;
-		let current = data.attributes.hp.value;
-		let newValue = current + data.details.level;
-		let recoveredHP = Math.min(newValue, max);
-
-		if (recoverTempMax) {
-			updates["system.attributes.hp.tempmax"] = 0;
-		} else {
-			max += data.attributes.hp.tempmax;
-		}
-		updates["system.attributes.hp.value"] = Math.min(newValue, max);
-		if (recoverTemp) {
-			updates["system.attributes.hp.temp"] = 0;
-		}
-
-		return { updates, hitPointsRecovered: recoveredHP - current };
+		const hp = this.system.attributes.hp;
+		const current = Number(hp.value) || 0;
+		const max = (Number(hp.max) || 0) + (recoverTempMax ? 0 : Number(hp.tempmax) || 0);
+		const value = Math.min(current + this.system.details.level, max);
+		const updates = { "system.attributes.hp.value": value };
+		if (recoverTempMax) updates["system.attributes.hp.tempmax"] = 0;
+		if (recoverTemp) updates["system.attributes.hp.temp"] = 0;
+		return { updates, hitPointsRecovered: Math.max(0, value - current) };
 	}
 
+	/** Oito horas de descanso devolvem todos os PM (Básico, p. 145), em todas as reservas. */
 	_getRestMagicPointRecovery({ recoverTemp = true, recoverTempMax = true } = {}) {
-		const data = this.system;
-		let updates = {};
-		let max = data.attributes.mp.max;
-		let current = data.attributes.mp.value;
-		let newValue = current + data.details.level;
-		let recoveredHP = Math.min(newValue, max);
-
-		if (recoverTempMax) {
-			updates["system.attributes.mp.tempmax"] = 0;
-		} else {
-			max += data.attributes.mp.tempmax;
+		const mp = this.system.attributes.mp;
+		const current = Number(mp.value) || 0;
+		const max = Math.max(0, (Number(mp.max) || 0) + (recoverTempMax ? 0 : Number(mp.tempmax) || 0));
+		const updates = { "system.attributes.mp.value": max };
+		if (recoverTempMax) updates["system.attributes.mp.tempmax"] = 0;
+		if (recoverTemp) updates["system.attributes.mp.temp"] = 0;
+		let recovered = Math.max(0, max - current);
+		for (const p of this.extraMpPools) {
+			const value = Math.max(p.value, p.max);
+			updates[`${p.path}.value`] = value;
+			recovered += value - p.value;
 		}
-		updates["system.attributes.mp.value"] = Math.min(newValue, max);
-		if (recoverTemp) {
-			updates["system.attributes.mp.temp"] = 0;
-		}
-
-		return { updates, magicPointsRecovered: recoveredHP - current };
+		return { updates, magicPointsRecovered: recovered };
 	}
 
 	/* -------------------------------------------- */
@@ -1730,12 +1941,11 @@ export default class Actor5e extends foundry.documents.Actor {
 		let updates = [];
 		for (let item of this.items) {
 			const d = item.system;
-			if (d.uses && recovery.includes(d.uses.per)) {
-				updates.push({ _id: item.id, "system.uses.value": d.uses.max });
-			}
-			if (recoverLongRestUses && d.recharge && d.recharge.value) {
-				updates.push({ _id: item.id, "system.recharge.charged": true });
-			}
+			const update = {};
+			if (d.uses && recovery.includes(d.uses.per)) update["system.uses.value"] = d.uses.max;
+			if (recoverLongRestUses && d.recharge?.value) update["system.recharge.charged"] = true;
+			if (recoverLongRestUses && item.flags?.trpg?.toggle && item.flags.trpg.active) update["flags.trpg.active"] = false; // fúria e afins não atravessam o descanso
+			if (Object.keys(update).length) updates.push({ _id: item.id, ...update });
 		}
 
 		return updates;
@@ -1749,14 +1959,7 @@ export default class Actor5e extends foundry.documents.Actor {
 	 * @return {Promise<Actor5e>}
 	 */
 	convertCurrency() {
-		const curr = foundry.utils.deepClone(this.system.currency);
-		const convert = CONFIG.TRPG.currencyConversion;
-		for (let [c, t] of Object.entries(convert)) {
-			let change = Math.floor(curr[c] / t.each);
-			curr[c] -= change * t.each;
-			curr[t.into] += change;
-		}
-		return this.update({ "system.currency": curr });
+		return this.update({ "system.currency": convertCurrencyToGold(this.system.currency) });
 	}
 
 	/* -------------------------------------------- */
@@ -1772,14 +1975,14 @@ export default class Actor5e extends foundry.documents.Actor {
 		if (typeData.value === "custom") {
 			localizedType = typeData.custom;
 		} else {
-			let code = CONFIG.TRPG.creatureTypes[typeData.value];
-			localizedType = game.i18n.localize(!!typeData.swarm ? `${code}Pl` : code);
+			const code = (typeData.swarm ? CONFIG.TRPG.creatureTypesPl : CONFIG.TRPG.creatureTypes)[typeData.value];
+			localizedType = code ? game.i18n.localize(code) : "";
 		}
 		let type = localizedType;
 		if (!!typeData.swarm) {
 			type = game.i18n.format("TRPG.CreatureSwarmPhrase", {
-				size: game.i18n.localize(CONFIG.TRPG.actorSizes[typeData.swarm]) + "s",
-				type: localizedType,
+				size: `${game.i18n.localize(CONFIG.TRPG.actorSizes[typeData.swarm])}s`.replace(/ls$/, "is"),
+				type: localizedType || game.i18n.localize("TRPG.CreatureAnyPl"),
 			});
 		}
 		if (typeData.subtype) type = `${type} (${typeData.subtype})`;
@@ -1809,11 +2012,11 @@ export default class Actor5e extends foundry.documents.Actor {
 		data.selected = {};
 		const pack = game.packs.get(CONFIG.TRPG.sourcePacks.ITEMS);
 		for (const key of values) {
-			if (profs[key]) {
+			if (profs?.[key]) {
 				data.selected[key] = profs[key];
 			} else if (pack && itemTypes && itemTypes[key]) {
 				const item = pack.index.get(itemTypes[key]);
-				data.selected[key] = item.name;
+				if (item) data.selected[key] = item.name;
 			}
 		}
 

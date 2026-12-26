@@ -22,6 +22,13 @@
 		<input type="text" name="system.attackBonus" value="{{system.attackBonus}}" />
 	</div>
 </div>
+{{#unless touchAuto}}
+<div class="form-group">
+	<label for="{{item._id}}-touch">Ataque de toque</label>
+	<div class="form-fields"><input type="checkbox" id="{{item._id}}-touch" name="flags.trpg.touch" {{checked item.flags.trpg.touch}} /></div>
+	<p class="hint">Contra o teste de Reflexos do alvo, não contra a CA (ácido, rede, água benta).</p>
+</div>
+{{/unless}}
 {{/if}} {{!-- Damage Formula --}}
 <h4 class="damage-header">
 	{{#unless isHealing }}{{ localize "TRPG.Damage" }}{{ else }}{{ localize "TRPG.Healing" }}{{/unless}} {{ localize "TRPG.Formula" }}
@@ -84,7 +91,7 @@
 			{{selectOptions config.saves selected=system.save.ability}}
 		</select>
 		<span>{{ localize "TRPG.VsDC" }}</span>
-		<input type="text" name="system.save.dc" value="{{#if system.save.dc}}{{system.save.dc}}{{/if}}" data-dtype="Number" placeholder="{{ localize 'TRPG.AbbreviationDC' }}" />
+		<input type="text" name="system.save.dc" value="{{#if system.save.dc}}{{system.save.dc}}{{/if}}" data-dtype="Number" placeholder="{{ localize 'TRPG.AbbreviationDC' }}" {{#unless isFlatDC}}disabled title="Calculada. Escolha CD fixa ao lado para digitar outra."{{/unless}} />
 		<select name="system.save.scaling">
 			<option value="spell" {{#if (eq system.save.scaling "spell")}}selected{{/if}}>Atributo-Chave</option>
 			{{selectOptions config.abilities selected=system.save.scaling}}
@@ -92,6 +99,24 @@
 		</select>
 	</div>
 </div>
+
+{{#if system.save.ability}}
+<div class="form-group">
+	<label>Quem passa no teste</label>
+	<div class="form-fields">
+		<select name="flags.trpg.saveEffect">{{selectOptions lasting.saveChoices selected=lasting.saveEffect}}</select>
+	</div>
+</div>
+{{/if}}
+
+<div class="form-group">
+	<label>Quem ataca ganha o dano causado</label>
+	<div class="form-fields">
+		<select name="flags.trpg.drain" title="Dreno: no máximo os PV que o alvo tinha">{{selectOptions lasting.drainChoices selected=lasting.drain}}</select>
+	</div>
+</div>
+
+{{> "systems/trpg/templates/items/parts/item-lasting.html"}}
 
 {{!-- Chat Message Flavor --}}
 <div class="form-group stacked">

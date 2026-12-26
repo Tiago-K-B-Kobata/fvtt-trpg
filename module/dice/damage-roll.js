@@ -1,4 +1,5 @@
 import { getMessageMode } from "./message-mode.js";
+import { damageTimes } from "../combat-rules.js";
 
 /**
  * A type of Roll specific to a damage (or healing) roll in the 5e system.
@@ -24,6 +25,9 @@ function safeRoll(formula, data, label) {
 		return null;
 	}
 }
+
+/** O termo vem depois de × ou ÷? Então ele já faz parte da parcela anterior. */
+const timesBefore = (terms, i) => ["*", "/", "%"].includes(terms[i - 1]?.operator);
 
 export default class DamageRoll extends foundry.dice.Roll {
 	constructor(formula, data, options) {
@@ -57,6 +61,11 @@ export default class DamageRoll extends foundry.dice.Roll {
 	 * @private
 	 */
 	configureDamage() {
+		// Reconfigurar (janela normal/crítico): tira o bônus de crítico poderoso da configuração anterior
+		const old = this.terms.findIndex((t) => t.options?.powerfulBonus);
+		if (old > 0) this.terms.splice(old - 1, 2);
+		const times = this.options.times ?? 1; // investida montada: dano ×2 ou ×3, mesmo sem crítico
+		const boosted = this.isCritical || times > 1;
 		let flatBonus = 0;
 		let diceSeen = 0;
 		for (let [i, term] of this.terms.entries()) {
@@ -65,28 +74,39 @@ export default class DamageRoll extends foundry.dice.Roll {
 				term.options.baseNumber = term.options.baseNumber ?? term.number; // Reset back
 				term.number = term.options.baseNumber;
 				const isExtraDie = this.options.onlyFirstDie && diceSeen++ > 0;
-				if (this.isCritical && !isExtraDie) {
-					let cm = this.options.criticalMultiplier ?? 2;
+				if (boosted && !isExtraDie) {
+					let cm = damageTimes(this.isCritical ? this.options.criticalMultiplier ?? 2 : 1, times);
 
 					// Powerful critical - maximize damage and reduce the multiplier by 1
-					if (this.options.powerfulCritical) {
+					if (this.isCritical && this.options.powerfulCritical) {
 						flatBonus += term.number * term.faces;
 						cm = Math.max(1, cm - 1);
 					}
 
 					// Alter the damage term
-					let cb = this.options.criticalBonusDice && i === 0 ? this.options.criticalBonusDice : 0;
+					let cb = this.isCritical && this.options.criticalBonusDice && i === 0 ? this.options.criticalBonusDice : 0;
 					term.alter(cm, cb);
 					term.options.critical = true;
 				}
 			}
 
-			// Multiply numeric terms
-			else if (this.options.multiplyNumeric && term instanceof foundry.dice.terms.NumericTerm) {
+			// Parênteses e funções: "(2 + 3)", "floor(@nivel / 2)", "(1d8 + 2)"
+			else if ((this.options.multiplyNumeric || times > 1) && (term.constructor?.name === "ParentheticalTerm" || term.constructor?.name === "FunctionTerm") && !timesBefore(this.terms, i)) {
+				const base = term.options.baseExpr ?? term.expression;
+				const cm = damageTimes(this.isCritical && this.options.multiplyNumeric ? this.options.criticalMultiplier ?? 2 : 1, times);
+				if (cm > 1 || term.options.baseExpr) {
+					const next = new foundry.dice.Roll(cm > 1 ? `(${cm} * ${base})` : base, this.data).terms[0];
+					next.options = { ...term.options, baseExpr: base };
+					this.terms[i] = next;
+				}
+			}
+
+			// Multiply numeric terms (em "2 * 3" só o primeiro fator)
+			else if ((this.options.multiplyNumeric || times > 1) && term instanceof foundry.dice.terms.NumericTerm && !timesBefore(this.terms, i)) {
 				term.options.baseNumber = term.options.baseNumber ?? term.number; // Reset back
 				term.number = term.options.baseNumber;
-				if (this.isCritical) {
-					term.number *= this.options.criticalMultiplier ?? 2;
+				if (boosted) {
+					term.number *= damageTimes(this.isCritical && this.options.multiplyNumeric ? this.options.criticalMultiplier ?? 2 : 1, times);
 					term.options.critical = true;
 				}
 			}
@@ -95,7 +115,7 @@ export default class DamageRoll extends foundry.dice.Roll {
 		// Add powerful critical bonus
 		if (this.options.powerfulCritical && flatBonus > 0) {
 			this.terms.push(new foundry.dice.terms.OperatorTerm({ operator: "+" }));
-			this.terms.push(new foundry.dice.terms.NumericTerm({ number: flatBonus }, { flavor: game.i18n.localize("TRPG.PowerfulCritical") }));
+			this.terms.push(new foundry.dice.terms.NumericTerm({ number: flatBonus, options: { flavor: game.i18n.localize("TRPG.PowerfulCritical"), powerfulBonus: true } }));
 		}
 
 		// Re-compile the underlying formula
@@ -130,10 +150,12 @@ export default class DamageRoll extends foundry.dice.Roll {
 	 * @param {object} options                  Additional Dialog customization options
 	 * @returns {Promise<D20Roll|null>}         A resulting D20Roll object constructed with the dialog, or null if the dialog was closed
 	 */
-	async configureDialog({ title, defaultRollMode, defaultCritical = false, template, allowCritical = true } = {}, options = {}) {
+	async configureDialog({ title, defaultRollMode, defaultCritical = false, template, allowCritical = true, conditionals = [] } = {}, options = {}) {
+		this._conditionals = conditionals;
 		// Render the Dialog inner HTML
 		const content = await foundry.applications.handlebars.renderTemplate(template ?? this.constructor.EVALUATION_TEMPLATE, {
-			formula: `${this.formula} + @bonus`,
+			formula: this.formula,
+			conditionals,
 			defaultRollMode,
 			rollModes: Object.fromEntries(Object.entries(CONFIG.ChatMessage.modes).map(([mode, { label }]) => [mode, label])),
 		});
@@ -166,13 +188,20 @@ export default class DamageRoll extends foundry.dice.Roll {
 	 */
 	_onDialogSubmit(form, isCritical) {
 
-		// Append a situational bonus term
-		if (form.bonus.value) {
-			const bonus = safeRoll(form.bonus.value, this.data, "bônus");
-			if (bonus) {
-				if (!(bonus.terms[0] instanceof foundry.dice.terms.OperatorTerm)) this.terms.push(new foundry.dice.terms.OperatorTerm({ operator: "+" }));
-				this.terms = this.terms.concat(bonus.terms);
-			}
+		const append = (formula, label) => {
+			const bonus = safeRoll(formula, this.data, label);
+			if (!bonus) return;
+			if (!(bonus.terms[0] instanceof foundry.dice.terms.OperatorTerm)) this.terms.push(new foundry.dice.terms.OperatorTerm({ operator: "+" }));
+			this.terms = this.terms.concat(bonus.terms);
+		};
+		// Bônus digitado e situações marcadas na janela
+		if (form.bonus.value.trim()) append(form.bonus.value.trim(), "bônus");
+		for (const el of form.querySelectorAll('input[name^="conditional."]:checked')) {
+			const c = this._conditionals?.[Number(el.dataset.index)];
+			if (c?.times) {
+				this.options.times = Math.max(this.options.times ?? 1, c.times);
+				this.options.flavor = `${this.options.flavor ?? ""} [${c.name} ${c.value}]`;
+			} else if (c) append(c.value, c.name);
 		}
 
 		// Apply advantage or disadvantage

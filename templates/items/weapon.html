@@ -1,7 +1,7 @@
 <div class="{{cssClass}} flexcol">
 	{{!-- Item Sheet Header --}}
 	<header class="sheet-header flexrow">
-		<img data-action="editImage" class="profile" src="{{item.img}}" title="{{item.name}}" data-edit="img" />
+		<button type="button" class="trpg-icon-edit" data-action="editImage" title="Trocar ícone" aria-label="Trocar ícone" {{#unless editable}}disabled{{/unless}}><img class="profile" src="{{item.img}}" alt="" data-edit="img" /><i class="fas fa-pen" aria-hidden="true"></i></button>
 
 		<div class="header-details flexrow">
 			<h1 class="charname">
@@ -65,6 +65,13 @@
 					<label class="checkbox"> <input type="checkbox" name="system.identified" {{checked system.identified}} /> {{ localize "TRPG.Identified" }} </label>
 				</div>
 			</div>
+			<div class="form-group">
+				<label for="{{item._id}}-size">Tamanho da arma</label>
+				<div class="form-fields">
+					<select id="{{item._id}}-size" name="flags.trpg.sizeStep">{{selectOptions weaponSizeChoices selected=weaponSize}}</select>
+				</div>
+				{{#if weaponSizeHint}}<p class="hint">{{weaponSizeHint}}</p>{{/if}}
+			</div>
 			{{/unless}} {{!-- Weapon Properties --}}
 			<div class="form-group stacked weapon-properties">
 				<label>{{ localize "TRPG.ItemWeaponProperties" }}</label>
@@ -109,6 +116,7 @@
 				</select>
 				<p class="hint">Arco composto e similares: escolha "Sempre somar Força".</p>
 			</div>
+			{{> "systems/trpg/templates/items/parts/item-media.html"}}
 		</div>
 
 		{{!-- Effects Tab --}}

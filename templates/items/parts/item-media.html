@@ -1,0 +1,18 @@
+{{!-- Imagem/GIF/vídeo, som e fala que aparecem no chat quando o item é usado (flags.trpg.media) --}}
+<details class="trpg-media" data-trpg-remember="item-media">
+	<summary><i class="fas fa-photo-film" aria-hidden="true"></i> Imagem, som e fala ao usar</summary>
+	<div class="form-group">
+		<label>Imagem ou vídeo</label>
+		<input type="text" name="flags.trpg.media.img" value="{{item.flags.trpg.media.img}}" placeholder="GIF, webp, webm, mp4…" />
+		{{#if editable}}<button type="button" data-media-pick="imagevideo" title="Escolher arquivo" aria-label="Escolher imagem ou vídeo"><i class="fas fa-folder-open" aria-hidden="true"></i></button>{{/if}}
+	</div>
+	<div class="form-group">
+		<label>Som</label>
+		<input type="text" name="flags.trpg.media.sound" value="{{item.flags.trpg.media.sound}}" placeholder="mp3, ogg, wav…" />
+		{{#if editable}}<button type="button" data-media-pick="audio" title="Escolher arquivo" aria-label="Escolher som"><i class="fas fa-folder-open" aria-hidden="true"></i></button>{{/if}}
+	</div>
+	<div class="form-group stacked">
+		<label>Falas (uma por linha, sai uma sorteada)</label>
+		<textarea name="flags.trpg.media.lines" rows="2">{{item.flags.trpg.media.lines}}</textarea>
+	</div>
+</details>

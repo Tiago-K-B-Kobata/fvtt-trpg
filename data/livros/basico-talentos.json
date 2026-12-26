@@ -1,0 +1,3853 @@
+{
+	"book": "basico",
+	"bookName": "Módulo Básico",
+	"feats": [
+		{
+			"id": "acerto-critico-aprimorado",
+			"name": "Acerto Crítico Aprimorado",
+			"page": 96,
+			"type": "combate",
+			"requires": [
+				{
+					"feat": "foco-em-arma",
+					"same": true
+				},
+				{
+					"bab": 8
+				}
+			],
+			"summary": "Dobra a margem de ameaça da arma escolhida. Não soma com outro efeito que dobre a margem, e é aplicado primeiro.",
+			"choice": "weapon",
+			"repeat": "choice",
+			"threat": {
+				"times": 2,
+				"with": "choice"
+			}
+		},
+		{
+			"id": "acuidade-com-arma",
+			"name": "Acuidade com Arma",
+			"page": 96,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 13
+				}
+			],
+			"summary": "Com armas corpo a corpo leves, pode usar Destreza no lugar da Força nos ataques. Com escudo, a penalidade dele entra no ataque.",
+			"finesse": true
+		},
+		{
+			"id": "aparencia-inofensiva",
+			"name": "Aparência Inofensiva",
+			"page": 96,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "cha",
+					"min": 13
+				}
+			],
+			"summary": "A primeira criatura inteligente que atacar você no combate testa Intuição (CD 10 + ½ nível + Carisma) ou perde a ação. Uma vez por combate."
+		},
+		{
+			"id": "ataque-atordoante",
+			"name": "Ataque Atordoante",
+			"page": 96,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "wis",
+					"min": 13
+				},
+				{
+					"feat": "ataque-desarmado-aprimorado"
+				}
+			],
+			"summary": "Anuncie antes do ataque desarmado: se acertar, além do dano, a vítima testa Fortitude (CD 10 + ½ nível + Sabedoria) ou fica atordoada por 1 rodada. Não afeta quem é imune a críticos.",
+			"repeat": "uses",
+			"uses": {
+				"max": "1 + @sab + 2 * (@vezes - 1)",
+				"per": "day"
+			},
+			"save": {
+				"ability": "fortitude",
+				"key": "wis"
+			},
+			"buff": {
+				"who": "alvo",
+				"harm": true,
+				"rounds": 1,
+				"cond": [
+					"atordoado"
+				]
+			}
+		},
+		{
+			"id": "agarrar-aprimorado",
+			"name": "Agarrar Aprimorado",
+			"page": 96,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "str",
+					"min": 13
+				},
+				{
+					"feat": "ataque-desarmado-aprimorado"
+				}
+			],
+			"summary": "+4 para agarrar.",
+			"fx": [
+				{
+					"target": "maneuver.agarrar",
+					"value": 4
+				}
+			]
+		},
+		{
+			"id": "apanhar-objetos",
+			"name": "Apanhar Objetos",
+			"page": 96,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 15
+				},
+				{
+					"feat": "ataque-desarmado-aprimorado"
+				},
+				{
+					"feat": "desviar-objetos"
+				}
+			],
+			"summary": "Ao usar Desviar Objetos, pode pegar a arma; se for de arremesso, pode jogá-la de volta como reação."
+		},
+		{
+			"id": "aparar",
+			"name": "Aparar",
+			"page": 96,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 15
+				},
+				{
+					"feat": "acuidade-com-arma"
+				},
+				{
+					"feat": "especializacao-em-combate"
+				},
+				{
+					"bab": 6
+				}
+			],
+			"summary": "Uma vez por rodada, faça uma jogada de ataque contra o ataque que ia acertar você: se tirar mais, evita. Só com arma que sirva para Acuidade com Arma."
+		},
+		{
+			"id": "ataque-com-escudo-aprimorado",
+			"name": "Ataque com Escudo Aprimorado",
+			"page": 96,
+			"type": "combate",
+			"requires": [
+				{
+					"feat": "usar-escudos"
+				}
+			],
+			"summary": "Ao atacar com o escudo, você mantém o bônus dele na CA."
+		},
+		{
+			"id": "ataque-desarmado-aprimorado",
+			"name": "Ataque Desarmado Aprimorado",
+			"page": 96,
+			"type": "combate",
+			"summary": "Seu ataque desarmado causa 1d4 (tamanho Médio), letal ou não, à sua escolha. Sem o talento: 1d3, só não letal.",
+			"unarmed": "1d4"
+		},
+		{
+			"id": "ataque-duplo",
+			"name": "Ataque Duplo",
+			"page": 96,
+			"type": "combate",
+			"requires": [
+				{
+					"feat": "foco-em-arma",
+					"same": true
+				},
+				{
+					"bab": 6
+				}
+			],
+			"summary": "Com a arma escolhida, faz dois ataques na mesma ação padrão, com −5 nos dois.",
+			"choice": "weapon",
+			"repeat": "choice",
+			"toggle": {
+				"fx": [
+					{
+						"target": "attack",
+						"value": -5,
+						"with": "choice"
+					}
+				],
+				"extraAttack": 1
+			}
+		},
+		{
+			"id": "ataque-em-movimento",
+			"name": "Ataque em Movimento",
+			"page": 97,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 13
+				},
+				{
+					"feat": "esquiva"
+				},
+				{
+					"feat": "mobilidade"
+				},
+				{
+					"bab": 4
+				}
+			],
+			"summary": "No ataque corpo a corpo, pode andar antes e depois, somando no máximo o seu deslocamento. Não funciona de armadura pesada."
+		},
+		{
+			"id": "ataque-giratorio",
+			"name": "Ataque Giratório",
+			"page": 97,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 13
+				},
+				{
+					"ability": "int",
+					"min": 13
+				},
+				{
+					"feat": "esquiva"
+				},
+				{
+					"feat": "mobilidade"
+				},
+				{
+					"feat": "ataque-em-movimento"
+				},
+				{
+					"feat": "especializacao-em-combate"
+				},
+				{
+					"bab": 4
+				}
+			],
+			"summary": "Ação completa: um ataque corpo a corpo contra cada oponente adjacente."
+		},
+		{
+			"id": "ataque-poderoso",
+			"name": "Ataque Poderoso",
+			"page": 97,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "str",
+					"min": 13
+				}
+			],
+			"summary": "Anuncie antes do ataque corpo a corpo: −2 no ataque e +4 no dano.",
+			"toggle": {
+				"fx": [
+					{
+						"target": "attack.melee",
+						"value": -2
+					},
+					{
+						"target": "damage.melee",
+						"value": 4
+					}
+				]
+			}
+		},
+		{
+			"id": "ataque-preciso",
+			"name": "Ataque Preciso",
+			"page": 97,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 15
+				},
+				{
+					"feat": "acuidade-com-arma"
+				},
+				{
+					"feat": "especializacao-em-combate"
+				},
+				{
+					"bab": 11
+				}
+			],
+			"summary": "+1d6 de dano com armas que sirvam para Acuidade com Arma.",
+			"fx": [
+				{
+					"target": "damage.melee",
+					"value": "1d6",
+					"with": "finesse"
+				}
+			]
+		},
+		{
+			"id": "ataque-sagaz",
+			"name": "Ataque Sagaz",
+			"page": 97,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "int",
+					"min": 13
+				},
+				{
+					"feat": "acuidade-com-arma"
+				},
+				{
+					"bab": 4
+				}
+			],
+			"summary": "Com armas que sirvam para Acuidade com Arma, soma Inteligência no dano, além da Força.",
+			"fx": [
+				{
+					"target": "damage.melee",
+					"value": "@int",
+					"with": "finesse"
+				}
+			]
+		},
+		{
+			"id": "atropelar-aprimorado",
+			"name": "Atropelar Aprimorado",
+			"page": 97,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "str",
+					"min": 13
+				},
+				{
+					"feat": "ataque-poderoso"
+				}
+			],
+			"summary": "+4 para atropelar, e o alvo não pode escolher sair da frente.",
+			"fx": [
+				{
+					"target": "maneuver.atropelar",
+					"value": 4
+				}
+			]
+		},
+		{
+			"id": "bloqueio-ambidestro",
+			"name": "Bloqueio Ambidestro",
+			"page": 97,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 15
+				},
+				{
+					"feat": "combater-com-duas-armas"
+				}
+			],
+			"summary": "+1 na CA quando estiver usando duas armas ou uma arma dupla.",
+			"req": "duas-armas",
+			"fx": [
+				{
+					"target": "ac",
+					"value": 1
+				}
+			]
+		},
+		{
+			"id": "casca-grossa",
+			"name": "Casca Grossa",
+			"page": 98,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "con",
+					"min": 13
+				}
+			],
+			"summary": "Soma o bônus de Constituição na CA. Não soma com armadura.",
+			"req": "sem-armadura-com-escudo",
+			"fx": [
+				{
+					"target": "ac",
+					"value": "max(0, @con)"
+				}
+			]
+		},
+		{
+			"id": "combate-montado",
+			"name": "Combate Montado",
+			"page": 98,
+			"type": "combate",
+			"requires": [
+				{
+					"skill": "cav"
+				}
+			],
+			"summary": "Uma vez por rodada, teste Cavalgar contra o ataque que ia acertar sua montaria: se tirar mais, evita."
+		},
+		{
+			"id": "combater-com-duas-armas",
+			"name": "Combater com Duas Armas",
+			"page": 98,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 15
+				}
+			],
+			"summary": "Com uma arma de uma mão e uma leve (ou duas leves), ataca com as duas na mesma ação padrão, com −4 nos dois ataques.",
+			"toggle": {
+				"fx": [
+					{
+						"target": "attack",
+						"value": -4
+					}
+				],
+				"extraAttack": 1
+			}
+		},
+		{
+			"id": "combater-com-duas-armas-aprimorado",
+			"name": "Combater com Duas Armas Aprimorado",
+			"page": 98,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 17
+				},
+				{
+					"feat": "combater-com-duas-armas"
+				},
+				{
+					"bab": 6
+				}
+			],
+			"summary": "A penalidade de Combater com Duas Armas cai para −2.",
+			"improves": "combater-com-duas-armas",
+			"toggle": {
+				"fx": [
+					{
+						"target": "attack",
+						"value": -2
+					}
+				],
+				"extraAttack": 1
+			}
+		},
+		{
+			"id": "combater-com-duas-armas-maior",
+			"name": "Combater com Duas Armas Maior",
+			"page": 98,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 19
+				},
+				{
+					"feat": "combater-com-duas-armas"
+				},
+				{
+					"feat": "combater-com-duas-armas-aprimorado"
+				},
+				{
+					"bab": 11
+				}
+			],
+			"summary": "Combater com Duas Armas não tem mais penalidade.",
+			"improves": "combater-com-duas-armas",
+			"toggle": {
+				"fx": [],
+				"extraAttack": 1
+			}
+		},
+		{
+			"id": "derrubar-aprimorado",
+			"name": "Derrubar Aprimorado",
+			"page": 98,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "int",
+					"min": 13
+				},
+				{
+					"feat": "especializacao-em-combate"
+				}
+			],
+			"summary": "+4 para derrubar.",
+			"fx": [
+				{
+					"target": "maneuver.derrubar",
+					"value": 4
+				}
+			]
+		},
+		{
+			"id": "desarmar-aprimorado",
+			"name": "Desarmar Aprimorado",
+			"page": 98,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "int",
+					"min": 13
+				},
+				{
+					"feat": "especializacao-em-combate"
+				}
+			],
+			"summary": "+4 para desarmar.",
+			"fx": [
+				{
+					"target": "maneuver.desarmar",
+					"value": 4
+				}
+			]
+		},
+		{
+			"id": "desviar-objetos",
+			"name": "Desviar Objetos",
+			"page": 98,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 13
+				},
+				{
+					"feat": "ataque-desarmado-aprimorado"
+				}
+			],
+			"summary": "Com uma mão livre, teste Reflexos contra um ataque à distância que ia acertar você: se tirar mais, evita. Não vale para projéteis enormes nem criados por magia."
+		},
+		{
+			"id": "duro-de-matar",
+			"name": "Duro de Matar",
+			"page": 98,
+			"type": "combate",
+			"summary": "Uma vez por dia, ignora por completo um dano que deixaria você com 0 PV ou menos.",
+			"repeat": "uses",
+			"uses": {
+				"max": "@vezes",
+				"per": "day"
+			}
+		},
+		{
+			"id": "empunhadura-poderosa",
+			"name": "Empunhadura Poderosa",
+			"page": 98,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "str",
+					"min": 17
+				}
+			],
+			"summary": "Usar arma uma categoria de tamanho maior que a sua dá só −2 nos ataques, em vez de −4."
+		},
+		{
+			"id": "empurrar-aprimorado",
+			"name": "Empurrar Aprimorado",
+			"page": 99,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "str",
+					"min": 13
+				},
+				{
+					"feat": "ataque-poderoso"
+				}
+			],
+			"summary": "+4 para empurrar.",
+			"fx": [
+				{
+					"target": "maneuver.empurrar",
+					"value": 4
+				}
+			]
+		},
+		{
+			"id": "especializacao-em-arma",
+			"name": "Especialização em Arma",
+			"page": 99,
+			"type": "combate",
+			"requires": [
+				{
+					"feat": "foco-em-arma",
+					"same": true
+				},
+				{
+					"class": "guerreiro",
+					"level": 4
+				}
+			],
+			"summary": "+2 no dano com a arma escolhida.",
+			"choice": "weapon",
+			"repeat": "choice",
+			"fx": [
+				{
+					"target": "damage",
+					"value": 2,
+					"with": "choice"
+				}
+			]
+		},
+		{
+			"id": "especializacao-em-arma-aprimorada",
+			"name": "Especialização em Arma Aprimorada",
+			"page": 99,
+			"type": "combate",
+			"requires": [
+				{
+					"feat": "foco-em-arma",
+					"same": true
+				},
+				{
+					"feat": "foco-em-arma-aprimorado",
+					"same": true
+				},
+				{
+					"feat": "especializacao-em-arma",
+					"same": true
+				},
+				{
+					"class": "guerreiro",
+					"level": 12
+				}
+			],
+			"summary": "O bônus de Especialização em Arma sobe para +4.",
+			"choice": "weapon",
+			"repeat": "choice",
+			"fx": [
+				{
+					"target": "damage",
+					"value": 2,
+					"with": "choice"
+				}
+			]
+		},
+		{
+			"id": "especializacao-em-armadura",
+			"name": "Especialização em Armadura",
+			"page": 99,
+			"type": "combate",
+			"requires": [
+				{
+					"feat": "foco-em-armadura",
+					"same": true
+				},
+				{
+					"class": "guerreiro",
+					"level": 8
+				}
+			],
+			"summary": "Redução de dano 2 usando o tipo de armadura escolhido.",
+			"choice": "armor",
+			"repeat": "choice",
+			"fx": [
+				{
+					"target": "rd",
+					"value": 2,
+					"with": "choice"
+				}
+			]
+		},
+		{
+			"id": "especializacao-em-combate",
+			"name": "Especialização em Combate",
+			"page": 99,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "int",
+					"min": 13
+				}
+			],
+			"summary": "Anuncie antes do ataque corpo a corpo: −2 no ataque e +4 na CA até seu próximo turno.",
+			"toggle": {
+				"fx": [
+					{
+						"target": "attack.melee",
+						"value": -2
+					},
+					{
+						"target": "ac",
+						"value": 4
+					}
+				]
+			}
+		},
+		{
+			"id": "esquiva",
+			"name": "Esquiva",
+			"page": 99,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 13
+				}
+			],
+			"summary": "+1 na CA.",
+			"fx": [
+				{
+					"target": "ac",
+					"value": 1
+				}
+			]
+		},
+		{
+			"id": "fintar-aprimorado",
+			"name": "Fintar Aprimorado",
+			"page": 99,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "int",
+					"min": 13
+				},
+				{
+					"feat": "especializacao-em-combate"
+				}
+			],
+			"summary": "Fintar gasta só uma ação de movimento."
+		},
+		{
+			"id": "flerte-estrategico",
+			"name": "Flerte Estratégico",
+			"page": 99,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "cha",
+					"min": 13
+				},
+				{
+					"feat": "fintar-aprimorado"
+				}
+			],
+			"summary": "Finta contra quem possa sentir atração por você: se vencer, a vítima fica com −2 em jogadas e testes até o fim do combate.",
+			"buff": {
+				"who": "alvo",
+				"harm": true,
+				"fx": [
+					{
+						"target": "all",
+						"value": -2
+					},
+					{
+						"target": "damage",
+						"value": -2
+					}
+				],
+				"rounds": 0,
+				"note": "Até o fim do combate: tire o efeito depois."
+			}
+		},
+		{
+			"id": "foco-em-arma",
+			"name": "Foco em Arma",
+			"page": 99,
+			"type": "combate",
+			"requires": [
+				{
+					"proficient": "weapon"
+				},
+				{
+					"bab": 1
+				}
+			],
+			"summary": "+1 em ataques com a arma escolhida (pode ser ataque desarmado).",
+			"choice": "weapon",
+			"repeat": "choice",
+			"fx": [
+				{
+					"target": "attack",
+					"value": 1,
+					"with": "choice"
+				}
+			]
+		},
+		{
+			"id": "foco-em-arma-aprimorado",
+			"name": "Foco em Arma Aprimorado",
+			"page": 99,
+			"type": "combate",
+			"requires": [
+				{
+					"feat": "foco-em-arma",
+					"same": true
+				},
+				{
+					"class": "guerreiro",
+					"level": 8
+				}
+			],
+			"summary": "O bônus de Foco em Arma sobe para +2.",
+			"choice": "weapon",
+			"repeat": "choice",
+			"fx": [
+				{
+					"target": "attack",
+					"value": 1,
+					"with": "choice"
+				}
+			]
+		},
+		{
+			"id": "foco-em-armadura",
+			"name": "Foco em Armadura",
+			"page": 99,
+			"type": "combate",
+			"requires": [
+				{
+					"proficient": "armor"
+				}
+			],
+			"summary": "Com o tipo de armadura escolhido: +1 no bônus de armadura e penalidade de armadura 1 menor.",
+			"choice": "armor",
+			"repeat": "choice",
+			"fx": [
+				{
+					"target": "ac",
+					"value": 1,
+					"with": "choice"
+				},
+				{
+					"target": "armorPenalty",
+					"value": 1,
+					"with": "choice"
+				}
+			]
+		},
+		{
+			"id": "golpe-com-duas-maos",
+			"name": "Golpe com Duas Mãos",
+			"page": 99,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "str",
+					"min": 15
+				},
+				{
+					"feat": "ataque-poderoso"
+				}
+			],
+			"summary": "Com arma corpo a corpo empunhada com as duas mãos, soma o dobro da Força no dano. Não vale para armas leves.",
+			"fx": [
+				{
+					"target": "damage.melee",
+					"value": "@for",
+					"with": "twoHanded"
+				},
+				{
+					"target": "damage.melee",
+					"value": "@for",
+					"when": "arma empunhada com as duas mãos",
+					"with": "oneHanded"
+				}
+			]
+		},
+		{
+			"id": "granadeiro",
+			"name": "Granadeiro",
+			"page": 100,
+			"type": "combate",
+			"requires": [
+				{
+					"skill": "ofiAlq"
+				}
+			],
+			"summary": "+2 em ataque e dano com itens que permitem Reflexos para reduzir o efeito (fogo alquímico, granadas).",
+			"fx": [
+				{
+					"target": "attack",
+					"value": 2,
+					"when": "com granadas e alquímicos"
+				},
+				{
+					"target": "damage",
+					"value": 2,
+					"when": "com granadas e alquímicos"
+				}
+			]
+		},
+		{
+			"id": "insulto-sagaz",
+			"name": "Insulto Sagaz",
+			"page": 100,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "cha",
+					"min": 13
+				},
+				{
+					"feat": "fintar-aprimorado"
+				}
+			],
+			"summary": "Finta: se vencer, o oponente fica furioso, com −2 na CA até o fim do combate.",
+			"buff": {
+				"who": "alvo",
+				"harm": true,
+				"fx": [
+					{
+						"target": "ac",
+						"value": -2
+					}
+				],
+				"rounds": 0,
+				"note": "Até o fim do combate: tire o efeito depois."
+			}
+		},
+		{
+			"id": "investida-implacavel",
+			"name": "Investida Implacável",
+			"page": 100,
+			"type": "combate",
+			"requires": [
+				{
+					"skill": "cav"
+				},
+				{
+					"feat": "combate-montado"
+				},
+				{
+					"feat": "investida-montada"
+				}
+			],
+			"summary": "Na investida montada, dano dobrado (triplicado com lança)."
+		},
+		{
+			"id": "investida-montada",
+			"name": "Investida Montada",
+			"page": 100,
+			"type": "combate",
+			"requires": [
+				{
+					"skill": "cav"
+				},
+				{
+					"feat": "combate-montado"
+				}
+			],
+			"summary": "Na investida montada, continua andando em linha reta depois do ataque, até o dobro do deslocamento da montaria no total."
+		},
+		{
+			"id": "lutar-as-cegas",
+			"name": "Lutar às Cegas",
+			"page": 100,
+			"type": "combate",
+			"summary": "Errou por causa de camuflagem: rola a chance de novo. E não fica desprevenido contra quem não pode ver.",
+			"reroll": "concealment"
+		},
+		{
+			"id": "mestre-em-arma",
+			"name": "Mestre em Arma",
+			"page": 100,
+			"type": "combate",
+			"requires": [
+				{
+					"feat": "especializacao-em-arma",
+					"same": true
+				},
+				{
+					"feat": "especializacao-em-arma-aprimorada",
+					"same": true
+				},
+				{
+					"feat": "foco-em-arma",
+					"same": true
+				},
+				{
+					"feat": "foco-em-arma-aprimorado",
+					"same": true
+				},
+				{
+					"class": "guerreiro",
+					"level": 16
+				}
+			],
+			"summary": "Com a arma escolhida: +1 em ataque e dano e margem de ameaça 1 maior (somada por último). Uma vez por dia, rola de novo um ataque; vale o segundo resultado.",
+			"choice": "weapon",
+			"repeat": "choice",
+			"fx": [
+				{
+					"target": "attack",
+					"value": 1,
+					"with": "choice"
+				},
+				{
+					"target": "damage",
+					"value": 1,
+					"with": "choice"
+				}
+			],
+			"threat": {
+				"plus": 1,
+				"with": "choice"
+			},
+			"uses": {
+				"max": "1",
+				"per": "day"
+			}
+		},
+		{
+			"id": "mira-apurada",
+			"name": "Mira Apurada",
+			"page": 100,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "wis",
+					"min": 13
+				},
+				{
+					"feat": "tiro-certeiro"
+				},
+				{
+					"feat": "tiro-longo"
+				}
+			],
+			"summary": "Gaste uma ação de movimento mirando: +1 em ataques à distância contra o alvo nesta rodada.",
+			"fx": [
+				{
+					"target": "attack.ranged",
+					"value": 1,
+					"when": "mirou o alvo nesta rodada"
+				}
+			]
+		},
+		{
+			"id": "mira-mortal",
+			"name": "Mira Mortal",
+			"page": 100,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 17
+				},
+				{
+					"ability": "wis",
+					"min": 13
+				},
+				{
+					"feat": "mira-apurada"
+				},
+				{
+					"feat": "tiro-certeiro"
+				},
+				{
+					"feat": "tiro-longo"
+				},
+				{
+					"bab": 11
+				}
+			],
+			"summary": "Margem de ameaça 1 maior com armas de projéteis, somada por último.",
+			"threat": {
+				"plus": 1,
+				"with": "projectile"
+			}
+		},
+		{
+			"id": "mobilidade",
+			"name": "Mobilidade",
+			"page": 100,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 13
+				},
+				{
+					"feat": "esquiva"
+				}
+			],
+			"summary": "+2 na CA quando usa uma ação de movimento para se deslocar.",
+			"toggle": {
+				"fx": [
+					{
+						"target": "ac",
+						"value": 2
+					}
+				]
+			},
+			"uses": {
+				"duration": {
+					"value": 1,
+					"units": "round"
+				}
+			}
+		},
+		{
+			"id": "na-mosca",
+			"name": "Na Mosca",
+			"page": 100,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 13
+				},
+				{
+					"feat": "tiro-certeiro"
+				},
+				{
+					"feat": "tiro-preciso"
+				}
+			],
+			"summary": "Soma Destreza no dano com armas de ataque à distância.",
+			"fx": [
+				{
+					"target": "damage.ranged",
+					"value": "@des",
+					"with": "weapon"
+				}
+			]
+		},
+		{
+			"id": "panache",
+			"name": "Panache",
+			"page": 100,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "cha",
+					"min": 13
+				},
+				{
+					"feat": "fintar-aprimorado"
+				}
+			],
+			"summary": "Finta: se vencer, o oponente só pode fazer uma ação padrão no próximo turno dele."
+		},
+		{
+			"id": "perito-em-arma",
+			"name": "Perito em Arma",
+			"page": 101,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 13
+				},
+				{
+					"ability": "int",
+					"min": 13
+				},
+				{
+					"feat": "acuidade-com-arma"
+				},
+				{
+					"feat": "foco-em-arma",
+					"same": true
+				}
+			],
+			"summary": "Troca um teste de qualquer perícia por uma jogada de ataque com a arma escolhida.",
+			"choice": "weapon",
+			"repeat": "choice",
+			"uses": {
+				"max": "max(0, @car)",
+				"per": "day"
+			}
+		},
+		{
+			"id": "pisotear",
+			"name": "Pisotear",
+			"page": 101,
+			"type": "combate",
+			"requires": [
+				{
+					"skill": "cav"
+				},
+				{
+					"feat": "combate-montado"
+				}
+			],
+			"summary": "Montado, quem você atropela não pode sair da frente; se a montaria derrubar alguém, ela ataca essa pessoa como ação livre (+4 contra caídos)."
+		},
+		{
+			"id": "rapidez-de-recarga",
+			"name": "Rapidez de Recarga",
+			"page": 101,
+			"type": "combate",
+			"requires": [
+				{
+					"proficient": "weapon"
+				}
+			],
+			"summary": "Recarregar a arma escolhida gasta uma categoria de ação a menos (completa → padrão → movimento → livre).",
+			"choice": "weapon",
+			"repeat": "choice"
+		},
+		{
+			"id": "reflexos-de-combate",
+			"name": "Reflexos de Combate",
+			"page": 101,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 13
+				}
+			],
+			"summary": "Adjacente a um oponente desprevenido, faz um ataque corpo a corpo contra ele como ação livre."
+		},
+		{
+			"id": "saque-rapido",
+			"name": "Saque Rápido",
+			"page": 101,
+			"type": "combate",
+			"summary": "Saca ou guarda uma arma como ação livre."
+		},
+		{
+			"id": "separar-aprimorado",
+			"name": "Separar Aprimorado",
+			"page": 101,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "str",
+					"min": 13
+				},
+				{
+					"feat": "ataque-poderoso"
+				}
+			],
+			"summary": "+4 para separar e dano dobrado contra objetos.",
+			"fx": [
+				{
+					"target": "maneuver.separar",
+					"value": 4
+				}
+			]
+		},
+		{
+			"id": "tiro-certeiro",
+			"name": "Tiro Certeiro",
+			"page": 102,
+			"type": "combate",
+			"summary": "+1 em ataque e dano à distância contra alvos a até 9m.",
+			"fx": [
+				{
+					"target": "attack.ranged",
+					"value": 1,
+					"when": "alvo a até 9m",
+					"with": "weapon"
+				},
+				{
+					"target": "damage.ranged",
+					"value": 1,
+					"when": "alvo a até 9m",
+					"with": "weapon"
+				}
+			]
+		},
+		{
+			"id": "tiro-em-movimento",
+			"name": "Tiro em Movimento",
+			"page": 102,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 13
+				},
+				{
+					"feat": "esquiva"
+				},
+				{
+					"feat": "mobilidade"
+				},
+				{
+					"feat": "tiro-certeiro"
+				},
+				{
+					"bab": 4
+				}
+			],
+			"summary": "No ataque à distância, pode andar antes e depois, somando no máximo o seu deslocamento. Não funciona de armadura pesada."
+		},
+		{
+			"id": "tiro-longo",
+			"name": "Tiro Longo",
+			"page": 102,
+			"type": "combate",
+			"requires": [
+				{
+					"feat": "tiro-certeiro"
+				}
+			],
+			"summary": "Dobra o incremento de distância de qualquer arma que você use.",
+			"rangeTimes": 2
+		},
+		{
+			"id": "tiro-montado",
+			"name": "Tiro Montado",
+			"page": 102,
+			"type": "combate",
+			"requires": [
+				{
+					"skill": "cav"
+				},
+				{
+					"feat": "combate-montado"
+				}
+			],
+			"summary": "Atirar com a montaria em movimento dá −2, em vez de −4."
+		},
+		{
+			"id": "tiro-multiplo",
+			"name": "Tiro Múltiplo",
+			"page": 102,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 17
+				},
+				{
+					"feat": "tiro-certeiro"
+				},
+				{
+					"feat": "tiro-rapido"
+				},
+				{
+					"bab": 6
+				}
+			],
+			"summary": "Ação padrão, arma de projéteis, um oponente a até 9m: dois ataques com a mesma jogada, a −4. No crítico, só o primeiro multiplica.",
+			"toggle": {
+				"fx": [
+					{
+						"target": "attack.ranged",
+						"value": -4,
+						"with": "projectile"
+					}
+				],
+				"extraHit": 1
+			}
+		},
+		{
+			"id": "tiro-preciso",
+			"name": "Tiro Preciso",
+			"page": 102,
+			"type": "combate",
+			"requires": [
+				{
+					"feat": "tiro-certeiro"
+				}
+			],
+			"summary": "Atira em quem está em combate corpo a corpo sem a penalidade de −4."
+		},
+		{
+			"id": "tiro-preciso-aprimorado",
+			"name": "Tiro Preciso Aprimorado",
+			"page": 102,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 19
+				},
+				{
+					"feat": "tiro-certeiro"
+				},
+				{
+					"feat": "tiro-preciso"
+				},
+				{
+					"bab": 11
+				}
+			],
+			"summary": "Seus ataques à distância ignoram cobertura e camuflagem (menos as totais), e acertam o alvo certo em quem está agarrado."
+		},
+		{
+			"id": "tiro-rapido",
+			"name": "Tiro Rápido",
+			"page": 102,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 13
+				},
+				{
+					"feat": "tiro-certeiro"
+				}
+			],
+			"summary": "Ação completa: um ataque à distância a mais, com −2 em todos.",
+			"toggle": {
+				"fx": [
+					{
+						"target": "attack",
+						"value": -2
+					}
+				],
+				"extraAttack": 1
+			}
+		},
+		{
+			"id": "torcida",
+			"name": "Torcida",
+			"page": 102,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "cha",
+					"min": 13
+				}
+			],
+			"summary": "+1 em ataques, CA e resistências quando a maioria dos presentes torce por você. Atuação ou Diplomacia CD 20 (ação padrão) conquista a torcida.",
+			"toggle": {
+				"fx": [
+					{
+						"target": "attack",
+						"value": 1
+					},
+					{
+						"target": "ac",
+						"value": 1
+					},
+					{
+						"target": "save",
+						"value": 1
+					}
+				]
+			}
+		},
+		{
+			"id": "trespassar",
+			"name": "Trespassar",
+			"page": 103,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "str",
+					"min": 13
+				},
+				{
+					"feat": "ataque-poderoso"
+				}
+			],
+			"summary": "Derrubou um inimigo com ataque corpo a corpo: faz outro ataque, com os mesmos bônus, contra uma criatura adjacente. Uma vez por rodada."
+		},
+		{
+			"id": "trespassar-aprimorado",
+			"name": "Trespassar Aprimorado",
+			"page": 103,
+			"type": "combate",
+			"requires": [
+				{
+					"ability": "str",
+					"min": 13
+				},
+				{
+					"feat": "ataque-poderoso"
+				},
+				{
+					"feat": "trespassar"
+				},
+				{
+					"bab": 4
+				}
+			],
+			"summary": "Usa Trespassar quantas vezes quiser na rodada."
+		},
+		{
+			"id": "usar-armaduras-leves",
+			"name": "Usar Armaduras Leves",
+			"page": 103,
+			"type": "combate",
+			"summary": "Sabe usar armaduras leves. Sem isso, a penalidade de armadura entra nos ataques e nas perícias de Força e Destreza.",
+			"grants": {
+				"armor": [
+					"leve"
+				]
+			}
+		},
+		{
+			"id": "usar-armaduras-medias",
+			"name": "Usar Armaduras Médias",
+			"page": 103,
+			"type": "combate",
+			"requires": [
+				{
+					"feat": "usar-armaduras-leves"
+				}
+			],
+			"summary": "Sabe usar armaduras médias.",
+			"grants": {
+				"armor": [
+					"media"
+				]
+			}
+		},
+		{
+			"id": "usar-armaduras-pesadas",
+			"name": "Usar Armaduras Pesadas",
+			"page": 103,
+			"type": "combate",
+			"requires": [
+				{
+					"feat": "usar-armaduras-leves"
+				},
+				{
+					"feat": "usar-armaduras-medias"
+				}
+			],
+			"summary": "Sabe usar armaduras pesadas.",
+			"grants": {
+				"armor": [
+					"pesada"
+				]
+			}
+		},
+		{
+			"id": "usar-armas-simples",
+			"name": "Usar Armas Simples",
+			"page": 103,
+			"type": "combate",
+			"summary": "Sabe usar armas simples. Sem saber usar uma arma, −4 nos ataques.",
+			"grants": {
+				"weapon": [
+					"simples"
+				]
+			}
+		},
+		{
+			"id": "usar-armas-marciais",
+			"name": "Usar Armas Marciais",
+			"page": 103,
+			"type": "combate",
+			"requires": [
+				{
+					"feat": "usar-armas-simples"
+				}
+			],
+			"summary": "Sabe usar armas marciais.",
+			"grants": {
+				"weapon": [
+					"marcial"
+				]
+			}
+		},
+		{
+			"id": "usar-arma-exotica",
+			"name": "Usar Arma Exótica",
+			"page": 103,
+			"type": "combate",
+			"requires": [
+				{
+					"feat": "usar-armas-simples"
+				}
+			],
+			"summary": "Sabe usar a arma exótica escolhida.",
+			"choice": "exotic",
+			"repeat": "choice",
+			"grants": {
+				"weapon": [
+					"choice"
+				]
+			}
+		},
+		{
+			"id": "usar-escudos",
+			"name": "Usar Escudos",
+			"page": 103,
+			"type": "combate",
+			"summary": "Sabe usar escudos leves e pesados.",
+			"grants": {
+				"armor": [
+					"escudo"
+				]
+			}
+		},
+		{
+			"id": "usar-venenos",
+			"name": "Usar Venenos",
+			"page": 103,
+			"type": "combate",
+			"requires": [
+				{
+					"skill": "ofiAlq"
+				},
+				{
+					"alignment": "!g"
+				}
+			],
+			"summary": "Aplica veneno em armas sem risco de se envenenar (sem o talento, 10% de chance)."
+		},
+		{
+			"id": "vitalidade",
+			"name": "Vitalidade",
+			"page": 103,
+			"type": "combate",
+			"summary": "+1 PV por nível de personagem.",
+			"repeat": "stack",
+			"fx": [
+				{
+					"target": "hp.level",
+					"value": 1
+				}
+			]
+		},
+		{
+			"id": "acrobacia-audaz",
+			"name": "Acrobacia Audaz",
+			"page": 104,
+			"type": "pericia",
+			"requires": [
+				{
+					"skill": "acr"
+				}
+			],
+			"summary": "Terreno difícil não reduz seu deslocamento nem impede investidas."
+		},
+		{
+			"id": "acrobatico",
+			"name": "Acrobático",
+			"page": 104,
+			"type": "pericia",
+			"summary": "Pode rolar de novo um teste de Acrobacia que acabou de fazer. Vale o segundo resultado, mesmo que pior.",
+			"reroll": "skill.acr"
+		},
+		{
+			"id": "afinidade-com-animais",
+			"name": "Afinidade com Animais",
+			"page": 104,
+			"type": "pericia",
+			"summary": "Pode rolar de novo um teste de Adestrar Animais que acabou de fazer. Vale o segundo resultado, mesmo que pior.",
+			"reroll": "skill.ani"
+		},
+		{
+			"id": "agil",
+			"name": "Ágil",
+			"page": 104,
+			"type": "pericia",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 15
+				}
+			],
+			"summary": "Pode usar Destreza no lugar da Força em Atletismo.",
+			"sets": {
+				"skill.ath": "dex"
+			}
+		},
+		{
+			"id": "aptidao-magica",
+			"name": "Aptidão Mágica",
+			"page": 104,
+			"type": "pericia",
+			"summary": "Pode rolar de novo um teste de Identificar Magia que acabou de fazer. Vale o segundo resultado, mesmo que pior.",
+			"reroll": "skill.ide"
+		},
+		{
+			"id": "artista",
+			"name": "Artista",
+			"page": 104,
+			"type": "pericia",
+			"summary": "Pode rolar de novo um teste de Atuação que acabou de fazer. Vale o segundo resultado, mesmo que pior.",
+			"reroll": "skill.atu"
+		},
+		{
+			"id": "atletico",
+			"name": "Atlético",
+			"page": 104,
+			"type": "pericia",
+			"summary": "Pode rolar de novo um teste de Atletismo que acabou de fazer. Vale o segundo resultado, mesmo que pior.",
+			"reroll": "skill.ath"
+		},
+		{
+			"id": "autossuficiente",
+			"name": "Autossuficiente",
+			"page": 104,
+			"type": "pericia",
+			"summary": "Cura em si mesmo sem o −5, e +4 em Sobrevivência quando estiver sozinho (nenhum aliado a até 18m).",
+			"fx": [
+				{
+					"target": "skill.sur",
+					"value": 4,
+					"when": "sozinho"
+				}
+			]
+		},
+		{
+			"id": "criar-obra-prima",
+			"name": "Criar Obra-Prima",
+			"page": 104,
+			"type": "pericia",
+			"requires": [
+				{
+					"skill": "ofi*"
+				},
+				{
+					"feat": "foco-em-pericia",
+					"choice": "ofi*"
+				}
+			],
+			"summary": "Constrói armas, armaduras e kits obra-prima: CD do Ofício +5 e custo +100 TO."
+		},
+		{
+			"id": "dedos-ageis",
+			"name": "Dedos Ágeis",
+			"page": 104,
+			"type": "pericia",
+			"summary": "Pode rolar de novo um teste de Ladinagem que acabou de fazer. Vale o segundo resultado, mesmo que pior.",
+			"reroll": "skill.lad"
+		},
+		{
+			"id": "diligente",
+			"name": "Diligente",
+			"page": 104,
+			"type": "pericia",
+			"summary": "Gaste uma ação de movimento se concentrando: +2 em perícias até a próxima rodada.",
+			"toggle": {
+				"fx": [
+					{
+						"target": "skill",
+						"value": 2
+					}
+				]
+			}
+		},
+		{
+			"id": "foco-em-pericia",
+			"name": "Foco em Perícia",
+			"page": 104,
+			"type": "pericia",
+			"requires": [
+				{
+					"skill": "choice"
+				}
+			],
+			"summary": "+4 na perícia escolhida.",
+			"choice": "skill",
+			"repeat": "choice",
+			"fx": [
+				{
+					"target": "skill.choice",
+					"value": 4
+				}
+			]
+		},
+		{
+			"id": "fraudulento",
+			"name": "Fraudulento",
+			"page": 104,
+			"type": "pericia",
+			"summary": "Pode rolar de novo um teste de Enganação que acabou de fazer. Vale o segundo resultado, mesmo que pior.",
+			"reroll": "skill.eng"
+		},
+		{
+			"id": "impostor",
+			"name": "Impostor",
+			"page": 104,
+			"type": "pericia",
+			"requires": [
+				{
+					"ability": "cha",
+					"min": 13
+				},
+				{
+					"feat": "foco-em-pericia",
+					"choice": "eng"
+				}
+			],
+			"summary": "Troca um teste de qualquer perícia por um teste de Enganação.",
+			"uses": {
+				"max": "max(0, @car)",
+				"per": "day"
+			}
+		},
+		{
+			"id": "iniciativa-aprimorada",
+			"name": "Iniciativa Aprimorada",
+			"page": 105,
+			"type": "pericia",
+			"summary": "Pode rolar de novo um teste de Iniciativa que acabou de fazer. Vale o segundo resultado, mesmo que pior.",
+			"reroll": "skill.init"
+		},
+		{
+			"id": "investigador",
+			"name": "Investigador",
+			"page": 105,
+			"type": "pericia",
+			"requires": [
+				{
+					"ability": "int",
+					"min": 13
+				}
+			],
+			"summary": "Soma o bônus de Inteligência em Obter Informação e em Percepção para procurar.",
+			"fx": [
+				{
+					"target": "skill.obinf",
+					"value": "max(0, @int)"
+				},
+				{
+					"target": "skill.prc",
+					"value": "max(0, @int)",
+					"when": "para procurar"
+				}
+			]
+		},
+		{
+			"id": "maos-rapidas",
+			"name": "Mãos Rápidas",
+			"page": 105,
+			"type": "pericia",
+			"requires": [
+				{
+					"ability": "dex",
+					"min": 15
+				},
+				{
+					"skill": "lad"
+				}
+			],
+			"summary": "Uma vez por rodada, prestidigitação (Ladinagem) como ação livre."
+		},
+		{
+			"id": "negociador",
+			"name": "Negociador",
+			"page": 105,
+			"type": "pericia",
+			"requires": [
+				{
+					"skill": "ofi*"
+				}
+			],
+			"summary": "Ao chegar a uma comunidade, Ofício CD 20: se passar, compra ali por 75% do preço. Falhou, tenta de novo em 1 mês ou em outro lugar."
+		},
+		{
+			"id": "persuasivo",
+			"name": "Persuasivo",
+			"page": 105,
+			"type": "pericia",
+			"summary": "Pode rolar de novo um teste de Diplomacia que acabou de fazer. Vale o segundo resultado, mesmo que pior.",
+			"reroll": "skill.dip"
+		},
+		{
+			"id": "prontidao",
+			"name": "Prontidão",
+			"page": 105,
+			"type": "pericia",
+			"summary": "Pode rolar de novo um teste de Percepção que acabou de fazer. Vale o segundo resultado, mesmo que pior.",
+			"reroll": "skill.prc"
+		},
+		{
+			"id": "rastrear",
+			"name": "Rastrear",
+			"page": 105,
+			"type": "pericia",
+			"requires": [
+				{
+					"skill": "sur"
+				}
+			],
+			"summary": "Segue rastros com Sobrevivência: CD 10 em solo macio, 15 no comum, 20 no duro; +1 a cada três criaturas, −1 por dia passado, −5 com visão ruim. Um teste para achar e outro por dia de perseguição."
+		},
+		{
+			"id": "senso-da-natureza",
+			"name": "Senso da Natureza",
+			"page": 105,
+			"type": "pericia",
+			"summary": "Pode rolar de novo um teste de Sobrevivência que acabou de fazer. Vale o segundo resultado, mesmo que pior.",
+			"reroll": "skill.sur"
+		},
+		{
+			"id": "sorrateiro",
+			"name": "Sorrateiro",
+			"page": 105,
+			"type": "pericia",
+			"summary": "Pode rolar de novo um teste de Furtividade que acabou de fazer. Vale o segundo resultado, mesmo que pior.",
+			"reroll": "skill.fur"
+		},
+		{
+			"id": "treino-em-pericia",
+			"name": "Treino em Perícia",
+			"page": 105,
+			"type": "pericia",
+			"summary": "Fica treinado em uma perícia à sua escolha.",
+			"choice": "untrained",
+			"repeat": "choice",
+			"grants": {
+				"skill": [
+					"choice"
+				]
+			}
+		},
+		{
+			"id": "acelerar-magia",
+			"name": "Acelerar Magia",
+			"page": 106,
+			"type": "magia",
+			"summary": "Lança a magia como ação livre, uma vez por rodada, sem ficar desprevenido. Não vale para magias que demoram mais que uma ação completa.",
+			"meta": {
+				"mp": 4
+			}
+		},
+		{
+			"id": "ampliar-magia",
+			"name": "Ampliar Magia",
+			"page": 106,
+			"type": "magia",
+			"summary": "Dobra a área da magia.",
+			"meta": {
+				"mp": 3
+			}
+		},
+		{
+			"id": "aumentar-magia",
+			"name": "Aumentar Magia",
+			"page": 106,
+			"type": "magia",
+			"summary": "Dobra o alcance em metros da magia.",
+			"meta": {
+				"mp": 1
+			}
+		},
+		{
+			"id": "conhecimento-magico",
+			"name": "Conhecimento Mágico",
+			"page": 106,
+			"type": "magia",
+			"summary": "Aprende mais duas magias de níveis que possa lançar.",
+			"repeat": "stack",
+			"pick": {
+				"kind": "spell",
+				"count": 2
+			}
+		},
+		{
+			"id": "contramagica-aprimorada",
+			"name": "Contramágica Aprimorada",
+			"page": 106,
+			"type": "magia",
+			"summary": "Pode usar qualquer magia como contramágica, se o custo em PM for igual ou maior que o da magia a anular."
+		},
+		{
+			"id": "dominar-magia",
+			"name": "Dominar Magia",
+			"page": 106,
+			"type": "magia",
+			"summary": "A magia escolhida custa 1 PM a menos (mínimo 1, já com a metamagia).",
+			"choice": "spell",
+			"repeat": "choice",
+			"fx": [
+				{
+					"target": "spell.cost",
+					"value": -1,
+					"with": "choice"
+				}
+			]
+		},
+		{
+			"id": "elevar-magia",
+			"name": "Elevar Magia",
+			"page": 107,
+			"type": "magia",
+			"summary": "Sobe o nível da magia de verdade (até 9º), inclusive a CD. Custa +1 PM por nível.",
+			"meta": {
+				"mp": 1
+			}
+		},
+		{
+			"id": "estender-magia",
+			"name": "Estender Magia",
+			"page": 107,
+			"type": "magia",
+			"summary": "Dobra a duração. Não vale para magias instantâneas, permanentes ou de concentração.",
+			"meta": {
+				"mp": 1
+			}
+		},
+		{
+			"id": "familiar",
+			"name": "Familiar",
+			"page": 107,
+			"type": "magia",
+			"requires": [
+				{
+					"casts": "arcana"
+				}
+			],
+			"summary": "Recebe um familiar, como o do mago, com o benefício do bicho escolhido.",
+			"companion": "familiar",
+			"choice": "familiar",
+			"options": [
+				{
+					"id": "cobra",
+					"name": "Cobra",
+					"summary": "Treino ou Foco em Enganação.",
+					"feats": [
+						{
+							"at": 1,
+							"name": "Treino em Perícia",
+							"choice": "eng",
+							"or": "Foco em Perícia"
+						}
+					]
+				},
+				{
+					"id": "coruja",
+					"name": "Coruja",
+					"summary": "Voa 12m. Você ganha visão na penumbra.",
+					"fx": [
+						{
+							"target": "sense.lowLight",
+							"value": 1
+						}
+					]
+				},
+				{
+					"id": "corvo",
+					"name": "Corvo",
+					"summary": "Voa 12m. Você ganha Vontade de Ferro.",
+					"feats": [
+						{
+							"at": 1,
+							"name": "Vontade de Ferro"
+						}
+					]
+				},
+				{
+					"id": "falcao",
+					"name": "Falcão",
+					"summary": "Voa 12m. Treino ou Foco em Percepção.",
+					"feats": [
+						{
+							"at": 1,
+							"name": "Treino em Perícia",
+							"choice": "prc",
+							"or": "Foco em Perícia"
+						}
+					]
+				},
+				{
+					"id": "gato",
+					"name": "Gato",
+					"summary": "Treino ou Foco em Furtividade.",
+					"feats": [
+						{
+							"at": 1,
+							"name": "Treino em Perícia",
+							"choice": "fur",
+							"or": "Foco em Perícia"
+						}
+					]
+				},
+				{
+					"id": "morcego",
+					"name": "Morcego",
+					"summary": "Voa 12m. Você ganha visão no escuro 18m.",
+					"fx": [
+						{
+							"target": "sense.darkvision",
+							"value": 18
+						}
+					]
+				},
+				{
+					"id": "rato",
+					"name": "Rato",
+					"summary": "Você ganha Fortitude Maior.",
+					"feats": [
+						{
+							"at": 1,
+							"name": "Fortitude Maior"
+						}
+					]
+				},
+				{
+					"id": "sapo",
+					"name": "Sapo",
+					"summary": "Você ganha Vitalidade.",
+					"feats": [
+						{
+							"at": 1,
+							"name": "Vitalidade"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "foco-em-magia",
+			"name": "Foco em Magia",
+			"page": 107,
+			"type": "magia",
+			"summary": "+2 na CD da magia escolhida.",
+			"choice": "spell",
+			"repeat": "choice",
+			"fx": [
+				{
+					"target": "dc.spell",
+					"value": 2,
+					"with": "choice"
+				}
+			]
+		},
+		{
+			"id": "foco-em-magia-aprimorado",
+			"name": "Foco em Magia Aprimorado",
+			"page": 107,
+			"type": "magia",
+			"requires": [
+				{
+					"feat": "foco-em-magia",
+					"same": true
+				}
+			],
+			"summary": "O bônus de Foco em Magia sobe para +4.",
+			"choice": "spell",
+			"repeat": "choice",
+			"fx": [
+				{
+					"target": "dc.spell",
+					"value": 2,
+					"with": "choice"
+				}
+			]
+		},
+		{
+			"id": "magia-natural",
+			"name": "Magia Natural",
+			"page": 107,
+			"type": "magia",
+			"requires": [
+				{
+					"ability": "wis",
+					"min": 13
+				},
+				{
+					"feature": "forma-selvagem"
+				}
+			],
+			"summary": "Pode lançar magias na forma selvagem."
+		},
+		{
+			"id": "magia-sem-gestos",
+			"name": "Magia Sem Gestos",
+			"page": 107,
+			"type": "magia",
+			"summary": "Lança a magia sem o componente gestual.",
+			"meta": {
+				"mp": 1
+			}
+		},
+		{
+			"id": "magia-silenciosa",
+			"name": "Magia Silenciosa",
+			"page": 107,
+			"type": "magia",
+			"summary": "Lança a magia sem o componente verbal.",
+			"meta": {
+				"mp": 1
+			}
+		},
+		{
+			"id": "magias-em-combate",
+			"name": "Magias em Combate",
+			"page": 107,
+			"type": "magia",
+			"summary": "Não fica desprevenido ao lançar magias."
+		},
+		{
+			"id": "mago-de-batalha",
+			"name": "Mago de Batalha",
+			"page": 107,
+			"type": "magia",
+			"requires": [
+				{
+					"ability": "int",
+					"min": 13
+				},
+				{
+					"feat": "magias-em-combate"
+				},
+				{
+					"class": "mago",
+					"level": 4
+				}
+			],
+			"summary": "Soma Inteligência no dano das suas magias.",
+			"fx": [
+				{
+					"target": "damage.spell",
+					"value": "@int"
+				}
+			]
+		},
+		{
+			"id": "maximizar-magia",
+			"name": "Maximizar Magia",
+			"page": 107,
+			"type": "magia",
+			"summary": "Os dados da magia saem no valor máximo.",
+			"meta": {
+				"mp": 3
+			}
+		},
+		{
+			"id": "poder-magico",
+			"name": "Poder Mágico",
+			"page": 107,
+			"type": "magia",
+			"summary": "+1 PM. Cada vez que escolher de novo dá 1 PM a mais que a anterior (1, depois 2, depois 3…).",
+			"repeat": "stack",
+			"fx": [
+				{
+					"target": "mp",
+					"value": "@vez"
+				}
+			]
+		},
+		{
+			"id": "potencializar-invocacao",
+			"name": "Potencializar Invocação",
+			"page": 108,
+			"type": "magia",
+			"summary": "Criaturas das suas magias de invocar têm +2 em ataque e dano."
+		},
+		{
+			"id": "potencializar-magia",
+			"name": "Potencializar Magia",
+			"page": 108,
+			"type": "magia",
+			"summary": "+50% nos efeitos variáveis da magia. Com Maximizar: o máximo, mais metade de uma rolagem normal.",
+			"meta": {
+				"mp": 2
+			}
+		},
+		{
+			"id": "ajuda-dos-ancestrais",
+			"name": "Ajuda dos Ancestrais",
+			"page": 108,
+			"type": "destino",
+			"requires": [
+				{
+					"ability": "wis",
+					"min": 13
+				}
+			],
+			"summary": "Lança a magia adivinhação uma vez por dia, sem gastar PM.",
+			"repeat": "uses",
+			"uses": {
+				"max": "@vezes",
+				"per": "day"
+			}
+		},
+		{
+			"id": "ao-sabor-do-destino",
+			"name": "Ao Sabor do Destino",
+			"page": 108,
+			"type": "destino",
+			"requires": [
+				{
+					"ability": "cha",
+					"min": 13
+				},
+				{
+					"level": 5
+				}
+			],
+			"summary": "Bônus que crescem a cada nível a partir do 5º. Se usar um item mágico por vontade própria (menos poção), perde tudo por 1 mês.",
+			"steps": [
+				{
+					"at": 5,
+					"label": "+1 em ataque e dano",
+					"fx": [
+						{
+							"target": "attack",
+							"value": 1
+						},
+						{
+							"target": "damage",
+							"value": 1
+						}
+					]
+				},
+				{
+					"at": 6,
+					"label": "+4 em uma perícia à escolha",
+					"pick": {
+						"kind": "skill",
+						"value": 4
+					}
+				},
+				{
+					"at": 7,
+					"label": "+1 na CA",
+					"fx": [
+						{
+							"target": "ac",
+							"value": 1
+						}
+					]
+				},
+				{
+					"at": 8,
+					"label": "+2 em uma habilidade à escolha",
+					"pick": {
+						"kind": "ability",
+						"value": 2
+					}
+				},
+				{
+					"at": 9,
+					"label": "+1 nas resistências",
+					"fx": [
+						{
+							"target": "save",
+							"value": 1
+						}
+					]
+				},
+				{
+					"at": 10,
+					"label": "+2 em ataque e dano",
+					"fx": [
+						{
+							"target": "attack",
+							"value": 2
+						},
+						{
+							"target": "damage",
+							"value": 2
+						}
+					]
+				},
+				{
+					"at": 11,
+					"label": "+4 em uma perícia à escolha",
+					"pick": {
+						"kind": "skill",
+						"value": 4
+					}
+				},
+				{
+					"at": 12,
+					"label": "+2 na CA",
+					"fx": [
+						{
+							"target": "ac",
+							"value": 2
+						}
+					]
+				},
+				{
+					"at": 13,
+					"label": "+2 em uma habilidade à escolha",
+					"pick": {
+						"kind": "ability",
+						"value": 2
+					}
+				},
+				{
+					"at": 14,
+					"label": "+2 nas resistências",
+					"fx": [
+						{
+							"target": "save",
+							"value": 2
+						}
+					]
+				},
+				{
+					"at": 15,
+					"label": "+3 em ataque e dano",
+					"fx": [
+						{
+							"target": "attack",
+							"value": 3
+						},
+						{
+							"target": "damage",
+							"value": 3
+						}
+					]
+				},
+				{
+					"at": 16,
+					"label": "+4 em uma perícia à escolha",
+					"pick": {
+						"kind": "skill",
+						"value": 4
+					}
+				},
+				{
+					"at": 17,
+					"label": "+3 na CA",
+					"fx": [
+						{
+							"target": "ac",
+							"value": 3
+						}
+					]
+				},
+				{
+					"at": 18,
+					"label": "+2 em uma habilidade à escolha",
+					"pick": {
+						"kind": "ability",
+						"value": 2
+					}
+				},
+				{
+					"at": 19,
+					"label": "+3 nas resistências",
+					"fx": [
+						{
+							"target": "save",
+							"value": 3
+						}
+					]
+				},
+				{
+					"at": 20,
+					"label": "+4 em ataque e dano",
+					"fx": [
+						{
+							"target": "attack",
+							"value": 4
+						},
+						{
+							"target": "damage",
+							"value": 4
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "atraente",
+			"name": "Atraente",
+			"page": 109,
+			"type": "destino",
+			"summary": "+4 em Diplomacia e Enganação contra quem possa sentir atração por você.",
+			"fx": [
+				{
+					"target": "skill.dip",
+					"value": 4,
+					"when": "contra quem possa sentir atração"
+				},
+				{
+					"target": "skill.eng",
+					"value": 4,
+					"when": "contra quem possa sentir atração"
+				}
+			]
+		},
+		{
+			"id": "comandar",
+			"name": "Comandar",
+			"page": 109,
+			"type": "destino",
+			"requires": [
+				{
+					"ability": "cha",
+					"min": 13
+				}
+			],
+			"summary": "Ação padrão: aliados que ouvirem recebem +1 em jogadas e testes por 1 + Carisma rodadas.",
+			"aura": {
+				"targets": "allies",
+				"fx": [
+					{
+						"target": "all",
+						"value": 1
+					}
+				],
+				"duration": {
+					"value": "1 + @car",
+					"units": "round"
+				}
+			},
+			"uses": {
+				"action": "action"
+			}
+		},
+		{
+			"id": "corrida",
+			"name": "Corrida",
+			"page": 109,
+			"type": "destino",
+			"summary": "Deslocamento +3m.",
+			"fx": [
+				{
+					"target": "speed.walk",
+					"value": 3
+				}
+			]
+		},
+		{
+			"id": "devoto",
+			"name": "Devoto",
+			"page": 109,
+			"type": "destino",
+			"requires": [
+				{
+					"ability": "wis",
+					"min": 11
+				},
+				{
+					"worshipper": true
+				}
+			],
+			"summary": "Escolha um deus: lança uma magia divina de nível 0 até três vezes por dia e pode ter os poderes concedidos dele.",
+			"choice": "deity",
+			"repeat": "choice",
+			"pick": {
+				"kind": "spell",
+				"lists": [
+					"divina"
+				],
+				"circle": 0
+			},
+			"uses": {
+				"max": "3",
+				"per": "day"
+			}
+		},
+		{
+			"id": "estudioso-arcano",
+			"name": "Estudioso Arcano",
+			"page": 109,
+			"type": "destino",
+			"requires": [
+				{
+					"ability": "int",
+					"min": 11
+				}
+			],
+			"summary": "Lança uma magia arcana de nível 0, à sua escolha, até três vezes por dia.",
+			"choice": "spell",
+			"repeat": "choice",
+			"learns": {
+				"lists": [
+					"arcana"
+				],
+				"circle": 0
+			},
+			"uses": {
+				"max": "3",
+				"per": "day"
+			}
+		},
+		{
+			"id": "expulsao-aprimorada",
+			"name": "Expulsão Aprimorada",
+			"page": 109,
+			"type": "destino",
+			"requires": [
+				{
+					"feat": "expulsar-fascinar-mortos-vivos"
+				}
+			],
+			"summary": "+2 na CD de Expulsar/Fascinar Mortos-Vivos.",
+			"fx": [
+				{
+					"target": "dc.feat.expulsar-fascinar-mortos-vivos",
+					"value": 2
+				}
+			]
+		},
+		{
+			"id": "expulsar-fascinar-mortos-vivos",
+			"name": "Expulsar/Fascinar Mortos-Vivos",
+			"page": 109,
+			"type": "destino",
+			"requires": [
+				{
+					"feature": "canalizar-energia"
+				}
+			],
+			"summary": "Ação padrão, gasta um uso de canalizar energia, 9m: mortos-vivos testam Vontade (CD 10 + ½ nível + Carisma). Energia positiva: apavorados por 1 minuto. Negativa: sob seu comando, até somarem o seu nível.",
+			"save": {
+				"ability": "will",
+				"key": "cha"
+			},
+			"buff": {
+				"who": "alvo",
+				"harm": true,
+				"rounds": 0,
+				"options": [
+					{
+						"id": "expulsar",
+						"label": "Expulsar (energia positiva): apavorado por 1 minuto",
+						"cond": [
+							"apavorado"
+						],
+						"rounds": 10
+					},
+					{
+						"id": "fascinar",
+						"label": "Fascinar (energia negativa): sob seu comando",
+						"rounds": 0
+					}
+				],
+				"note": "Só mortos-vivos a até 9m. Os que obedecem somam no máximo o seu nível; dar uma ordem é ação de movimento."
+			}
+		},
+		{
+			"id": "fortitude-maior",
+			"name": "Fortitude Maior",
+			"page": 109,
+			"type": "destino",
+			"summary": "+2 em Fortitude.",
+			"repeat": "stack",
+			"fx": [
+				{
+					"target": "save.fortitude",
+					"value": 2
+				}
+			]
+		},
+		{
+			"id": "lideranca",
+			"name": "Liderança",
+			"page": 109,
+			"type": "destino",
+			"requires": [
+				{
+					"level": 6
+				}
+			],
+			"summary": "Um parceiro dois níveis abaixo de você, ou seguidores que somam nível × Carisma (mínimo 1), cada um até metade do seu nível.",
+			"choice": "leadership",
+			"options": [
+				{
+					"id": "parceiro",
+					"name": "Parceiro"
+				},
+				{
+					"id": "seguidores",
+					"name": "Seguidores"
+				}
+			],
+			"repeat": "choice"
+		},
+		{
+			"id": "linguista",
+			"name": "Linguista",
+			"page": 110,
+			"type": "destino",
+			"summary": "Aprende 3 + Inteligência idiomas (mínimo 1).",
+			"repeat": "stack",
+			"pick": {
+				"kind": "language",
+				"count": {
+					"base": 3,
+					"ability": "int"
+				}
+			}
+		},
+		{
+			"id": "reflexos-rapidos",
+			"name": "Reflexos Rápidos",
+			"page": 110,
+			"type": "destino",
+			"summary": "+2 em Reflexos.",
+			"repeat": "stack",
+			"fx": [
+				{
+					"target": "save.reflex",
+					"value": 2
+				}
+			]
+		},
+		{
+			"id": "surto-heroico",
+			"name": "Surto Heroico",
+			"page": 110,
+			"type": "destino",
+			"requires": [
+				{
+					"alignment": "g"
+				}
+			],
+			"summary": "Uma vez por dia, uma ação padrão ou de movimento a mais na rodada.",
+			"repeat": "uses",
+			"uses": {
+				"max": "@vezes",
+				"per": "day"
+			}
+		},
+		{
+			"id": "terreno-familiar",
+			"name": "Terreno Familiar",
+			"page": 110,
+			"type": "destino",
+			"summary": "+2 na CA, Acrobacia, Atletismo, Furtividade, Percepção e Sobrevivência no terreno escolhido. O mestre pode aceitar um lugar específico.",
+			"choice": "terrain",
+			"repeat": "choice",
+			"toggle": {
+				"fx": [
+					{
+						"target": "ac",
+						"value": 2
+					},
+					{
+						"target": "skill.acr",
+						"value": 2
+					},
+					{
+						"target": "skill.ath",
+						"value": 2
+					},
+					{
+						"target": "skill.fur",
+						"value": 2
+					},
+					{
+						"target": "skill.prc",
+						"value": 2
+					},
+					{
+						"target": "skill.sur",
+						"value": 2
+					}
+				]
+			}
+		},
+		{
+			"id": "tolerancia",
+			"name": "Tolerância",
+			"page": 110,
+			"type": "destino",
+			"summary": "+4 em Constituição para prender o fôlego e contra fome e sede, e em Fortitude contra frio e calor. Pode dormir de armadura sem se fatigar.",
+			"fx": [
+				{
+					"target": "save.fortitude",
+					"value": 4,
+					"when": "contra frio ou calor"
+				},
+				{
+					"target": "ability",
+					"value": 4,
+					"when": "Constituição: fôlego, fome ou sede"
+				}
+			]
+		},
+		{
+			"id": "vontade-de-ferro",
+			"name": "Vontade de Ferro",
+			"page": 110,
+			"type": "destino",
+			"summary": "+2 em Vontade.",
+			"repeat": "stack",
+			"fx": [
+				{
+					"target": "save.will",
+					"value": 2
+				}
+			]
+		},
+		{
+			"id": "dominio-da-agua",
+			"name": "Domínio da Água",
+			"page": 110,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Respira na água sempre, como na magia respirar na água."
+		},
+		{
+			"id": "dominio-dos-animais",
+			"name": "Domínio dos Animais",
+			"page": 110,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Fala com animais sempre, como na magia. Sobrevivência vira perícia de classe.",
+			"classSkills": [
+				"sur"
+			]
+		},
+		{
+			"id": "dominio-do-ar",
+			"name": "Domínio do Ar",
+			"page": 111,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Sempre sob efeito da magia queda suave."
+		},
+		{
+			"id": "dominio-do-bem",
+			"name": "Domínio do Bem",
+			"page": 111,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "+1 na CD das suas magias divinas contra criaturas Malignas.",
+			"fx": [
+				{
+					"target": "dc.list.divina",
+					"value": 1,
+					"when": "contra criaturas Malignas",
+					"vs": {
+						"align": "Malignos"
+					}
+				}
+			]
+		},
+		{
+			"id": "dominio-do-caos",
+			"name": "Domínio do Caos",
+			"page": 111,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "+1 na CD das suas magias divinas contra criaturas Leais.",
+			"fx": [
+				{
+					"target": "dc.list.divina",
+					"value": 1,
+					"when": "contra criaturas Leais",
+					"vs": {
+						"align": "Leais"
+					}
+				}
+			]
+		},
+		{
+			"id": "dominio-do-conhecimento",
+			"name": "Domínio do Conhecimento",
+			"page": 111,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Testa qualquer Conhecimento como se fosse treinado, com nível + Inteligência.",
+			"roll": "1d20 + @nivel + @int"
+		},
+		{
+			"id": "dominio-da-cura",
+			"name": "Domínio da Cura",
+			"page": 111,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Suas magias de cura curam +1 PV por nível da magia.",
+			"fx": [
+				{
+					"target": "heal.spell",
+					"value": 1
+				}
+			]
+		},
+		{
+			"id": "dominio-da-destruicao",
+			"name": "Domínio da Destruição",
+			"page": 111,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "+1 no dano corpo a corpo.",
+			"fx": [
+				{
+					"target": "damage.melee",
+					"value": 1
+				}
+			]
+		},
+		{
+			"id": "dominio-da-enganacao",
+			"name": "Domínio da Enganação",
+			"page": 111,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Enganação, Furtividade e Ladinagem viram perícias de classe.",
+			"classSkills": [
+				"eng",
+				"fur",
+				"lad"
+			]
+		},
+		{
+			"id": "dominio-do-fogo",
+			"name": "Domínio do Fogo",
+			"page": 111,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Resistência a fogo 5.",
+			"fx": [
+				{
+					"target": "re.fire",
+					"value": 5
+				}
+			]
+		},
+		{
+			"id": "dominio-da-forca",
+			"name": "Domínio da Força",
+			"page": 111,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Uma vez por dia, ação livre: soma seu nível na Força por 1 rodada.",
+			"active": true,
+			"repeat": "uses",
+			"fx": [
+				{
+					"target": "str",
+					"value": "@nivel"
+				}
+			],
+			"uses": {
+				"max": "@vezes",
+				"per": "day",
+				"action": "free",
+				"duration": {
+					"value": "1",
+					"units": "round"
+				}
+			}
+		},
+		{
+			"id": "dominio-da-guerra",
+			"name": "Domínio da Guerra",
+			"page": 112,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Recebe Usar Arma e Foco em Arma para a arma preferida da sua divindade.",
+			"grants": {
+				"weapon": [
+					"deity"
+				]
+			},
+			"fx": [
+				{
+					"target": "attack",
+					"value": 1,
+					"with": "deity"
+				}
+			]
+		},
+		{
+			"id": "dominio-da-magia",
+			"name": "Domínio da Magia",
+			"page": 112,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Uma vez por dia, lança uma magia que conheça sem gastar PM (a metamagia continua custando).",
+			"repeat": "uses",
+			"uses": {
+				"max": "@vezes",
+				"per": "day"
+			}
+		},
+		{
+			"id": "dominio-do-mal",
+			"name": "Domínio do Mal",
+			"page": 112,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "+1 na CD das suas magias divinas contra criaturas Bondosas.",
+			"fx": [
+				{
+					"target": "dc.list.divina",
+					"value": 1,
+					"when": "contra criaturas Bondosas",
+					"vs": {
+						"align": "Bondosos"
+					}
+				}
+			]
+		},
+		{
+			"id": "dominio-da-morte",
+			"name": "Domínio da Morte",
+			"page": 112,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Uma vez por dia, ataque de toque desarmado: role 1d6 por nível; se igualar ou passar os PV do alvo, ele morre, sem resistência. Se não, nada acontece.",
+			"repeat": "uses",
+			"dice": "(@nivel)d6",
+			"uses": {
+				"max": "@vezes",
+				"per": "day"
+			}
+		},
+		{
+			"id": "dominio-da-ordem",
+			"name": "Domínio da Ordem",
+			"page": 112,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "+1 na CD das suas magias divinas contra criaturas Caóticas.",
+			"fx": [
+				{
+					"target": "dc.list.divina",
+					"value": 1,
+					"when": "contra criaturas Caóticas",
+					"vs": {
+						"align": "Caóticos"
+					}
+				}
+			]
+		},
+		{
+			"id": "dominio-das-plantas",
+			"name": "Domínio das Plantas",
+			"page": 112,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Lança a magia constrição três vezes por dia, sem gastar PM.",
+			"uses": {
+				"max": "3",
+				"per": "day"
+			}
+		},
+		{
+			"id": "dominio-da-protecao",
+			"name": "Domínio da Proteção",
+			"page": 112,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Uma vez por dia, ação padrão, toque: o alvo soma o seu nível nas resistências por 1 minuto.",
+			"active": true,
+			"repeat": "uses",
+			"target": "touch",
+			"fx": [
+				{
+					"target": "save",
+					"value": "@nivel"
+				}
+			],
+			"uses": {
+				"max": "@vezes",
+				"per": "day",
+				"action": "action",
+				"duration": {
+					"value": "1",
+					"units": "minute"
+				}
+			}
+		},
+		{
+			"id": "dominio-do-sol",
+			"name": "Domínio do Sol",
+			"page": 112,
+			"type": "concedido",
+			"requires": [
+				{
+					"feat": "expulsar-fascinar-mortos-vivos"
+				},
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Uma vez por dia, ao expulsar mortos-vivos, quem falhar é destruído em vez de ficar apavorado.",
+			"repeat": "uses",
+			"uses": {
+				"max": "@vezes",
+				"per": "day"
+			}
+		},
+		{
+			"id": "dominio-da-sorte",
+			"name": "Domínio da Sorte",
+			"page": 112,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Uma vez por dia, rola de novo uma jogada ou teste que acabou de fazer.",
+			"repeat": "uses",
+			"uses": {
+				"max": "@vezes",
+				"per": "day"
+			}
+		},
+		{
+			"id": "dominio-da-terra",
+			"name": "Domínio da Terra",
+			"page": 112,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Ação de movimento: fixa-se no chão e recebe +2 na CA até se mover. Precisa de chão firme.",
+			"active": true,
+			"fx": [
+				{
+					"target": "ac",
+					"value": 2
+				}
+			],
+			"uses": {
+				"action": "move"
+			}
+		},
+		{
+			"id": "dominio-da-viagem",
+			"name": "Domínio da Viagem",
+			"page": 112,
+			"type": "concedido",
+			"requires": [
+				{
+					"devotee": true
+				}
+			],
+			"summary": "Uma vez por dia, fica imune a qualquer efeito que restrinja o movimento, por rodadas iguais ao seu nível.",
+			"active": true,
+			"repeat": "uses",
+			"fx": [
+				{
+					"target": "imm.restricao",
+					"value": 1
+				}
+			],
+			"uses": {
+				"max": "@vezes",
+				"per": "day",
+				"duration": {
+					"value": "@nivel",
+					"units": "round"
+				}
+			}
+		},
+		{
+			"id": "anatomia-insana",
+			"name": "Anatomia Insana",
+			"page": 112,
+			"type": "tormenta",
+			"summary": "25% de chance de ignorar o dano extra de um crítico ou ataque furtivo.",
+			"cost": {
+				"cha": 1
+			},
+			"fx": [
+				{
+					"target": "critIgnore",
+					"value": 25
+				}
+			]
+		},
+		{
+			"id": "carapaca",
+			"name": "Carapaça",
+			"page": 112,
+			"type": "tormenta",
+			"summary": "+1 na CA, e mais +1 a cada dois outros talentos da Tormenta.",
+			"cost": {
+				"cha": 1
+			},
+			"fx": [
+				{
+					"target": "ac",
+					"value": "1 + floor(@tormenta / 2)"
+				}
+			]
+		},
+		{
+			"id": "corpo-aberrante",
+			"name": "Corpo Aberrante",
+			"page": 113,
+			"type": "tormenta",
+			"requires": [
+				{
+					"type": "tormenta",
+					"count": 1
+				}
+			],
+			"summary": "Redução de dano 1, e mais 1 a cada dois outros talentos da Tormenta.",
+			"cost": {
+				"cha": 1
+			},
+			"fx": [
+				{
+					"target": "rd",
+					"value": "1 + floor(@tormenta / 2)"
+				}
+			]
+		},
+		{
+			"id": "membros-estendidos",
+			"name": "Membros Estendidos",
+			"page": 113,
+			"type": "tormenta",
+			"summary": "Alcance corpo a corpo +1,5m.",
+			"cost": {
+				"cha": 1
+			},
+			"fx": [
+				{
+					"target": "reach",
+					"value": 1.5
+				}
+			]
+		},
+		{
+			"id": "mente-caotica",
+			"name": "Mente Caótica",
+			"page": 113,
+			"type": "tormenta",
+			"requires": [
+				{
+					"alignment": "c"
+				}
+			],
+			"summary": "Quem tentar ler sua mente testa Vontade (CD 20 + seus talentos da Tormenta) ou fica atordoado por tantas rodadas quantos talentos da Tormenta você tem.",
+			"cost": {
+				"cha": 1
+			}
+		},
+		{
+			"id": "resistencia-a-energia",
+			"name": "Resistência a Energia",
+			"page": 113,
+			"type": "tormenta",
+			"summary": "Resistência 2 contra a energia escolhida, e mais 2 para cada outro talento da Tormenta.",
+			"cost": {
+				"cha": 1
+			},
+			"choice": "energy",
+			"options": [
+				{
+					"id": "acid",
+					"name": "Ácido"
+				},
+				{
+					"id": "lightning",
+					"name": "Eletricidade"
+				},
+				{
+					"id": "fire",
+					"name": "Fogo"
+				},
+				{
+					"id": "cold",
+					"name": "Frio"
+				},
+				{
+					"id": "thunder",
+					"name": "Sônico"
+				}
+			],
+			"repeat": "choice",
+			"value": "2 + 2 * @tormenta",
+			"fx": [
+				{
+					"target": "re.choice",
+					"value": "2 + 2 * @tormenta"
+				}
+			]
+		},
+		{
+			"id": "sentido-sismico",
+			"name": "Sentido Sísmico",
+			"page": 113,
+			"type": "tormenta",
+			"requires": [
+				{
+					"ability": "wis",
+					"min": 13
+				}
+			],
+			"summary": "Percebe criaturas em movimento que toquem o chão, a até 1,5m por talento da Tormenta que tiver.",
+			"cost": {
+				"cha": 1
+			},
+			"fx": [
+				{
+					"target": "sense.tremorsense",
+					"value": "1.5 * (1 + @tormenta)"
+				}
+			]
+		},
+		{
+			"id": "visao-ampla",
+			"name": "Visão Ampla",
+			"page": 113,
+			"type": "tormenta",
+			"requires": [
+				{
+					"ability": "wis",
+					"min": 13
+				}
+			],
+			"summary": "+4 em Percepção, e não pode ser flanqueado.",
+			"cost": {
+				"cha": 1
+			},
+			"fx": [
+				{
+					"target": "skill.prc",
+					"value": 4
+				},
+				{
+					"target": "imm.flanco",
+					"value": 1
+				}
+			]
+		},
+		{
+			"id": "visao-no-escuro",
+			"name": "Visão no Escuro",
+			"page": 113,
+			"type": "tormenta",
+			"summary": "Visão no escuro 18m; se já tiver, +18m.",
+			"cost": {
+				"cha": 1
+			},
+			"fx": [
+				{
+					"target": "sense.darkvision",
+					"value": 18
+				}
+			]
+		},
+		{
+			"id": "visco-rubro",
+			"name": "Visco Rubro",
+			"page": 113,
+			"type": "tormenta",
+			"summary": "+1 em ataques corpo a corpo, e mais +1 a cada dois outros talentos da Tormenta.",
+			"cost": {
+				"cha": 1
+			},
+			"fx": [
+				{
+					"target": "attack.melee",
+					"value": "1 + floor(@tormenta / 2)"
+				}
+			]
+		}
+	],
+	"deities": [
+		{
+			"id": "allihanna",
+			"name": "Allihanna",
+			"title": "Deusa da Natureza",
+			"page": 119,
+			"alignment": "ng",
+			"powers": [
+				"dominio-dos-animais",
+				"dominio-do-bem",
+				"dominio-da-cura",
+				"dominio-das-plantas"
+			],
+			"worshippers": [
+				"elfo",
+				"halfling",
+				"barbaro",
+				"druida",
+				"ranger"
+			],
+			"symbol": "uma pequena árvore, ou o animal que representa a deusa",
+			"weapon": "Bordão"
+		},
+		{
+			"id": "azgher",
+			"name": "Azgher",
+			"title": "Deus-Sol",
+			"page": 120,
+			"alignment": "lg",
+			"powers": [
+				"dominio-do-bem",
+				"dominio-do-fogo",
+				"dominio-do-sol",
+				"dominio-da-viagem"
+			],
+			"worshippers": [
+				"barbaro",
+				"guerreiro",
+				"monge",
+				"ranger",
+				"paladino"
+			],
+			"symbol": "um sol dourado",
+			"weapon": "Cimitarra"
+		},
+		{
+			"id": "hyninn",
+			"name": "Hyninn",
+			"title": "Deus da Trapaça",
+			"page": 120,
+			"alignment": "cn",
+			"powers": [
+				"dominio-do-caos",
+				"dominio-da-enganacao",
+				"dominio-da-sorte",
+				"dominio-da-viagem"
+			],
+			"worshippers": [
+				"halfling",
+				"goblin",
+				"bardo",
+				"ladino",
+				"swashbuckler"
+			],
+			"symbol": "uma adaga atravessando uma máscara, ou uma raposa",
+			"weapon": "Adaga"
+		},
+		{
+			"id": "kallyadranoch",
+			"name": "Kallyadranoch",
+			"title": "Deus dos Dragões",
+			"page": 120,
+			"alignment": "le",
+			"powers": [
+				"dominio-do-conhecimento",
+				"dominio-da-destruicao",
+				"dominio-da-magia",
+				"dominio-do-mal"
+			],
+			"worshippers": [
+				"elfo",
+				"barbaro",
+				"guerreiro",
+				"feiticeiro"
+			],
+			"symbol": "escamas de cinco cores",
+			"weapon": "Lança"
+		},
+		{
+			"id": "keenn",
+			"name": "Keenn",
+			"title": "Deus da Guerra",
+			"page": 120,
+			"alignment": "ce",
+			"powers": [
+				"dominio-da-destruicao",
+				"dominio-da-forca",
+				"dominio-da-guerra",
+				"dominio-do-mal"
+			],
+			"worshippers": [
+				"minotauro",
+				"barbaro",
+				"guerreiro"
+			],
+			"symbol": "escudo cruzado por espada longa, martelo de guerra e machado de batalha",
+			"weapon": "Machado de batalha"
+		},
+		{
+			"id": "khalmyr",
+			"name": "Khalmyr",
+			"title": "Deus da Justiça",
+			"page": 120,
+			"alignment": "lg",
+			"powers": [
+				"dominio-do-bem",
+				"dominio-da-guerra",
+				"dominio-da-ordem",
+				"dominio-da-protecao",
+				"dominio-da-terra"
+			],
+			"worshippers": [
+				"anao",
+				"minotauro",
+				"guerreiro",
+				"paladino",
+				"monge"
+			],
+			"symbol": "espada sobre uma balança",
+			"weapon": "Espada longa"
+		},
+		{
+			"id": "lena",
+			"name": "Lena",
+			"title": "Deusa da Vida",
+			"page": 121,
+			"alignment": "ng",
+			"powers": [
+				"dominio-do-bem",
+				"dominio-da-cura",
+				"dominio-das-plantas",
+				"dominio-da-protecao"
+			],
+			"worshippers": [
+				"elfo",
+				"halfling",
+				"monge"
+			],
+			"symbol": "lua crescente prateada",
+			"weapon": "",
+			"note": "Clérigas são sempre mulheres. Devotos não lançam arma espiritual."
+		},
+		{
+			"id": "lin-wu",
+			"name": "Lin-Wu",
+			"title": "Deus-Dragão",
+			"page": 121,
+			"alignment": "ln",
+			"powers": [
+				"dominio-da-guerra",
+				"dominio-da-ordem",
+				"dominio-da-protecao",
+				"dominio-do-sol"
+			],
+			"worshippers": [
+				"monge",
+				"guerreiro",
+				"paladino",
+				"samurai"
+			],
+			"symbol": "placa de metal com um dragão-serpente",
+			"weapon": "Katana"
+		},
+		{
+			"id": "marah",
+			"name": "Marah",
+			"title": "Deusa da Paz",
+			"page": 121,
+			"alignment": "ng",
+			"powers": [
+				"dominio-do-bem",
+				"dominio-da-cura",
+				"dominio-da-protecao",
+				"dominio-da-sorte"
+			],
+			"worshippers": [
+				"elfo",
+				"halfling",
+				"qareen",
+				"bardo",
+				"monge"
+			],
+			"symbol": "um coração vermelho",
+			"weapon": "",
+			"note": "Devotos não lançam arma espiritual. Paladinos de Marah só causam dano não letal."
+		},
+		{
+			"id": "megalokk",
+			"name": "Megalokk",
+			"title": "Deus dos Monstros",
+			"page": 121,
+			"alignment": "ce",
+			"powers": [
+				"dominio-dos-animais",
+				"dominio-da-destruicao",
+				"dominio-do-mal",
+				"dominio-das-plantas"
+			],
+			"worshippers": [
+				"goblin",
+				"minotauro",
+				"barbaro",
+				"druida",
+				"ranger"
+			],
+			"symbol": "a figura de um monstro",
+			"weapon": "Maça"
+		},
+		{
+			"id": "nimb",
+			"name": "Nimb",
+			"title": "Deus do Caos",
+			"page": 122,
+			"alignment": "cn",
+			"powers": [
+				"dominio-do-caos",
+				"dominio-da-sorte"
+			],
+			"worshippers": [
+				"goblin",
+				"halfling",
+				"qareen",
+				"barbaro",
+				"bardo",
+				"feiticeiro",
+				"ladino",
+				"swashbuckler"
+			],
+			"symbol": "um dado de seis faces",
+			"weapon": "*",
+			"extraPowers": 3,
+			"note": "Mais três poderes sorteados pelo mestre. A arma espiritual aparece ao acaso."
+		},
+		{
+			"id": "oceano",
+			"name": "Oceano",
+			"title": "Deus dos Mares",
+			"page": 122,
+			"alignment": "nn",
+			"powers": [
+				"dominio-da-agua",
+				"dominio-do-ar",
+				"dominio-dos-animais",
+				"dominio-das-plantas"
+			],
+			"worshippers": [
+				"minotauro",
+				"druida",
+				"ranger"
+			],
+			"symbol": "uma concha",
+			"weapon": "Tridente"
+		},
+		{
+			"id": "ragnar",
+			"name": "Ragnar",
+			"title": "Deus da Morte",
+			"page": 122,
+			"alignment": "ce",
+			"powers": [
+				"dominio-da-destruicao",
+				"dominio-da-guerra",
+				"dominio-do-mal",
+				"dominio-da-morte"
+			],
+			"worshippers": [
+				"goblin",
+				"barbaro",
+				"guerreiro",
+				"ranger"
+			],
+			"symbol": "círculo branco eclipsado por um negro",
+			"weapon": "Maça"
+		},
+		{
+			"id": "sszzaas",
+			"name": "Sszzaas",
+			"title": "Deus da Traição",
+			"page": 122,
+			"alignment": "ne",
+			"powers": [
+				"dominio-do-conhecimento",
+				"dominio-da-enganacao",
+				"dominio-do-mal",
+				"dominio-da-morte"
+			],
+			"worshippers": [
+				"bardo",
+				"feiticeiro",
+				"ladino",
+				"mago",
+				"swashbuckler"
+			],
+			"symbol": "polígono de sete lados com uma naja vertendo veneno",
+			"weapon": "Adaga"
+		},
+		{
+			"id": "tanna-toh",
+			"name": "Tanna-Toh",
+			"title": "Deusa do Conhecimento",
+			"page": 123,
+			"alignment": "ln",
+			"powers": [
+				"dominio-do-conhecimento",
+				"dominio-da-ordem",
+				"dominio-da-protecao",
+				"dominio-da-viagem"
+			],
+			"worshippers": [
+				"bardo",
+				"mago",
+				"monge",
+				"paladino"
+			],
+			"symbol": "pergaminho e pena",
+			"weapon": "Bordão"
+		},
+		{
+			"id": "tauron",
+			"name": "Tauron",
+			"title": "Deus da Força",
+			"page": 123,
+			"alignment": "ln",
+			"powers": [
+				"dominio-do-fogo",
+				"dominio-da-forca",
+				"dominio-da-guerra",
+				"dominio-da-ordem",
+				"dominio-da-protecao"
+			],
+			"worshippers": [
+				"anao",
+				"elfo",
+				"minotauro",
+				"guerreiro",
+				"monge"
+			],
+			"symbol": "cabeça de touro em chamas",
+			"weapon": "Machado grande"
+		},
+		{
+			"id": "tenebra",
+			"name": "Tenebra",
+			"title": "Deusa das Trevas",
+			"page": 123,
+			"alignment": "nn",
+			"powers": [
+				"dominio-do-mal",
+				"dominio-da-morte",
+				"dominio-da-protecao",
+				"dominio-da-terra"
+			],
+			"worshippers": [
+				"anao",
+				"qareen",
+				"bardo",
+				"ladino",
+				"mago"
+			],
+			"symbol": "estrela negra de cinco pontas",
+			"weapon": "Shuriken"
+		},
+		{
+			"id": "thyatis",
+			"name": "Thyatis",
+			"title": "Deus da Ressurreição e Profecia",
+			"page": 124,
+			"alignment": "lg",
+			"powers": [
+				"dominio-do-conhecimento",
+				"dominio-da-cura",
+				"dominio-do-fogo",
+				"dominio-da-viagem"
+			],
+			"worshippers": [
+				"guerreiro",
+				"mago",
+				"monge",
+				"paladino"
+			],
+			"symbol": "uma fênix",
+			"weapon": "Espada longa"
+		},
+		{
+			"id": "valkaria",
+			"name": "Valkaria",
+			"title": "Deusa da Ambição",
+			"page": 124,
+			"alignment": "cg",
+			"powers": [
+				"dominio-do-bem",
+				"dominio-da-guerra",
+				"dominio-da-sorte",
+				"dominio-da-viagem"
+			],
+			"worshippers": [
+				"*"
+			],
+			"symbol": "a Estátua de Valkaria, ou seis faixas entrelaçadas",
+			"weapon": "Mangual"
+		},
+		{
+			"id": "wynna",
+			"name": "Wynna",
+			"title": "Deusa da Magia",
+			"page": 124,
+			"alignment": "cn",
+			"powers": [
+				"dominio-da-agua",
+				"dominio-do-ar",
+				"dominio-do-fogo",
+				"dominio-da-magia",
+				"dominio-da-sorte",
+				"dominio-da-terra"
+			],
+			"worshippers": [
+				"elfo",
+				"qareen",
+				"bardo",
+				"feiticeiro",
+				"mago"
+			],
+			"symbol": "um anel metálico",
+			"weapon": "Adaga"
+		}
+	]
+}

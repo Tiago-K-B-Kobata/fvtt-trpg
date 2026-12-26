@@ -2,19 +2,24 @@
 <div class="trpg-party">
 	{{#each sections as |sec|}}
 	<section class="trpg-party-section">
-		<h3 class="trpg-section-bar">{{sec.label}} <small>{{sec.rows.length}}</small></h3>
+		<h3 class="trpg-section-bar">{{sec.label}} <small>{{sec.rows.length}}</small>{{#if sec.session}}<button type="button" class="trpg-party-session" data-new-session title="Todos recomeçam com 1 ponto de ação; o que sobrou não passa de uma sessão para a outra (p. 124)"><i class="fas fa-star" aria-hidden="true"></i> Começar sessão</button>{{/if}}</h3>
 		{{#if sec.rows.length}}
 		<div class="trpg-party-head" aria-hidden="true">
 			<span></span><span>Personagem</span><span>PV</span><span>PM</span><span>CA</span><span>Fort</span><span>Ref</span><span>Von</span><span>RD / RE</span>
 		</div>
 		<ol class="trpg-party-list">
 			{{#each sec.rows as |r|}}
-			<li class="trpg-party-row {{#if r.hp.state}}is-{{r.hp.state}}{{/if}}">
+			<li class="trpg-party-row {{#if r.hp.state}}is-{{r.hp.state}}{{/if}}" data-actor-uuid="{{r.uuid}}">
 				<img class="trpg-party-img" src="{{r.img}}" alt="" />
 				<div class="trpg-party-who">
-					<button type="button" class="trpg-party-name" data-open-actor="{{r.uuid}}" title="{{r.name}} — abrir a ficha">{{r.name}}</button>
+					<button type="button" class="trpg-party-name" data-open-actor="{{r.uuid}}" title="{{r.name}} — abrir a ficha">{{#if r.ally}}<i class="fas fa-paw" aria-label="Aliado"></i> {{/if}}{{r.name}}</button>
 					<div class="trpg-party-conds">
-						{{#each r.conds as |c|}}<span class="trpg-party-cond">{{c.label}}{{#if c.left}} <b title="rodadas que faltam">{{c.left}}</b>{{/if}}</span>{{else}}<span class="trpg-party-nocond">sem condições</span>{{/each}}
+						{{#unless (eq r.points null)}}<span class="trpg-party-ap" title="Pontos de ação de {{r.name}}"><button type="button" data-ap-give="-1" aria-label="Tirar um ponto de ação de {{r.name}}">−</button><span><i class="fas fa-star" aria-hidden="true"></i> {{r.points}}</span><button type="button" data-ap-give="1" aria-label="Dar um ponto de ação a {{r.name}}">+</button></span>{{/unless}}
+						{{#each r.fx as |c|}}<span class="trpg-party-cond" data-fx="{{c.id}}">
+							<button type="button" class="trpg-fx-name" data-fx-open aria-expanded="false" title="{{c.name}}: mexer neste efeito"><span>{{c.name}}</span>{{#if c.left}} <b title="rodadas que faltam">{{c.left}}</b>{{/if}}</button>
+							<span class="trpg-fx-tools">{{#if c.timed}}<button type="button" data-fx-rounds="-1" title="Uma rodada a menos" aria-label="Uma rodada a menos em {{c.name}}">−</button><button type="button" data-fx-rounds="1" title="Uma rodada a mais" aria-label="Uma rodada a mais em {{c.name}}">+</button>{{/if}}<button type="button" data-fx-remove title="Tirar" aria-label="Tirar {{c.name}}">Tirar</button></span>
+						</span>{{/each}}
+						<select class="trpg-party-add" data-fx-add aria-label="Aplicar condição em {{r.name}}"><option value="">+ condição</option>{{#each @root.conditions as |c|}}<option value="{{c.id}}">{{c.label}}</option>{{/each}}</select>
 					</div>
 				</div>
 				<div class="trpg-party-vital" title="PV {{r.hp.value}} de {{r.hp.max}}{{#if r.hp.temp}} (+{{r.hp.temp}} temporários){{/if}}{{#if r.hp.state}} — morre em {{r.hp.deathAt}}{{/if}}">
