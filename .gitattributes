@@ -1,0 +1,2 @@
+# LevelDB: a line-ending change in CURRENT makes a compendium fail to open on Windows
+packs/** -text

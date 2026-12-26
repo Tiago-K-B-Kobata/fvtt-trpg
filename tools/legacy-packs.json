@@ -1,0 +1,2150 @@
+{
+	"classes": [
+		{
+			"_id": "1IqBqA2H4YZtivqy",
+			"name": "Guerreiro",
+			"img": "icons/skills/melee/hand-grip-sword-red.webp"
+		},
+		{
+			"_id": "3psLY5VLGvBKPRNP",
+			"name": "Bardo",
+			"img": "icons/skills/toxins/cup-goblet-poisoned-spilled.webp"
+		},
+		{
+			"_id": "ApMbTWlTtzpk2qoz",
+			"name": "Druida",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp"
+		},
+		{
+			"_id": "GcKpyQoaitVw4pWn",
+			"name": "Clérigo",
+			"img": "icons/magic/life/ankh-gold-blue.webp"
+		},
+		{
+			"_id": "OaLGgCXVDTJBmTOn",
+			"name": "Swashbuckler",
+			"img": "icons/skills/ranged/cannon-barrel-firing-yellow.webp"
+		},
+		{
+			"_id": "SVcocLCG46yOvt3B",
+			"name": "Samurai",
+			"img": "icons/weapons/swords/sword-katana.webp"
+		},
+		{
+			"_id": "ZEPc3Z1vWtrEPO89",
+			"name": "Monge",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "cVa9FDgs8J1NoUXv",
+			"name": "Paladino",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp"
+		},
+		{
+			"_id": "evX3r34qfipSkzZV",
+			"name": "Mago",
+			"img": "icons/magic/air/wind-tornado-wall-blue.webp"
+		},
+		{
+			"_id": "fTaE7Vqilo2NITpL",
+			"name": "Ranger",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "lMpFrcu8hV7hqFEf",
+			"name": "Feiticeiro",
+			"img": "icons/magic/earth/projectiles-magma-stone-orange.webp"
+		},
+		{
+			"_id": "vlXcSC8sZNxPaIUa",
+			"name": "Bárbaro",
+			"img": "icons/skills/melee/hand-grip-sword-orange.webp"
+		},
+		{
+			"_id": "wFTjthYAEMiqGufO",
+			"name": "Ladino",
+			"img": "icons/skills/melee/strike-sword-stabbed-brown.webp"
+		}
+	],
+	"habilidades-de-classe": [
+		{
+			"_id": "03cToZiYULzIkY2t",
+			"name": "Vínculo Natural",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp"
+		},
+		{
+			"_id": "0mrbFHa0KJu3Jxm7",
+			"name": "Fúria Incansável",
+			"type": "feat",
+			"img": "icons/skills/melee/hand-grip-sword-orange.webp",
+			"system": {
+				"description": {
+					"value": "<p>A partir do 17º nível, você não fica mais fatigado quando sua fúria termina.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": "0",
+					"per": ""
+				},
+				"consume": {
+					"type": "",
+					"target": "",
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": [
+				{
+					"_id": "SMvUlrMSGD9nLgfL",
+					"changes": [
+						{
+							"key": "system.bonuses.mwak.damage",
+							"mode": 2,
+							"value": "+2",
+							"priority": null
+						},
+						{
+							"key": "system.bonuses.mwak.attack",
+							"mode": 2,
+							"value": "+2",
+							"priority": null
+						}
+					],
+					"disabled": true,
+					"duration": {
+						"startTime": null,
+						"seconds": null,
+						"combat": null,
+						"rounds": null,
+						"turns": null,
+						"startRound": null,
+						"startTurn": null
+					},
+					"origin": "Item.wvmOlo6gvxGpFFQ5",
+					"transfer": true,
+					"flags": {},
+					"tint": "#ffffff",
+					"_stats": {
+						"coreVersion": "12.331",
+						"systemId": null,
+						"systemVersion": null,
+						"createdTime": null,
+						"modifiedTime": null,
+						"lastModifiedBy": null,
+						"compendiumSource": null,
+						"duplicateSource": null
+					},
+					"name": "Fúria",
+					"img": "icons/svg/aura.svg",
+					"type": "base",
+					"system": {},
+					"description": "",
+					"statuses": [],
+					"sort": 0
+				}
+			]
+		},
+		{
+			"_id": "1il68aPqWn7A1jB3",
+			"name": "Corpo de Diamante",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "1nAR2OTVdTR3rzSy",
+			"name": "Estilo de Combate Aprimorado",
+			"type": "feat",
+			"img": "icons/weapons/swords/sword-katana.webp",
+			"system": {
+				"description": {
+					"value": "<p>No 6º nível, se seu estilo de combate é iaijutsu, você recebe Foco em Perícia (Iniciativa). Se escolheu luta com duas armas, você recebe Combater com Duas Armas Aprimorado.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "2ERrs3ijHKulPzJu",
+			"name": "Mil Faces",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp"
+		},
+		{
+			"_id": "2ivVpUV076oCu8Tf",
+			"name": "Técnica de Luta",
+			"img": "icons/skills/ranged/cannon-barrel-firing-yellow.webp"
+		},
+		{
+			"_id": "3mgFCThDKCLOJlD8",
+			"name": "Esquiva Sobrenatural Aprimorada",
+			"img": "icons/skills/movement/feet-winged-boots-brown.webp"
+		},
+		{
+			"_id": "49pKpayKu2MqiVkb",
+			"name": "Poder Divino",
+			"img": "icons/magic/life/ankh-gold-blue.webp"
+		},
+		{
+			"_id": "5D4XH6RKurgOPaX0",
+			"name": "Evasão",
+			"img": "icons/skills/ranged/cannon-barrel-firing-yellow.webp"
+		},
+		{
+			"_id": "684g0kwXKNQxHfky",
+			"name": "Vínculo Arcano",
+			"img": "icons/magic/air/wind-tornado-wall-blue.webp"
+		},
+		{
+			"_id": "6tp0oQ74eYKQPqiB",
+			"name": "Forma Selvagem",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp"
+		},
+		{
+			"_id": "7H5Na14uxcqFRqAt",
+			"name": "Remover Condição",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp"
+		},
+		{
+			"_id": "8Gu6bX8HcVjUVw2F",
+			"name": "Rastro Invisível",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "8JyN3bxl0DVAVJpL",
+			"name": "Evasão Aprimorada",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "8UIJF2oajU0XjwEF",
+			"name": "Vontade Inabalável",
+			"img": "icons/skills/melee/hand-grip-sword-orange.webp"
+		},
+		{
+			"_id": "8bRNO7gLAoIwsmGf",
+			"name": "Vínculo Selvagem",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "8dRwPZxgwWtY0Igp",
+			"name": "Estilo de Combate",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "8w4lnASdcrwJE5JH",
+			"name": "Código de Conduta",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp"
+		},
+		{
+			"_id": "9NCICqu63LzmAsgp",
+			"name": "Técnica de Luta",
+			"img": "icons/skills/melee/hand-grip-sword-red.webp"
+		},
+		{
+			"_id": "9OuksKZwN8c52GkM",
+			"name": "Empatia Selvagem",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp"
+		},
+		{
+			"_id": "A49j2HJb1vk7v1RI",
+			"name": "Alma de Diamante",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "AIsI2lMoziNgUzC5",
+			"name": "Sortudo",
+			"img": "icons/skills/ranged/cannon-barrel-firing-yellow.webp"
+		},
+		{
+			"_id": "AP1QGqQL4GmPsWWK",
+			"name": "Fúria Maior",
+			"type": "feat",
+			"img": "icons/skills/melee/hand-grip-sword-orange.webp",
+			"system": {
+				"description": {
+					"value": "<p>No 11º nível, o bônus fornecido pela fúria nas jogadas de ataque e dano corpo-a-corpo aumenta para +3, e a redução de dano aumenta para 3.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": "0",
+					"per": ""
+				},
+				"consume": {
+					"type": "",
+					"target": "",
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "AcnYOgRoNDpBp7nO",
+			"name": "Corpo Vazio",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "BCborQ6LA7EPFC7L",
+			"name": "Poderes de Paladino",
+			"type": "feat",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp",
+			"system": {
+				"description": {
+					"value": "<p>Você recebe as seguintes habilidades.</p>\n<p><em>Arma da Fé:</em> a partir do 5º nível, seus ataques corpo-a-corpo<br />são considerados armas mágicas e Bondosas para causar dano a criaturas com redução de dano.</p>\n<p><em>Armadura da Fé:</em> no 9º nível, você recebe CA+2.</p>\n<p><em>Poder Sagrado:</em> a partir do 13º nível, você pode canalizar energia divina para melhorar sua capacidade de combate. Você recebe +4 nas jogadas de ataque e dano durante um minuto. Usar esta habilidade é uma ação padrão, e ela pode ser usada uma vez por dia.</p>\n<p><em>Campeão do Bem:</em> a partir do 17º nível, você pode usar sua<br />energia divina para se tornar praticamente invencível em batalha. Você recebe redução de dano 20 durante um minuto. Usar esta habilidade é uma ação padrão, e ela pode ser usada uma vez por dia.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "BLNoSRNiuNQsqwIl",
+			"name": "Graça Divina",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp"
+		},
+		{
+			"_id": "D9XAL91KDSJmwiDH",
+			"name": "Encontrar Armadilhas",
+			"img": "icons/skills/melee/strike-sword-stabbed-brown.webp"
+		},
+		{
+			"_id": "DhknBWigYVrvZniz",
+			"name": "Empatia Selvagem",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "E6ZO5m41mUuWlKMy",
+			"name": "Técnicas de Ranger",
+			"type": "feat",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp",
+			"system": {
+				"description": {
+					"value": "<p>Você recebe as seguintes habilidades.</p>\n<p><em>Movimento Rápido:</em> no 5º nível, seu deslocamento aumenta em +3m.</p>\n<p><em>Armadilhas:</em> no 9º nível, você aprende a preparar armadilhas usando materiais naturais, como galhos, cipós e espinhos. Construir uma armadilha leva dez minutos, e você pode preparar um número máximo de armadilhas por dia igual a 1 + modificador de Sabedoria.</p>\n<p>A armadilha afeta uma área de 3m de lado. A dificuldade para encontrá-la é CD 20 + seu modificador de Sabedoria. A primeira criatura que entrar na área da armadilha deve fazer um teste de Reflexos (CD 20 + modificador de Sabedoria). Se falhar, sofre 6d6 pontos de dano ou fica imobilizada, à sua escolha. Uma criatura imobilizada pode escapar com um teste de Força ou Acrobacia (CD 30).</p>\n<p><em>Ervas Curativas:</em> no 13º nível, você aprende a aplicar ervas que curam e desintoxicam. Esta habilidade cura 4d8+4 pontos de dano e remove qualquer efeito causado por veneno em você ou um aliado adjacente. Usar esta habilidade é uma ação padrão. Ela pode ser usada uma vez por dia.</p>\n<p>Olho do Caçador: a partir do 17º nível, você pode gastar uma ação de movimento para analisar uma criatura que consiga ver, a até 9m. Contra essa criatura apenas, você recebe +4 nas jogadas de ataque e sua margem de ameaça é dobrada durante um dia.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "EQerNE2nOVG8eG88",
+			"name": "Tolerância",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "EWXBHhuyziJ1jrqQ",
+			"name": "Técnica Ladina",
+			"img": "icons/skills/melee/strike-sword-stabbed-brown.webp"
+		},
+		{
+			"_id": "EbPSEOFpMfHf9oWf",
+			"name": "Rastro Invisível",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp"
+		},
+		{
+			"_id": "Eha1nKc0rTQsCQ3g",
+			"name": "Evasão",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "FYIwJKyJFyAnHKSs",
+			"name": "Rajada de Golpes Aprimorada",
+			"type": "feat",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp",
+			"system": {
+				"description": {
+					"value": "<p>A partir do 11º nível, você não sofre mais a penalidade normal de –2 nas jogadas de ataque quando usa rajada de golpes.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "Fp7H9SvJcOpOn7vi",
+			"name": "Vínculo Divino",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp"
+		},
+		{
+			"_id": "Fpc1VaC5EMfbSlZl",
+			"name": "Estilo de Combate",
+			"img": "icons/skills/ranged/cannon-barrel-firing-yellow.webp"
+		},
+		{
+			"_id": "GiqDa2B7hn2yfdqu",
+			"name": "Analfabetismo",
+			"img": "icons/sundries/books/book-red-exclamation.webp"
+		},
+		{
+			"_id": "GtaU9eBtdP65U2Hg",
+			"name": "Magias",
+			"type": "feat",
+			"img": "icons/magic/air/wind-tornado-wall-blue.webp",
+			"system": {
+				"description": {
+					"value": "<p>Você pode lançar magias. Suas regras são descritas no Capítulo 9: Magia.</p>\n<p><em>Tipo e níveis de magia:</em> você pode lançar magias arcanas de nível 0 (truques) e 1º nível. A cada dois níveis de mago seguintes, você pode lançar magias de um nível acima: no 3º nível pode lançar magias de 2º nível, no 5º nível pode lançar magias de 3º nível e assim por diante, até o 17º nível, quando você pode lançar magias de 9º nível.</p>\n<p><em>Habilidade-chave:</em> sua habilidade para lançar magias é Inteligência. Magias Conhecidas: você conhece cinco magias arcanas de nível 0, e também um número de magias de 1º nível igual a 3 + seu modificador de Inteligência. Cada vez que avança de nível, você aprende duas novas magias de qualquer nível que possa lançar.</p>\n<p><em>Pontos de Magia:</em> você tem um número de pontos de magia (PM) igual a 1 + seu modificador de Inteligência. Cada vez que você avança de nível, recebe 3 PM.</p>\n<p><em>Preparação de Magia:</em> você precisa preparar suas magias com antecedência. A cada dia deve estudar durante uma hora, e então gastar seus PM com as magias que vai querer disponíveis durante o dia.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": "0",
+					"per": ""
+				},
+				"consume": {
+					"type": "",
+					"target": "",
+					"amount": null
+				},
+				"ability": "",
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "JNAOUrTC6ta8jp03",
+			"name": "Movimento Rápido",
+			"img": "icons/skills/melee/hand-grip-sword-orange.webp"
+		},
+		{
+			"_id": "Jm9radDBuAh70xYM",
+			"name": "Canalizar Energia Positiva",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp"
+		},
+		{
+			"_id": "KioEwcRYwmWHIyzX",
+			"name": "Herói Ávido",
+			"img": "icons/skills/ranged/cannon-barrel-firing-yellow.webp"
+		},
+		{
+			"_id": "MLxsbZKd5jS2E0RF",
+			"name": "Caminho da Floresta",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp"
+		},
+		{
+			"_id": "NMvhX0cduSVAhyBA",
+			"name": "Detectar o Mal",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp"
+		},
+		{
+			"_id": "NjlcvEFyFiSU9ofU",
+			"name": "Conhecimento de Bardo",
+			"img": "icons/skills/toxins/cup-goblet-poisoned-spilled.webp"
+		},
+		{
+			"_id": "NolZ9UbQClDlu4E5",
+			"name": "Instinto Selvagem",
+			"img": "icons/skills/melee/hand-grip-sword-orange.webp"
+		},
+		{
+			"_id": "OGWEMkmSGCJ7f5Bo",
+			"name": "Evasão Aprimorada",
+			"img": "icons/skills/melee/strike-sword-stabbed-brown.webp"
+		},
+		{
+			"_id": "OyHlbM9F2jEaazTR",
+			"name": "Integridade Corporal",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "P8AxNEGOqsUmAuVd",
+			"name": "Rastreador Eficaz",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "PGiXaEwn70dZ16DI",
+			"name": "Esquiva Sobrenatural",
+			"img": "icons/skills/movement/feet-winged-boots-brown.webp"
+		},
+		{
+			"_id": "PxTAFvjZWYpj8cnM",
+			"name": "Código de Conduta",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp"
+		},
+		{
+			"_id": "RiNMconRPSRVKvPd",
+			"name": "Mão Vibrante",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "SGymXhVtERAQncBX",
+			"name": "Mistérios Arcanos",
+			"img": "icons/magic/air/wind-tornado-wall-blue.webp"
+		},
+		{
+			"_id": "SXqbF4EOqfp0yr89",
+			"name": "Cura pelas Mãos",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp"
+		},
+		{
+			"_id": "SecB7lNcF1U2irCe",
+			"name": "Destruir o Mal",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp"
+		},
+		{
+			"_id": "THZOwKkDpQP1CynC",
+			"name": "Estilo de Combate Aprimorado",
+			"type": "feat",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp",
+			"system": {
+				"description": {
+					"value": "<p>No 6º nível, se escolheu o estilo de combate da arquearia, você recebe Tiro Múltiplo como um talento adicional. Se escolheu luta com duas armas, você recebe Combater com Duas Armas Aprimorado.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "TlpKuVtOFtdgqV5f",
+			"name": "Dano Desarmado",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "UTsZgx1SNcDoMzBM",
+			"name": "Presença Paralisante",
+			"img": "icons/skills/ranged/cannon-barrel-firing-yellow.webp"
+		},
+		{
+			"_id": "VOQwGCZIPvBDZymV",
+			"name": "Fúria",
+			"img": "icons/skills/melee/hand-grip-sword-orange.webp"
+		},
+		{
+			"_id": "VaYykTc6cAWQbovx",
+			"name": "Terreno Predileto",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "Vjj8dpHnpYbnjXUo",
+			"name": "Domínio do Estilo de Combate",
+			"type": "feat",
+			"img": "icons/weapons/swords/sword-katana.webp",
+			"system": {
+				"description": {
+					"value": "<p>No 11º nível, se você escolheu o estilo de combate iaijutsu, você recebe Iniciativa Aprimorada. Se escolheu luta com duas armas, você recebe Combater com Duas Armas Maior.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "WDrh1UKGmPsLelRB",
+			"name": "Camuflagem",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "WT0Es2fICyW2iJdI",
+			"name": "Bênção da Justiça",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp"
+		},
+		{
+			"_id": "XpALkJlb10E6TGFU",
+			"name": "Imunidade a Venenos",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp"
+		},
+		{
+			"_id": "XtwPuEvgG2TrCg7A",
+			"name": "Saúde Divina",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp"
+		},
+		{
+			"_id": "XxWSak0PHkM6EIm2",
+			"name": "Magias",
+			"type": "feat",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp",
+			"system": {
+				"description": {
+					"value": "<p>Você pode lançar magias. Suas regras são descritas no Capítulo 9: Magia.</p>\n<p><em>Tipo e níveis de magia:</em> você pode lançar magias divinas de nível 0 (preces) e 1º nível. A cada dois níveis de druida seguintes, você pode lançar magias de um nível acima: no 3º nível você pode lançar magias de 2º nível, no 5º nível pode lançar magias de 3º nível e assim por diante, até o 17º nível, quando pode lançar magias de 9º nível.</p>\n<p><em>Habilidade-chave:</em> sua habilidade para lançar magias é Sabedoria.</p>\n<p><em>Magias Conhecidas:</em> você conhece 4 magias divinas de nível 0, e também um número de magias de 1º nível igual a 1 + seu modificador de Sabedoria. Cada vez que avança de nível, você aprende duas novas magias de qualquer nível que possa lançar.</p>\n<p><em>Pontos de Magia:</em> você tem um número de pontos de magia (PM) igual a 1 + modificador de Sabedoria. Cada vez que avança de nível, recebe 3 PM.</p>\n<p><em>Preparação de Magia:</em> você precisa preparar suas magias com antecedência. A cada dia, deve passar uma hora rezando para sua divindade. Durante esse tempo, deve gastar seus PM com as magias que vai querer disponíveis durante o dia.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "YMqjOBKvQM6PiUcf",
+			"name": "Magias",
+			"type": "feat",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp",
+			"system": {
+				"description": {
+					"value": "<p>Você pode lançar magias. Suas regras são descritas no Capítulo 9: Magia.</p>\n<p><em>Tipo e níveis de magia:</em> você pode lançar magias divinas de<br />1º nível. A cada quatro níveis de ranger após o 5º nível, você pode lançar magias de um nível acima: no 9º nível você pode lançar magias de 2º nível, no 13º nível você pode lançar magias de 3º nível e no 17º nível você pode lançar magias de 4º nível.</p>\n<p><em>Habilidade-chave: </em>sua habilidade para lançar magias é Sabedoria.</p>\n<p><em>Magias Conhecidas:</em> você conhece um número de magias igual<br />a 1 + modificador de Sabedoria. Cada vez que avança de nível, você aprende uma nova magia de qualquer nível que possa lançar.</p>\n<p><em>Pontos de Magia:</em> você tem um número de pontos de magia<br />(PM) igual a 1 + modificador de Sabedoria. Cada vez que avança de nível, recebe 1 PM.</p>\n<p><em>Preparação de Magia:</em> você precisa preparar suas magias com<br />antecedência. A cada dia, deve passar uma hora orando para sua divindade. Durante esse tempo, deve gastar seus PM com as magias que vai querer disponíveis durante o dia.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "Z1s4qAuRV6M9QGBL",
+			"name": "Sexto Sentido",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "Z97dP22ha7gHo3KE",
+			"name": "Grito de Kiai Maior",
+			"type": "feat",
+			"img": "icons/weapons/swords/sword-katana.webp",
+			"system": {
+				"description": {
+					"value": "<p>No 18º nível, o bônus fornecido pelo grito de kiai nas jogadas de ataque e dano aumenta para +6.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "aMBfPa8UAiY001oz",
+			"name": "Caminho da Floresta",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "dPPm6Jo63ofAbOln",
+			"name": "Magias",
+			"type": "feat",
+			"img": "icons/skills/toxins/cup-goblet-poisoned-spilled.webp",
+			"system": {
+				"description": {
+					"value": "<p>Você pode lançar magias. Suas regras são descritas no Capítulo 9: Magia.</p>\n<p><em>Tipo e níveis de magia:</em> você pode lançar magias arcanas e divinas de nível 0 (truques e preces) e 1º nível. A cada três níveis de bardo seguintes, você pode lançar magias um nível acima: no 4º nível você pode lançar magias de 2º nível, no 7º nível você pode lançar magias de 3º nível e assim por diante, até o 16º nível, quando você pode lançar magias de 6º nível.</p>\n<p><em>Habilidade-chave:</em> sua habilidade para lançar magias é Carisma.</p>\n<p><em>Magias Conhecidas:</em> você conhece 4 magias de nível 0, e também um número de magias de 1º nível igual a 1 + seu modificador de Carisma. Cada vez que avança de nível, você aprende uma nova magia de qualquer nível que possa lançar.</p>\n<p><em>Pontos de Magia:</em> você tem um número de pontos de magia (PM) igual a 1 + modificador de Carisma. Cada vez que avança de nível, recebe 2 PM.</p>\n<p><em>Preparação de Magia:</em> você não precisa preparar suas magias com antecedência. Você pode lançar qualquer magia que conheça, desde que possua PM suficientes.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "dqWqwv40462lmB9s",
+			"name": "Idiomas do Sol e da Lua",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "duN91lOpjvlNzlvb",
+			"name": "Corpo Atemporal",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "duicNLbOoAElga77",
+			"name": "Sentir Armadilhas",
+			"img": "icons/skills/melee/strike-sword-stabbed-brown.webp"
+		},
+		{
+			"_id": "e05QzYnOLcsVkyjo",
+			"name": "Grito de Kiai Aprimorado",
+			"type": "feat",
+			"img": "icons/weapons/swords/sword-katana.webp",
+			"system": {
+				"description": {
+					"value": "<p>No 10º nível, o bônus fornecido pelo grito de kiai nas jogadas de ataque e dano aumenta para +4</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "eOzZXGdGyLsxOMRt",
+			"name": "Domínio do Estilo de Combate",
+			"type": "feat",
+			"img": "icons/skills/ranged/cannon-barrel-firing-yellow.webp",
+			"system": {
+				"description": {
+					"value": "<p>No 11º nível, se seu estilo de combate é esgrima, você recebe Ataque Preciso como talento adicional. Se o estilo de combate é tiro, você recebe Mira Mortal.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "eTgDpl7O7gfFYvEg",
+			"name": "Mimetismo",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "gXUWJqRx8Ojukpk7",
+			"name": "Olhar Assustador em Massa",
+			"type": "feat",
+			"img": "icons/weapons/swords/sword-katana.webp",
+			"system": {
+				"description": {
+					"value": "<p>A partir do 14º nível, seu olhar assustador afeta todas as criaturas que você escolher dentro do alcance.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "gwUwyqLDYvwwfXqI",
+			"name": "Canalizar Energia",
+			"img": "icons/magic/life/ankh-gold-blue.webp"
+		},
+		{
+			"_id": "huh8GMUEkljcxozu",
+			"name": "Estilo de Combate Aprimorado",
+			"type": "feat",
+			"img": "icons/skills/ranged/cannon-barrel-firing-yellow.webp",
+			"system": {
+				"description": {
+					"value": "<p>No 6º nível, se você escolheu esgrima como estilo de combate, recebe Aparar como talento adicional. Se escolheu tiro, recebe Rapidez de Recarga</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "i6zdAirf9AaNRAds",
+			"name": "Autoperfeição",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "kDY1W54KVpqYI3RK",
+			"name": "Movimento Rápido",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "kTcCZCNyoTIsE3yS",
+			"name": "Evasão",
+			"img": "icons/skills/melee/strike-sword-stabbed-brown.webp"
+		},
+		{
+			"_id": "knRjAiOFro2kxIeN",
+			"name": "Magias",
+			"type": "feat",
+			"img": "icons/magic/earth/projectiles-magma-stone-orange.webp",
+			"system": {
+				"description": {
+					"value": "<p>Você pode lançar magias. Suas regras são descritas no Capítulo 9: Magia.</p>\n<p><em>Tipo e níveis de magia:</em> você pode lançar magias arcanas de nível 0 (truques) e 1º nível. A cada dois níveis de feiticeiro seguintes, você pode lançar magias de um nível acima: no 3º nível você pode lançar magias de 2º nível, no 5º nível você pode lançar magias de 3º nível e assim por diante, até o 17º nível, quando você pode lançar magias de 9º nível.</p>\n<p><em>Habilidade-chave:</em> sua habilidade para lançar magias é Carisma.</p>\n<p><em>Magias Conhecidas:</em> você conhece 4 magias arcanas de nível 0, e também um número de magias de 1º nível igual a 1 + seu modificador de Carisma. Cada vez que avança de nível, você aprende uma nova magia de qualquer nível que possa lançar.</p>\n<p><em>Pontos de Magia:</em> você tem um número de pontos de magia (PM) igual a 3 + seu modificador de Carisma. Cada vez que você avança de nível, recebe 3 PM.</p>\n<p><em>Preparação de Magia:</em> você não precisa preparar suas magias com antecedência. Você pode lançar qualquer magia que conheça, se tiver PM suficientes.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": "0",
+					"per": ""
+				},
+				"consume": {
+					"type": "",
+					"target": "",
+					"amount": null
+				},
+				"ability": "",
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "m3uhKfpNiUCNYTjs",
+			"name": "Estilo de Combate",
+			"img": "icons/weapons/swords/sword-katana.webp"
+		},
+		{
+			"_id": "mz4qK0ULgimI3z9O",
+			"name": "Devoto",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp"
+		},
+		{
+			"_id": "nTDFwoQHDrMmuNlA",
+			"name": "Técnica de Luta",
+			"img": "icons/weapons/swords/sword-katana.webp"
+		},
+		{
+			"_id": "nxmRYuWF7ccf4y7S",
+			"name": "Movimento Ágil",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "oD3bXxo5oCq45NXc",
+			"name": "Redução de Dano",
+			"img": "icons/magic/defensive/shield-barrier-glowing-blue.webp"
+		},
+		{
+			"_id": "oO37Cp5GU8adtqtd",
+			"name": "Forma Selvagem Aprimorada",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp"
+		},
+		{
+			"_id": "pizY7ZyDHKpuRL5y",
+			"name": "Aura da Coragem",
+			"type": "feat",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp",
+			"system": {
+				"description": {
+					"value": "<p>No 3º nível, você se torna imune a medo. Além disso, todos seus aliados a até 3m recebem +4 em testes de resistência contra medo.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "q6roMWRlu063AfO6",
+			"name": "Devoto",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp"
+		},
+		{
+			"_id": "q6yvuYuIARjp3TsA",
+			"name": "Autoconfiança",
+			"img": "icons/skills/ranged/cannon-barrel-firing-yellow.webp"
+		},
+		{
+			"_id": "qYrFpRtTr7RX937B",
+			"name": "Magias",
+			"type": "feat",
+			"img": "icons/skills/melee/weapons-crossed-swords-yellow-teal.webp",
+			"system": {
+				"description": {
+					"value": "<p>Você pode lançar magias. Suas regras são descritas no Capítulo 9: Magia.</p>\n<p><em>Tipo e níveis de magia:</em> você pode lançar magias divinas de 1º<br />nível. A cada quatro níveis seguintes de paladino após o 5º nível, você pode lançar magias de um nível acima: no 9º nível você pode lançar magias de 2º nível, no 13º nível você pode lançar magias de 3º nível, e no 17º nível você pode lançar magias de 4º nível.</p>\n<p><em> Habilidade-chave: </em>sua habilidade para lançar magias é Sabedoria.</p>\n<p><em> Magias Conhecidas:</em> você conhece um número de magias igual<br />a 1 + modificador de Sabedoria. Cada vez que avança de nível, você aprende uma nova magia de qualquer nível que possa lançar.</p>\n<p><em>Pontos de Magia:</em> você tem um número de pontos de magia<br />(PM) igual a 1 + modificador de Sabedoria. Cada vez que você avança de nível, recebe 1 PM.</p>\n<p><em>Preparação de Magia:</em> você precisa preparar suas magias com antecedência. A cada dia, deve passar uma hora rezando para sua divindade. Durante esse tempo, deve gastar seus PM com as magias que vai querer disponíveis durante o dia.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "s5Ng9mLRCdStE6wj",
+			"name": "Inimigo Predileto",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "sJMAXfzQ20Rlatm8",
+			"name": "Técnica de Luta",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "sKbUYkQCmNRtSwan",
+			"name": "Olhar Assutador",
+			"type": "feat",
+			"img": "icons/weapons/swords/sword-katana.webp",
+			"system": {
+				"description": {
+					"value": "<p>A partir do 7º nível, você pode assustar uma criatura a até 9m com uma ação de movimento. Faça um teste de Intimidar oposto pelo teste de Vontade da criatura. Se você é bem-sucedido, a criatura fica abalada por 1 minuto. Se falhar, a criatura fica imune a esta habilidade por um dia.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "spNf9Lj5cAa9j7NV",
+			"name": "Domínio do Estilo de Combate",
+			"type": "feat",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp",
+			"system": {
+				"description": {
+					"value": "<p>No 11º nível, se você escolheu arquearia, recebe Tiro Preciso Aprimorado como um talento adicional. Se escolheu luta com duas armas, você recebe Combater com Duas Armas Maior.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": 0,
+					"per": null
+				},
+				"consume": {
+					"type": "",
+					"target": null,
+					"amount": null
+				},
+				"ability": null,
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		},
+		{
+			"_id": "tDlXYUuxC2kiMlcD",
+			"name": "Música de Bardo",
+			"img": "icons/skills/toxins/cup-goblet-poisoned-spilled.webp"
+		},
+		{
+			"_id": "tOmHmMNSW82OkGWV",
+			"name": "Forma Selvagem Maior",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp"
+		},
+		{
+			"_id": "tPhZCE8ROtZ9ihoS",
+			"name": "Evasão",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "tgEYD1d38Jv38kf4",
+			"name": "Ataque Furtivo",
+			"img": "icons/skills/melee/strike-sword-stabbed-brown.webp"
+		},
+		{
+			"_id": "tncCjBqOuPTZ6SoA",
+			"name": "Grito de Kiai",
+			"img": "icons/weapons/swords/sword-katana.webp"
+		},
+		{
+			"_id": "tsmKijv9LNOQGkTQ",
+			"name": "Mente Escorregadia",
+			"img": "icons/skills/ranged/cannon-barrel-firing-yellow.webp"
+		},
+		{
+			"_id": "uQgIvkp9BVSBFNry",
+			"name": "Ataque Chi",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "uWCzeJvel1gRZCJP",
+			"name": "Devoto",
+			"img": "icons/magic/life/ankh-gold-blue.webp"
+		},
+		{
+			"_id": "ufb4E0viaJWOmV2y",
+			"name": "Espadas Ancestrais",
+			"img": "icons/weapons/swords/sword-katana.webp"
+		},
+		{
+			"_id": "ugSauiA1cq8sHIAN",
+			"name": "Corpo Atemporal",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp"
+		},
+		{
+			"_id": "w7lpSRt7hTbZYuOi",
+			"name": "Evasão Aprimorada",
+			"img": "icons/skills/ranged/cannon-barrel-firing-yellow.webp"
+		},
+		{
+			"_id": "x4TnT3SKMZkP0Z2c",
+			"name": "Bênção da Natureza",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "xEYahL2HgeRH4tdU",
+			"name": "Rajada de Golpes",
+			"img": "icons/magic/control/silhouette-hold-change-blue.webp"
+		},
+		{
+			"_id": "xqSuwFeMLL00PpcN",
+			"name": "Linhagem Sobrenatural",
+			"img": "icons/magic/earth/projectiles-magma-stone-orange.webp"
+		},
+		{
+			"_id": "z8DOqV3f4EwyUJgs",
+			"name": "Magias",
+			"type": "feat",
+			"img": "icons/magic/life/ankh-gold-blue.webp",
+			"system": {
+				"description": {
+					"value": "<p>Você pode lançar magias. Suas regras são descritas no Capítulo 9: Magia.</p>\n<p><em>Tipo e níveis de magia:</em> você pode lançar magias divinas de nível 0 (preces) e 1º nível. A cada dois níveis de clérigo seguintes, você pode lançar magias de um nível acima: no 3º nível você pode lançar magias de 2º nível, no 5º nível você pode lançar magias de 3º nível e assim por diante, até o 17º nível, quando você pode lançar magias de 9º nível.</p>\n<p><em>Habilidade-chave:</em> sua habilidade para lançar magias é Sabedoria. Magias Conhecidas: você conhece 4 magias divinas de nível 0, e também um número de magias de 1º nível igual a 1 + seu modificador de Sabedoria. Cada vez que avança de nível, você aprende duas novas magias de qualquer nível que possa lançar.</p>\n<p><em>Pontos de Magia:</em> você tem um número de pontos de magia (PM) igual a 1 + modificador de Sabedoria. Cada vez que avança de nível, recebe 3 PM.</p>\n<p><em>Preparação de Magia:</em> você precisa preparar suas magias com antecedência. A cada dia, deve passar uma hora rezando para sua divindade. Durante esse tempo, deve gastar seus PM com as magias que vai querer disponíveis durante o dia.</p>",
+					"chat": "",
+					"unidentified": ""
+				},
+				"source": "",
+				"activation": {
+					"type": "",
+					"cost": 0,
+					"condition": ""
+				},
+				"duration": {
+					"value": null,
+					"units": ""
+				},
+				"target": {
+					"value": null,
+					"width": null,
+					"units": "",
+					"type": ""
+				},
+				"range": {
+					"value": null,
+					"long": null,
+					"units": ""
+				},
+				"uses": {
+					"value": 0,
+					"max": "0",
+					"per": ""
+				},
+				"consume": {
+					"type": "",
+					"target": "",
+					"amount": null
+				},
+				"ability": "",
+				"actionType": "",
+				"attackBonus": 0,
+				"chatFlavor": "",
+				"damage": {
+					"parts": [],
+					"versatile": ""
+				},
+				"critical": null,
+				"formula": "",
+				"save": {
+					"ability": "",
+					"dc": null,
+					"scaling": "spell"
+				},
+				"requirements": "",
+				"recharge": {
+					"value": null,
+					"charged": false
+				},
+				"type": ""
+			},
+			"effects": []
+		}
+	],
+	"talentos": [
+		{
+			"_id": "B5xF4r6jalUx0RxJ",
+			"name": "Usar Armas Simples",
+			"img": "icons/weapons/daggers/dagger-jeweled-purple.webp"
+		},
+		{
+			"_id": "CZoZOJqpwtg2ZEgS",
+			"name": "Usar Armas Exóticas",
+			"img": "icons/weapons/swords/sword-katana.webp"
+		},
+		{
+			"_id": "GsaF0t6oRiREBO6f",
+			"name": "Vontade de Ferro",
+			"img": "icons/magic/perception/third-eye-blue-red.webp"
+		},
+		{
+			"_id": "KbAKAv9HTWILxXfW",
+			"name": "Usar Armaduras Leves",
+			"img": "systems/trpg/icons/items/armor/leather.webp"
+		},
+		{
+			"_id": "MRVqkiSUPWXU7EPx",
+			"name": "Rastrear",
+			"img": "icons/weapons/bows/shortbow-recurve-yellow.webp"
+		},
+		{
+			"_id": "TQ6ciaOrcGqcWu28",
+			"name": "Usar Armas Marciais",
+			"img": "icons/weapons/swords/greatsword-crossguard-steel.webp"
+		},
+		{
+			"_id": "VSAQ2NDtUE7Fg4f2",
+			"name": "Usar Escudos",
+			"img": "systems/trpg/icons/items/armor/shield.webp"
+		},
+		{
+			"_id": "d9LQZedVVd9fCCbU",
+			"name": "Usar Armaduras Pesadas",
+			"img": "systems/trpg/icons/items/armor/plate.webp"
+		},
+		{
+			"_id": "s2VNdqwbXdZzqNQr",
+			"name": "Usar Armaduras Médias",
+			"img": "systems/trpg/icons/items/armor/scale.webp"
+		},
+		{
+			"_id": "spmjwhEDwNGSrfvy",
+			"name": "Senso da Natureza",
+			"img": "icons/creatures/mammals/elk-moose-marked-green.webp"
+		},
+		{
+			"_id": "vQm1liHw9IAEInWt",
+			"name": "Ataque Desarmado Aprimorado",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp"
+		},
+		{
+			"_id": "y8TmAIH9icbVtoLn",
+			"name": "Fortitude Maior",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp"
+		},
+		{
+			"_id": "zE9XqDpPQsL9dvqL",
+			"name": "Reflexos Rápidos",
+			"img": "icons/skills/movement/feet-winged-boots-brown.webp"
+		}
+	]
+}

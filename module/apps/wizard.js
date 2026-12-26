@@ -112,6 +112,7 @@ export default class CharacterWizard extends HandlebarsApplicationMixin(Applicat
 			mode: this.mode,
 			plan: this.mode === "create" ? null : readPlan(this.actor),
 			name: this.actor.name,
+			pick: this.pick,
 			onRoll: () => this._rollAbilities(),
 			onFinish: (result) => this._finish(result),
 		});
@@ -170,7 +171,8 @@ export default class CharacterWizard extends HandlebarsApplicationMixin(Applicat
 }
 
 /** Abre a janela do personagem; se já está aberta, traz para a frente sem perder o que foi escolhido. */
-export async function openWizard(actor, mode) {
+/** pick: { race, class } já escolhidos ao abrir (arrastados do compêndio). */
+export async function openWizard(actor, mode, pick = null) {
 	const id = `trpg-assistente-${actor.uuid.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 	const open = foundry.applications.instances?.get(id);
 	if (open) { open.bringToFront?.(); return open; }
@@ -184,7 +186,9 @@ export async function openWizard(actor, mode) {
 		console.error("Assistente:", err);
 		return void ui.notifications.error("Não foi possível carregar os dados dos livros (veja o console, F12).");
 	}
-	return new CharacterWizard(actor, mode, { id }).render({ force: true });
+	const app = new CharacterWizard(actor, mode, { id });
+	app.pick = pick;
+	return app.render({ force: true });
 }
 
 /** O mestre libera o próximo nível, mesmo sem XP. */

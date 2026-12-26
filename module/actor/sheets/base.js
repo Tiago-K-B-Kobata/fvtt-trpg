@@ -1487,7 +1487,9 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 		if (item.parent === this.actor) return super._onDropItem(event, item);
 		const source = item.toObject();
 		if (item.pack) source._stats = { ...source._stats, compendiumSource: item.uuid };
-		const [created] = await this._onDropItemCreate(source, event);
+		const book = source.flags?.trpg?.compendio ? await (await import("../../apps/compendio.js")).dropFromBook(this.actor, source) : null;
+		if (book === true) return null; // o assistente cuida, ou não cabe nesta ficha
+		const [created] = await this._onDropItemCreate(book ?? source, event);
 		return created ?? null;
 	}
 
