@@ -29,3 +29,9 @@ test("feats dropped alone change the sheet: Vitalidade, Poder Mágico, Fundament
 		const a = makeActor({ level: 5, system, items: ids.map((id, n) => { const d = structuredClone(out.talentos.docs.find((x) => x.flags.trpg.compendio?.id === id)); return { ...d, id: `f${n}`, _id: `f${n}`, flags: { trpg: d.flags.trpg } }; }) }); return a.system.attributes; }, base = max();
 	assert.equal(max("vitalidade").hp.max - base.hp.max, 5); assert.equal(max("poder-magico").mp.max - base.mp.max, 1); assert.equal(max("fundamentalista").mp.max - base.mp.max, 0);
 });
+test("every shop entry has its own record, with the quantity and folder of the single item", async () => {
+	const { shopCatalog } = await import("../module/loja.js"), folder = new Map(out.itens.folders.map((f) => [f._id, f.name])), byId = new Map(out.itens.docs.map((d) => [d.flags.trpg.compendio.id, d])), wrong = [];
+	for (const c of shopCatalog(lib)) { const kit = lib.gear.items.find((x) => `item:${x.id}` === c.id && x.contains); if (kit) continue; const d = byId.get(c.id), gear = lib.gear.items.find((x) => `item:${x.id}` === c.id); if (!d || folder.get(d.folder) !== c.group || (gear && d.system.quantity !== (gear.ammo ?? 1))) wrong.push(`${c.name}: ${d ? `${folder.get(d.folder)} ×${d.system.quantity}` : "missing"}`); }
+	assert.deepEqual(wrong, []); const names = out.itens.docs.map((d) => d.name); assert.equal(new Set(names).size, names.length, "no two records look the same"); assert.ok(out.itens.docs.some((d) => d.flags.trpg.compendio.book === "itens"));
+});
+test("race traits list their options", () => { for (const n of ["Deformidade", "Descendência"]) assert.match(out.racas.docs.find((d) => d.name === n).system.description.value, /Opções/); });

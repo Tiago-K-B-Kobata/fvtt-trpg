@@ -44,3 +44,16 @@ test("a book the GM turned off stays off, and allies take no player race or clas
 	const pet = actor({ items: [{ type: "class" }], flags: { trpg: { ally: { of: "Actor.dono" } } } }); for (const x of [book("class", "mago"), book("race", "anao")]) assert.equal(await dropFromBook(pet, x), true); assert.match(warned.at(-1), /sobem com o dono/); assert.equal(opened.length, n);
 	const plan = { ally: "companheiro", race: { id: "companheiro-animal", picks: [], choices: {} }, abilities: {}, levels: [{ class: "companheiro-animal" }] }, ui = { mode: "levelup", plan }; assert.equal(withPick(ui, lib, { class: "mago" }), ui);
 });
+test("traits ask for their option and darkvision reaches the sheet", async () => {
+	const log = [], a = actor({ update: async (u) => log.push(u) }); a.system.attributes = { senses: { darkvision: 0 } }; const trait = (race, id) => ({ name: id, type: "feat", flags: { trpg: { compendio: { kind: "trait", id: race, book: "basico", trait: id } } } });
+	answer = "agua"; const q = await dropFromBook(a, trait("qareen", "descendencia")); assert.match(asked.content, /água/); assert.ok(q.item.flags.trpg.fx.length > 0 && /água/i.test(JSON.stringify(q.item))); answer = null; assert.equal(await dropFromBook(a, trait("qareen", "descendencia")), true);
+	await (await dropFromBook(a, trait("anao", "escuro"))).after(); assert.deepEqual(log, [{ "system.attributes.senses.darkvision": 18 }]); a.system.attributes.senses.darkvision = 36; await (await dropFromBook(a, trait("anao", "escuro")))?.after(); assert.equal(log.length, 1, "never lowers it");
+});
+test("a book turned off blocks every kind for players; the GM may still hand out single entries", async () => {
+	const get = game.settings.get, { BOOKS } = await import("../module/apps/wizard.js"), key = BOOKS.find((b) => b.id === "racas").setting, gm = game.user, x = (kind) => ({ name: "Coisa", flags: { trpg: { compendio: { kind, id: "nada", book: "racas" } } } }); game.settings.get = (s, k) => (k === key ? false : get.call(game.settings, s, k));
+	try { game.user = { ...gm, isGM: false }; for (const k of ["item", "feature", "trait", "spell", "feat"]) assert.equal(await dropFromBook(actor(), x(k)), true, k); game.user = { ...gm, isGM: true }; assert.equal(await dropFromBook(actor(), x("item")), null); } finally { game.settings.get = get; game.user = gm; }
+});
+test("a class dropped while the builder is completing choices is refused, not sent to a step that does not exist", async () => {
+	const { withPick } = await import("../module/assistente-ui.js"), { loadLibrary } = await import("../module/apps/wizard.js"), ui = { mode: "complete", plan: { race: { id: "anao" }, levels: [{ class: "guerreiro" }] }, step: "picks" }; assert.equal(withPick(ui, await loadLibrary(), { class: "mago" }), ui);
+	const { openWizard } = await import("../module/apps/wizard.js"), was = foundry.applications.instances, n = warned.length; foundry.applications.instances = { get: () => ({ bringToFront() {}, wizard: { take: () => false } }) }; try { await openWizard(actor(), "levelup", { class: "mago" }); } finally { foundry.applications.instances = was; } assert.equal(warned.length, n + 1);
+});

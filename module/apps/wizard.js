@@ -176,7 +176,7 @@ export async function openWizard(actor, mode, pick = null) {
 	const id = `trpg-assistente-${actor.uuid.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 	const open = foundry.applications.instances?.get(id);
 	if (open) {
-		if (pick) { if (open.wizard) open.wizard.take(pick); else open.pick = { ...open.pick, ...pick }; }
+		if (pick) { if (open.wizard) { if (open.wizard.take(pick) === false) ui.notifications.warn("O assistente aberto não aceita essa escolha agora. Termine ou feche a janela e solte de novo."); } else open.pick = { ...open.pick, ...pick }; }
 		open.bringToFront?.(); return open;
 	}
 	if (mode === "levelup") {
