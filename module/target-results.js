@@ -393,12 +393,19 @@ export function softDamage(final, { value = 0, temp = 0, deathAt = 0 } = {}) {
  * metade para quem passou no teste deste item. Cura (multiplicador negativo) não sofre redução.
  * `collect: { rows, gmRows, undo }` recebe o resultado em vez de publicar o cartão (armadilhas).
  */
-export async function applyDamageMessage(message, multiplier = 1, { tokens: only = null, collect = null } = {}) {
+export async function applyDamageMessage(message, multiplier = 1, { tokens: only = null, collect = null, many = false } = {}) {
 	const roll = message.rolls?.[0];
 	if (!roll) return;
 	const marked = userTargets();
 	const tokens = only ?? (marked.length ? marked : canvas.tokens.controlled.filter((t) => t.actor));
 	if (!tokens.length) return ui.notifications.warn("Marque um alvo (T) ou selecione um token.");
+	// Visíveis e escondidos juntos: um cartão para cada grupo, e o dos escondidos fica com o mestre
+	const veiled = tokens.filter((t) => t.document?.hidden);
+	if (!collect && veiled.length && veiled.length < tokens.length) {
+		const shown = await applyDamageMessage(message, multiplier, { tokens: tokens.filter((t) => !t.document?.hidden), many: true });
+		await applyDamageMessage(message, multiplier, { tokens: veiled, many: true });
+		return shown;
+	}
 	const f = message.flags?.trpg ?? {};
 	// Só a mensagem de dano tem dano: no cartão de ataque/teste o total não é dano
 	if (f.roll?.type && f.roll.type !== "damage") {
@@ -424,7 +431,7 @@ export async function applyDamageMessage(message, multiplier = 1, { tokens: only
 		const a = t.actor;
 		const aim = struck.find((r) => r.tokenUuid === t.document?.uuid);
 		// Vários marcados: quem o ataque errou não leva o dano de quem foi acertado. Marcado sozinho, vale a decisão de quem clicou
-		if (aim?.hit === false && tokens.length > 1) {
+		if (aim?.hit === false && (many || tokens.length > 1)) {
 			rows.push({ name: t.name, img: t.document.texture?.src ?? a.img, rollText: "O ataque errou", outcome: "Sem dano", outcomeIcon: "fa-shield-halved", cls: "is-good", note: "Para aplicar assim mesmo, marque só este alvo." });
 			continue;
 		}
