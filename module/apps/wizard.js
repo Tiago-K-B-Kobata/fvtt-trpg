@@ -107,11 +107,12 @@ export default class CharacterWizard extends HandlebarsApplicationMixin(Applicat
 	_onRender(context, options) {
 		super._onRender?.(context, options);
 		const root = this.element.querySelector(".trpg-wz-root");
-		bindWizard(root, {
+		this.wizard = bindWizard(root, {
 			lib: this.lib,
 			mode: this.mode,
 			plan: this.mode === "create" ? null : readPlan(this.actor),
 			name: this.actor.name,
+			pick: this.pick,
 			onRoll: () => this._rollAbilities(),
 			onFinish: (result) => this._finish(result),
 		});
@@ -170,10 +171,14 @@ export default class CharacterWizard extends HandlebarsApplicationMixin(Applicat
 }
 
 /** Abre a janela do personagem; se já está aberta, traz para a frente sem perder o que foi escolhido. */
-export async function openWizard(actor, mode) {
+/** pick: { race, class } já escolhidos ao abrir (arrastados do compêndio). */
+export async function openWizard(actor, mode, pick = null) {
 	const id = `trpg-assistente-${actor.uuid.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 	const open = foundry.applications.instances?.get(id);
-	if (open) { open.bringToFront?.(); return open; }
+	if (open) {
+		if (pick) { if (open.wizard) { if (open.wizard.take(pick) === false) ui.notifications.warn("O assistente aberto não aceita essa escolha agora. Termine ou feche a janela e solte de novo."); } else open.pick = { ...open.pick, ...pick }; }
+		open.bringToFront?.(); return open;
+	}
 	if (mode === "levelup") {
 		const s = levelStatus(actor);
 		if (!s.canLevel) return void ui.notifications.warn(s.reason || "Esta ficha não pode subir de nível agora.");
@@ -184,7 +189,9 @@ export async function openWizard(actor, mode) {
 		console.error("Assistente:", err);
 		return void ui.notifications.error("Não foi possível carregar os dados dos livros (veja o console, F12).");
 	}
-	return new CharacterWizard(actor, mode, { id }).render({ force: true });
+	const app = new CharacterWizard(actor, mode, { id });
+	app.pick = pick;
+	return app.render({ force: true });
 }
 
 /** O mestre libera o próximo nível, mesmo sem XP. */

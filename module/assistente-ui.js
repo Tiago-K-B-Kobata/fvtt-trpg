@@ -399,8 +399,16 @@ export function renderWizard(ui, lib) {
  * Liga a tela. `onRoll` devolve seis listas de quatro dados; `onFinish` recebe { plan, name, cart, money }.
  * @returns {{ui: object, draw: Function}}
  */
-export function bindWizard(root, { lib, mode, plan, name, start = {}, onRoll, onFinish }) {
-	let ui = { ...wizardState({ mode, plan, lib, name }), seen: {}, open: {}, ...start };
+/** Raça ou classe arrastada do compêndio: entra como se a pessoa tivesse clicado nela. */
+export function withPick(ui, lib, pick) {
+	const open = (list, id) => list.some((x) => x.id === id && !x.ally && !x.hidden && !lib.off?.has(x.book)); // livro desligado pelo mestre não entra
+	if (ui.plan.ally || ui.mode === "complete") return ui;
+	if (pick?.race && ui.mode === "create" && open(lib.races, pick.race)) ui = { ...ui, plan: setRace(ui.plan, lib, pick.race) };
+	if (pick?.class && open(lib.classes, pick.class)) ui = { ...ui, plan: setLevelClass(ui.plan, lib, ui.plan.levels.length - 1, pick.class), classSet: true };
+	return ui;
+}
+export function bindWizard(root, { lib, mode, plan, name, pick = null, start = {}, onRoll, onFinish }) {
+	let ui = { ...withPick(wizardState({ mode, plan, lib, name }), lib, pick), seen: {}, open: {}, ...start };
 	root.classList.add("trpg-wz");
 	const go = (patch, { top = false } = {}) => { ui = { ...ui, ...patch }; draw(top); };
 	const setPlan = (p, patch = {}, o = undefined) => go({ plan: p, ...patch }, o);
@@ -530,5 +538,7 @@ export function bindWizard(root, { lib, mode, plan, name, start = {}, onRoll, on
 	});
 	root.addEventListener("toggle", (ev) => { if (ev.target.dataset?.keepOpen) ui.open[ev.target.dataset.keepOpen] = ev.target.open; }, true);
 	draw(true);
-	return { get ui() { return ui; }, draw };
+	/** Outra raça ou classe arrastada com o assistente já aberto: soma ao que a pessoa escolheu. */
+	const take = (p) => { const next = withPick(ui, lib, p); if (next === ui) return false; ui = { ...next, need: null, step: p.race && ui.mode === "create" ? "race" : p.class ? "class" : ui.step }; draw(true); return true; };
+	return { get ui() { return ui; }, draw, take };
 }

@@ -28,7 +28,7 @@ export function store(doc, changes) {
 export const apply = (doc, plan) => store(doc, F.planChanges(doc, plan, lib));
 /** Ficha real calculada (Actor5e/Item5e) a partir do guardado. */
 export function live(doc) {
-	const a = makeActor({ classes: [], items: doc.items.map((i) => ({ ...i, id: i._id })), flags: structuredClone(doc.flags.trpg), system: doc.system });
+	const a = makeActor({ type: doc.type ?? "character", statuses: (doc.effects ?? []).flatMap((e) => e.statuses ?? []), classes: [], items: doc.items.map((i) => ({ ...i, id: i._id })), flags: structuredClone(doc.flags.trpg), system: doc.system });
 	for (const i of a.items) { delete i.getRollData; i.prepareFinalAttributes(); } // usa o getRollData de verdade
 	return a;
 }
