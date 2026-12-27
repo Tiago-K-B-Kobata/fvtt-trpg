@@ -38,7 +38,11 @@ export function naturalD20(roll) {
 export async function postResults({ speaker, data, flags, whisperGM = false, source = null, mode = null }) {
 	if (flags?.targetResults?.undo) await sealUndo(flags.targetResults.undo);
 	// Rolagem às cegas de um jogador: o Foundry só esconde os dados, e o autor leria este cartão. Quem publica é o mestre
-	if (!game.user.isGM && !whisperGM && game.users.activeGM && (source ? source.blind : /^blind/.test(getMessageMode(mode ?? undefined) ?? ""))) { game.socket.emit(GM_SOCKET, { type: "gmCard", speaker, data, flags }, { recipients: [game.users.activeGM.id] }); return null; }
+	if (!game.user.isGM && !whisperGM && (source ? source.blind : /^blind/.test(getMessageMode(mode ?? undefined) ?? ""))) {
+		if (game.users.activeGM) game.socket.emit(GM_SOCKET, { type: "gmCard", speaker, data, flags }, { recipients: [game.users.activeGM.id] });
+		else ui.notifications.warn("Rolagem às cegas sem mestre conectado: o cartão com o resultado não foi criado.");
+		return null;
+	}
 	const content = await foundry.applications.handlebars.renderTemplate(TEMPLATE, data);
 	const chatData = { speaker, content, flags: { trpg: flags } };
 	// Não revela rolagem privada: copia os destinatários da mensagem original ou segue o modo da rolagem
@@ -559,7 +563,7 @@ export async function applyDamageMessage(message, multiplier = 1, { tokens: only
 		source: message,
 	});
 	if (dotRows.length) {
-		await postResults({ speaker: message.speaker, data: { kind: "damage", icon: "fa-hourglass-half", title: `${f.dot.name}: por turno`, rows: dotRows }, flags: { targetResults: { type: "dot", itemId } }, source: message });
+		await postResults({ speaker: message.speaker, data: { kind: "damage", icon: "fa-hourglass-half", title: `${f.dot.name}: por turno`, rows: dotRows }, flags: { targetResults: { type: "dot", itemId } }, whisperGM: tokens.every((t) => t.document?.hidden), source: message });
 	}
 	for (const [a, n] of coups) await askCoup(a, n);
 	for (const [a, n] of riders) { await rideCheck(a, n); if (ailments(a).length) await hurtWhileSick(a); }

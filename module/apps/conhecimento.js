@@ -59,7 +59,9 @@ function identifying(message, user) {
 /** Antes de criar a mensagem: identificar criatura sai às cegas, senão o número entrega se a pista é falsa. */
 export function hideKnowledgeRoll(message, _data, _options, userId) {
 	const a = userId === game.user.id ? identifying(message, game.user) : null; // o mestre pode estar em outra cena e não ver o alvo do jogador: vai anotado
-	if (a) message.updateSource({ whisper: gmIds(), blind: true, "flags.trpg.identify": a.uuid });
+	if (!a) return;
+	message.updateSource({ whisper: gmIds(), blind: true, "flags.trpg.identify": a.uuid });
+	if (!game.users.activeGM) ui.notifications.warn("Nenhum mestre conectado: a rolagem ficou guardada no chat, e só ele vê o resultado.");
 }
 /** Jogador rolou Conhecimento com uma criatura marcada: só o mestre recebe o resultado e o atalho. */
 export async function onKnowledgeRoll(message) {
