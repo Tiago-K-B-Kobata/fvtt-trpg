@@ -175,7 +175,7 @@ export const registerSystemSettings = function () {
 	world("moveColors", "Cores do movimento na régua", "Ao arrastar o próprio token: verde até o deslocamento, amarelo até o dobro, laranja correndo, vermelho além disso.");
 	game.settings.register("trpg", "effects", { name: "Animações neste computador", hint: "Completo: projéteis e impactos no mapa. Equilibrado: só o impacto. Leve: nada no mapa, para computador mais fraco. Só muda para você.", scope: "client", config: true, default: "completo", type: String, choices: { completo: "Completo", equilibrado: "Equilibrado", leve: "Leve" }, onChange: (v) => { document.body.dataset.trpgFx = v; } });
 	game.settings.register("trpg", "itemSounds", { name: "Sons das armas, magias e poderes", hint: "Toca o som que alguém pôs num item quando ele é usado. Só muda para você.", scope: "client", config: true, default: true, type: Boolean });
-	game.settings.register("trpg", "journeyNotes", { scope: "user", config: false, type: Object, default: {} }); // eventos e testes: só deste mestre
+	game.settings.register("trpg", "journeyNotes", { scope: "user", config: false, type: Object, default: {} }); // só leitura: uma prévia guardou os eventos aqui
 	game.settings.register("trpg", "journey", { scope: "world", config: false, type: Object, default: {}, onChange: () => {
 		// Clima mudou: refaz as contas só de quem está em jogo
 		const now = new Set([...(game.actors ?? []).filter((a) => a.hasPlayerOwner), ...(canvas?.tokens?.placeables ?? []).map((t) => t.actor)].filter(Boolean));
