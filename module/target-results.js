@@ -94,7 +94,7 @@ export async function onSocket(msg, sender) {
 	if (msg?.type === "summon") return (await import("./invocar.js")).onSummonSocket(msg);
 	if (msg?.type === "undo") return onUndoSocket(msg);
 	if (msg?.type === "missedRd") return applyMissedRd(game.messages.get(msg.messageId), msg);
-	if (msg?.type === "dotTick") return applyDotTick(game.messages.get(msg.messageId), msg.mult);
+	if (msg?.type === "dotTick") return !game.users.get(msg.userId)?.isGM || ![0, 0.5, 1].includes(Number(msg.mult)) ? null : applyDotTick(game.messages.get(msg.messageId), msg.mult);
 	if (msg?.type !== "gmCard") return;
 	return postResults({ speaker: msg.speaker, data: msg.data, flags: msg.flags, whisperGM: true });
 }
@@ -546,6 +546,7 @@ export async function applyDamageMessage(message, multiplier = 1, { tokens: only
 		speaker: message.speaker,
 		data: { kind: "damage", icon: "fa-heart-crack", title: multiplier < 0 ? "Cura aplicada" : "Dano aplicado", rows, undo: undo.length > 0 },
 		flags: { targetResults: { type: "damage", itemId, undo } },
+		whisperGM: tokens.length > 0 && tokens.every((t) => t.document?.hidden), // alvo escondido não aparece no chat
 		source: message,
 	});
 	if (dotRows.length) {

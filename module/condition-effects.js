@@ -64,7 +64,7 @@ export async function tickConditions(combat, changed, options = {}) {
 		seen.add(actor.uuid);
 		for (const fx of [...actor.effects]) {
 			const d = durationOf(fx);
-			if (!(d.rounds > 0) || ending.has(fx.uuid)) continue;
+			if (!(d.rounds > 0) || ending.has(fx.uuid) || isForeign(fx)) continue; // o de outro módulo é dele
 			const fxCombat = durationCombat(fx);
 			// Sem início, ou veio de outro combate: a contagem começa neste
 			if (d.startRound === null || (fxCombat && fxCombat !== combat.id)) {
@@ -95,6 +95,7 @@ export async function tickConditions(combat, changed, options = {}) {
 
 let sweeping = null, swept = null;
 /** O efeito é do sistema? Condição sem marca de ninguém (mundo antigo, menu do token) também conta; com marca de outro módulo, não. */
+const isForeign = (fx) => !fx.flags?.trpg && Object.keys(fx.flags ?? {}).some((k) => k !== "core");
 export const isOurs = (fx) => Boolean(fx.flags?.trpg) || (fx.statuses?.size > 0 && !Object.keys(fx.flags ?? {}).some((k) => k !== "core"));
 
 /** Hook updateWorldTime: fora do combate (ou para quem saiu dele), o que venceu acaba de verdade, com um aviso só. */

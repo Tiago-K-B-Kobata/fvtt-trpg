@@ -193,7 +193,7 @@ export async function applyDotTick(message, mult = 1) {
 	if (!t || message.flags.trpg.dotDone || message._trpgDotBusy || !game.user.isGM) return;
 	// Um mestre só grava (o ativo): dois cliques em computadores diferentes não aplicam duas vezes
 	const gm = game.users.activeGM;
-	if (gm && !gm.isSelf) return void game.socket.emit(GM_SOCKET, { type: "dotTick", messageId: message.id, mult }, { recipients: [gm.id] });
+	if (gm && !gm.isSelf) return void game.socket.emit(GM_SOCKET, { type: "dotTick", messageId: message.id, mult, userId: game.user.id }, { recipients: [gm.id] });
 	message._trpgDotBusy = true; // clique duplo antes de gravar
 	try {
 		const doc = (t.tokenUuid && (await fromUuid(t.tokenUuid))) || null;

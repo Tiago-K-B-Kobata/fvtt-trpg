@@ -219,6 +219,7 @@ export async function undoLevel(actor) {
 		rejectClose: false,
 	});
 	if (ok !== true) return false;
+	if (JSON.stringify(readPlan(actor)) !== JSON.stringify(plan)) { ui.notifications.warn("A ficha mudou enquanto a janela estava aberta. Confira e desfaça de novo."); return false; }
 	await applyPlan(actor, back, lib);
 	ui.notifications.info(`${actor.name} voltou ao ${back.levels.length}º nível.`);
 	return true;

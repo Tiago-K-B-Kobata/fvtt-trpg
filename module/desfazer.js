@@ -16,7 +16,7 @@ export async function sealUndo(list) {
 	for (const e of list ?? []) {
 		if (!("to" in e)) continue;
 		const a = await fromUuid(e.uuid); if (!a || a.hasPlayerOwner || !a.isOwner) continue;
-		const id = foundry.utils.randomID(); await a.update({ "flags.trpg.undoMark": { id, to: e.to } }); delete e.to; e.mark = id;
+		const id = foundry.utils.randomID(); await a.update({ "flags.trpg.undoMark": { id, to: e.to } }); delete e.to; delete e.was; e.mark = id;
 	}
 }
 /** Os PV continuam como o golpe deixou? */
@@ -30,7 +30,7 @@ export const snapshot = (a) => ({ ...hpNow(a), statuses: VITAL.filter((id) => a.
 export function undoEntry(a, before) {
 	const now = hpNow(a);
 	const d = { hp: before.value - now.value, temp: before.temp - now.temp, blocked: before.blocked - now.blocked, to: now.value };
-	return d.hp || d.temp || d.blocked ? { uuid: a.uuid, ...d, statuses: before.statuses } : null;
+	return d.hp || d.temp || d.blocked ? { uuid: a.uuid, ...d, ...(d.temp > 0 ? { was: before.temp } : {}), statuses: before.statuses } : null;
 }
 
 /**
@@ -93,7 +93,7 @@ export async function undoDamage(message) {
 			if (e.ability) { await healAbilities(a, e.ability, { perm: e.perm, hp: e.hp }); continue; }
 			const now = hpNow(a);
 			const top = (Number(a.system.attributes.hp.max) || 0) + (parseInt(a.system.attributes.hp.tempmax) || 0); // curou depois do golpe: não passa do máximo
-			const updates = { [`${HP}.value`]: e.hp > 0 && top > 0 ? Math.max(now.value, Math.min(top, now.value + e.hp)) : now.value + e.hp, [`${HP}.temp`]: Math.max(0, now.temp + e.temp) };
+			const updates = { [`${HP}.value`]: e.hp > 0 && top > 0 ? Math.max(now.value, Math.min(top, now.value + e.hp)) : now.value + e.hp, [`${HP}.temp`]: Math.max(0, e.was === undefined ? now.temp + e.temp : Math.min(now.temp + e.temp, Math.max(now.temp, e.was))) /* PV temporários de outra fonte não somam */ };
 			if (e.blocked) updates["flags.trpg.noFastHeal"] = Math.max(0, now.blocked + e.blocked);
 			// As condições voltam ao que eram; recalcular aqui faria quem já estava estável sangrar de novo
 			await a.update(updates, { trpgNoVitals: true, trpgUndo: true });

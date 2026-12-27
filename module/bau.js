@@ -232,8 +232,8 @@ export async function askCollect(actor, ids, o = {}, lib = null) {
 }
 /** Pegar ou guardar: o mestre faz direto; o jogador pede ao mestre conectado. */
 export async function askChest(op, data) {
-	if (game.user.isGM) return onChestSocket({ op, ...data, userId: game.user.id });
-	if (!chestFree()) return void ui.notifications.warn("Quem entrega o que está no baú é o mestre.");
+	if (game.user.isGM && (!game.users.activeGM || game.users.activeGM.isSelf)) return onChestSocket({ op, ...data, userId: game.user.id }); // com dois mestres, só o principal grava
+	if (!game.user.isGM && !chestFree()) return void ui.notifications.warn("Quem entrega o que está no baú é o mestre.");
 	const gm = game.users.activeGM;
 	if (!gm) return void ui.notifications.warn("É preciso um mestre conectado para mexer no baú.");
 	game.socket.emit(SOCKET, { type: "chest", op, ...data, userId: game.user.id }, { recipients: [gm.id] });
