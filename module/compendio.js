@@ -51,9 +51,15 @@ export function learnedSpell(feat, choice, lib) {
 /** O que dá para escolher neste talento, para uma ficha qualquer. */
 export const choicesFor = (feat, lib, skills = []) => (feat.choice ? featChoices(feat, lib, { skills, spells: [] }) : []);
 
-/** Traços da raça, um item cada. */
-export function raceItems(race, lib) {
-	return planItems({ ...base({ race: { id: race.id, picks: [], choices: {} } }), levels: [{ class: "guerreiro" }] }, lib, { standalone: true }).filter((i) => i.flags.trpg.plan.startsWith("trait:") || i.flags.trpg.plan.startsWith("attack:trait/")).map((i) => marked(strip(i), "trait", race));
+const listed = (options) => (options?.length ? `<p><strong>Opções:</strong></p><ul>${options.map((o) => `<li><strong>${esc(o.name)}.</strong> ${esc(o.summary ?? "")}</li>`).join("")}</ul>` : "");
+/** Traços da raça, um item cada. choices: { traço: opção } já escolhida; sem ela, o texto lista as opções. */
+export function raceItems(race, lib, choices = {}) {
+	return planItems({ ...base({ race: { id: race.id, picks: [], choices } }), levels: [{ class: "guerreiro" }] }, lib, { standalone: true }).filter((i) => i.flags.trpg.plan.startsWith("trait:") || i.flags.trpg.plan.startsWith("attack:trait/")).map((i) => {
+		const key = i.flags.trpg.plan, id = key.startsWith("trait:") ? key.slice(6) : "", t = race.traits.find((x) => x.id === id), out = marked(strip(i), "trait", race);
+		if (id) out.flags.trpg.compendio.trait = id;
+		if (t && !choices[id]) out.system.description.value += listed(t.options);
+		return out;
+	});
 }
 /** A raça inteira num item: solto na ficha, abre o assistente com ela. */
 export function raceItem(race, lib) {
@@ -72,7 +78,7 @@ export function classFeatureItems(cls, lib) {
 			const key = i.flags.trpg.plan; if (!key.startsWith(`feature:${cls.id}/`) || seen.has(key)) continue;
 			const out = marked(strip(i), "feature", cls); out.system.requirements = `${cls.name}, ${n}º nível`; out.flags.trpg.compendio.level = n;
 			const f = cls.features.find((x) => key === `feature:${cls.id}/${x.id}`), options = f?.choice?.options ?? [];
-			if (options.length) out.system.description.value += `<p><strong>Opções:</strong></p><ul>${options.map((o) => `<li><strong>${esc(o.name)}.</strong> ${esc(o.summary ?? "")}</li>`).join("")}</ul>`;
+			out.system.description.value += listed(options);
 			seen.set(key, out);
 		}
 	}
@@ -96,7 +102,12 @@ export function compendiumDocs(lib, { draft, sizes = {} } = {}) {
 	for (const r of lib.races.filter(PC)) { put("racas", "Raças", raceItem(r, lib)); for (const t of raceItems(r, lib)) put("racas", `Traços: ${r.name}`, t); }
 	for (const f of lib.feats.filter((x) => !x.hidden)) put("talentos", bookName(f), featItem(f, lib));
 	for (const s of lib.spells ?? []) put("magias", s.level === 0 ? "Truques (0)" : `${s.level}º círculo`, marked(acervoItemData(s, { img: acervoIcon(s) }), "spell", s));
-	for (const i of catalog) for (const d of cartItems({ [i.id]: 1 }, catalog, lib)) if (!out.itens.some((x) => x.data.name === d.name)) put("itens", i.group, marked(strip(d), "item", i));
+	const kits = new Set(lib.gear.items.filter((x) => x.contains).map((x) => `item:${x.id}`)), names = new Set(); // o kit é só a soma dos itens de dentro
+	for (const i of catalog.filter((x) => !kits.has(x.id))) for (const d of cartItems({ [i.id]: 1 }, catalog, lib)) {
+		if (names.has(d.name)) d.name = i.name; // pergaminho arcano e divino têm o mesmo nome na ficha
+		if (names.has(d.name)) d.name += /:divina/.test(i.id) ? " (divina)" : " (arcana)";
+		names.add(d.name); put("itens", i.group, marked(strip(d), "item", { ...i, book: d.flags?.trpg?.livro?.book }));
+	}
 	if (draft) for (const c of (lib.creatures ?? []).filter(PC)) put("criaturas", { animal: "Animais", construto: "Construtos", espirito: "Espíritos", humanoid: "Humanoides", monstro: "Monstros", mortoVivo: "Mortos-vivos" }[c.type] ?? "Outras", creatureData(c, lib, { draft, sizes, bookName: bookName(c) }));
 	return out;
 }

@@ -552,6 +552,6 @@ export function bindWizard(root, { lib, mode, plan, name, pick = null, start = {
 	root.addEventListener("toggle", (ev) => { if (ev.target.dataset?.keepOpen) ui.open[ev.target.dataset.keepOpen] = ev.target.open; }, true);
 	draw(true);
 	/** Outra raça ou classe arrastada com o assistente já aberto: soma ao que a pessoa escolheu. */
-	const take = (p) => { ui = { ...withPick(ui, lib, p), need: null, step: p.race && ui.mode === "create" ? "race" : p.class ? "class" : ui.step }; draw(true); };
+	const take = (p) => { const next = withPick(ui, lib, p); if (next === ui) return false; ui = { ...next, need: null, step: p.race && ui.mode === "create" ? "race" : p.class ? "class" : ui.step }; draw(true); return true; };
 	return { get ui() { return ui; }, draw, take };
 }
