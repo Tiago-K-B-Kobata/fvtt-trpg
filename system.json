@@ -48,6 +48,43 @@
       "type": "Item"
     },
     {
+      "name": "racas",
+      "label": "Raças",
+      "path": "packs/racas",
+      "private": false,
+      "system": "trpg",
+      "type": "Item"
+    },
+    {
+      "name": "magias",
+      "label": "Magias",
+      "path": "packs/magias",
+      "private": false,
+      "system": "trpg",
+      "type": "Item"
+    },
+    {
+      "name": "itens",
+      "label": "Itens",
+      "path": "packs/itens",
+      "private": false,
+      "system": "trpg",
+      "type": "Item"
+    },
+    {
+      "name": "criaturas",
+      "label": "Criaturas (só o mestre)",
+      "path": "packs/criaturas",
+      "private": false,
+      "system": "trpg",
+      "type": "Actor",
+      "ownership": {
+        "PLAYER": "NONE",
+        "TRUSTED": "NONE",
+        "ASSISTANT": "OWNER"
+      }
+    },
+    {
       "name": "classes-idj",
       "label": "Classes (Império de Jade)",
       "path": "packs/classes-idj",
@@ -92,7 +129,37 @@
     "needsMigrationVersion": "1.2.2"
   },
   "url": "https://github.com/Tiago-K-B-Kobata/fvtt-trpg",
-  "version": "1.2.11-preview.13",
+  "version": "1.2.11-preview.14",
   "manifest": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/system.json",
-  "download": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/trpg.zip?v=1.2.11-preview.13"
+  "download": "https://raw.githubusercontent.com/Tiago-K-B-Kobata/fvtt-trpg/foundry-v14-preview-assets/trpg.zip?v=1.2.11-preview.14",
+  "packFolders": [
+    {
+      "name": "Tormenta RPG",
+      "sorting": "m",
+      "color": "#7a1f1f",
+      "packs": [
+        "classes",
+        "habilidades-de-classe",
+        "racas",
+        "talentos",
+        "magias",
+        "itens",
+        "criaturas"
+      ],
+      "folders": [
+        {
+          "name": "Império de Jade",
+          "sorting": "m",
+          "color": "#1f5a3a",
+          "packs": [
+            "classes-idj",
+            "habilidades-de-classe-idj",
+            "talentos-idj",
+            "mercadorias-idj"
+          ],
+          "folders": []
+        }
+      ]
+    }
+  ]
 }
