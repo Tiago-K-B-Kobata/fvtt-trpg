@@ -58,11 +58,13 @@ function identifying(message, user) {
 }
 /** Antes de criar a mensagem: identificar criatura sai às cegas, senão o número entrega se a pista é falsa. */
 export function hideKnowledgeRoll(message, _data, _options, userId) {
-	if (userId === game.user.id && identifying(message, game.user)) message.updateSource({ whisper: gmIds(), blind: true });
+	const a = userId === game.user.id ? identifying(message, game.user) : null; // o mestre pode estar em outra cena e não ver o alvo do jogador: vai anotado
+	if (a) message.updateSource({ whisper: gmIds(), blind: true, "flags.trpg.identify": a.uuid });
 }
 /** Jogador rolou Conhecimento com uma criatura marcada: só o mestre recebe o resultado e o atalho. */
 export async function onKnowledgeRoll(message) {
-	const user = message.author, a = identifying(message, user); if (!a || !game.users.activeGM?.isSelf) return;
+	const user = message.author, uuid = message.flags?.trpg?.identify; if (!game.users.activeGM?.isSelf || !user || user.isGM) return;
+	const a = uuid ? await fromUuid(uuid) : identifying(message, user); if (!a) return;
 	const total = message.rolls?.[0]?.total, { dc, result } = identify(total, Number(a.system.details?.level) || Math.ceil(Number(a.system.details?.cr) || 0)), say = { ok: "passou. Escolha uma informação para revelar.", fail: "falhou. Não se lembra de nada.", wrong: "errou feio: tira uma conclusão errada. Mande uma pista falsa, se quiser." }[result];
 	await foundry.documents.ChatMessage.create({ speaker: { alias: "Conhecimento (só o mestre)" }, whisper: gmIds(), content: `<p><strong>${esc(user.name)}</strong> tenta identificar <strong>${esc(a.name)}</strong>: ${total} contra CD ${dc}, ${say}</p>${result === "fail" ? "" : `<button type="button" data-trpg-known="${esc(a.uuid)}" data-user="${esc(user.id)}" data-result="${result}"><i class="fas fa-eye" aria-hidden="true"></i> ${result === "ok" ? "Escolher o que revelar" : "Preparar pista falsa"}</button>`}` });
 }

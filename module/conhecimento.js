@@ -34,7 +34,9 @@ export function falseClue(c, rnd = Math.random) {
 }
 /** Junta o que foi marcado ao que o grupo já sabe; desmarcar esquece. Sem nenhuma informação, a criatura sai do livro do grupo. */
 export function learn(known, c, ids, { name = c.name, look = "", now = Date.now(), key = keyOf(c) } = {}) {
-	const facts = Object.fromEntries(factsOf(c).filter((f) => ids.includes(f.id)).map((f) => [f.id, { label: f.label, text: f.text }])), next = { ...known }; // key: código sem pista do que a criatura é, porque este ajuste chega a todos
+	const old = known[key]?.facts ?? {}, here = factsOf(c), listed = new Set(here.map((f) => f.id));
+	// O já revelado fica como foi (a ficha pode estar com efeito agora), e o que esta tela não lista não se perde
+	const facts = { ...Object.fromEntries(Object.entries(old).filter(([id]) => !listed.has(id))), ...Object.fromEntries(here.filter((f) => ids.includes(f.id)).map((f) => [f.id, old[f.id] ?? { label: f.label, text: f.text }])) }, next = { ...known }; // key: código sem pista do que a criatura é, porque este ajuste chega a todos
 	if (!ids.includes("name") && !look && !Object.keys(facts).length) { delete next[key]; return next; }
 	next[key] = { name: ids.includes("name") ? name.trim() || c.name : "Criatura desconhecida", named: ids.includes("name"), ...(ids.includes("name") && c.img ? { img: c.img } : {}), look: look.trim().slice(0, 600), facts, t: now }; return next;
 }

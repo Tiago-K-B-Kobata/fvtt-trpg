@@ -201,7 +201,7 @@ export const collectFrom = (actor, ids, { coins = true, hide: secret = true } = 
 	const c = chest(), before = structuredClone(c), names = [], made = [];
 	try {
 		for (const item of items) {
-			let data = item.toObject(); delete data._id;
+			let data = item.toObject(); delete data._id; delete data.system.proficient; // quem receber usa a própria proficiência
 			if (actor.flags?.trpg?.creature && data.type === "weapon") data.name = weaponName(data.name);
 			if (data.system.equipped !== undefined) data.system.equipped = false;
 			if (secret && isEnchanted(data) && !data.flags.trpg.unknown) { data = await hide(data, lib); made.push(data.flags.trpg.unknown.id); }

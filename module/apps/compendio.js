@@ -46,13 +46,14 @@ export async function dropFromBook(actor, data) {
 		await openWizard(actor, "create", { race: from.id }); return true;
 	}
 	if (from.kind === "class") {
-		if (!pc) return null;
+		if (!pc && !readPlan(actor)?.levels?.length) return null; // NPC do gerador tem plano: sobe pelo assistente
 		const s = levelStatus(actor);
 		if (!entry || s.byHand) return null; // ficha montada à mão continua à mão
 		if (s.empty) { if (entry.prestige) return warn(`${entry.name} é classe de prestígio: crie o personagem com outra classe e entre nela ao subir de nível.`); await openWizard(actor, "create", { class: from.id }); return true; }
 		await openWizard(actor, "levelup", { class: from.id }); return true;
 	}
 	if (!entry) return null;
+	if (pc && levelStatus(actor).empty) return warn(`Crie o personagem primeiro. ${entry.name} pode ser escolhido no próprio assistente, no passo Escolhas.`);
 	const options = choicesFor(entry, lib, skillsOf(actor)); let choice = "";
 	if (options.length) {
 		choice = await ask(entry.name, entry.summary, options);

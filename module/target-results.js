@@ -37,6 +37,8 @@ export function naturalD20(roll) {
 
 export async function postResults({ speaker, data, flags, whisperGM = false, source = null, mode = null }) {
 	if (flags?.targetResults?.undo) await sealUndo(flags.targetResults.undo);
+	// Rolagem às cegas de um jogador: o Foundry só esconde os dados, e o autor leria este cartão. Quem publica é o mestre
+	if (!game.user.isGM && !whisperGM && game.users.activeGM && (source ? source.blind : /^blind/.test(getMessageMode(mode ?? undefined) ?? ""))) { game.socket.emit(GM_SOCKET, { type: "gmCard", speaker, data, flags }, { recipients: [game.users.activeGM.id] }); return null; }
 	const content = await foundry.applications.handlebars.renderTemplate(TEMPLATE, data);
 	const chatData = { speaker, content, flags: { trpg: flags } };
 	// Não revela rolagem privada: copia os destinatários da mensagem original ou segue o modo da rolagem

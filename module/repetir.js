@@ -7,7 +7,7 @@ export const rerollSource = (actor, skillId) => [...(actor?.items ?? [])].find((
 /** Dá para repetir a partir desta mensagem? { actor, item, skillId } ou null. */
 export function canReroll(message, actor, user) {
 	const roll = message.flags?.trpg?.roll;
-	if (roll?.type !== "skill" || roll.again || message.flags.trpg.rerolled || !message.rolls?.length || !(actor?.isOwner && (user?.isGM || message.author?.id === user?.id))) return null;
+	if (roll?.type !== "skill" || roll.again || ((message.blind || message.isContentVisible === false) && !user?.isGM) || message.flags.trpg.rerolled || !message.rolls?.length || !(actor?.isOwner && (user?.isGM || message.author?.id === user?.id))) return null;
 	const item = rerollSource(actor, roll.skillId);
 	return item ? { actor, item, skillId: roll.skillId } : null;
 }

@@ -35,7 +35,7 @@ export function lastRoll(actor, messages = game.messages?.contents ?? [], now = 
 	for (let i = messages.length - 1; i >= 0; i--) {
 		const m = messages[i];
 		if (now - m.timestamp > RECENT) break;
-		if (m.visible === false || used.has(m.id) || RECENTLY.has(m.id)) { if (mineRow(m.flags?.trpg?.targetResults, actor) || (m.speaker?.actor === actor.id && naturalD20(m.rolls?.[0]))) return null; continue; }
+		if (m.visible === false || m.isContentVisible === false || (m.blind && !game.user.isGM) || used.has(m.id) || RECENTLY.has(m.id)) { if (mineRow(m.flags?.trpg?.targetResults, actor) || (m.speaker?.actor === actor.id && naturalD20(m.rolls?.[0]))) return null; continue; }
 		const row = mineRow(m.flags?.trpg?.targetResults, actor);
 		if (row) return { kind: "save", message: m, label: row.label ?? "Resistência", total: row.total, row };
 		const roll = m.rolls?.[0];
