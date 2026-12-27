@@ -1,15 +1,14 @@
 /**
  * Notas do mestre sobre a ficha de um jogador. Ficam num compêndio que só o mestre abre: o que está na ficha ou nos ajustes
- * do mundo chega ao computador de todos. Uma entrada por personagem; revelar manda a nota ao dono e ao Diário dele.
+ * do mundo chega ao computador de todos. Uma entrada por personagem; revelar manda a nota só ao dono.
  */
 import { withSpendLock } from "./item/entity.js";
-import { writeNote } from "./diario.js";
 
 const PACK = "notas-do-mestre", MAX = 2000;
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const queue = {}, locked = (fn) => withSpendLock(queue, fn);
-const packNow = () => game.packs.get(`world.${PACK}`);
-async function vault() {
+export const packNow = () => game.packs.get(`world.${PACK}`);
+export async function vault() {
 	let pack = packNow();
 	if (!pack) {
 		pack = await foundry.documents.collections.CompendiumCollection.createCompendium({ name: PACK, label: "Notas sobre os personagens (só o mestre)", type: "JournalEntry" });
@@ -42,15 +41,23 @@ export async function addNote(actor, text) {
 }
 export const editNote = (actor, id, text) => (clean(text) ? change(actor, { [`${id}.text`]: clean(text) }) : readNotes(actor));
 export const dropNote = (actor, id) => change(actor, { [`-=${id}`]: null });
+/** O que já foi revelado mora num diário do Foundry que só o dono abre: a ficha pode ser vista por outros jogadores. */
+async function keepSecret(actor, note, who) {
+	const Doc = CONFIG.JournalEntry?.documentClass ?? foundry.documents.JournalEntry, id = idOf(actor), ownership = { default: 0, ...Object.fromEntries(who.map((u) => [u.id, 2])) };
+	const page = { _id: note.id, name: new Date(note.t).toLocaleDateString("pt-BR"), type: "text", text: { format: 1, content: `<p>${esc(note.text).replace(/\n/g, "<br>")}</p>` } }, entry = game.journal.get(id);
+	if (!entry) await Doc.createDocuments([{ _id: id, name: `Segredos de ${actor.name}`, ownership, flags: { trpg: { secretsOf: actor.uuid } }, pages: [page] }], { keepId: true });
+	else { await entry.update({ ownership }); if (!entry.pages.get(note.id)) await entry.createEmbeddedDocuments("JournalEntryPage", [page], { keepId: true }); }
+	return `@UUID[JournalEntry.${id}]{Segredos de ${esc(actor.name)}}`;
+}
 const showing = new Set();
-/** Mostra a nota ao dono: mensagem privada e linha no Diário. Só então fica marcada como revelada. */
+/** Mostra a nota ao dono: mensagem privada e página num diário só dele. Só então fica marcada como revelada. */
 export async function revealNote(actor, id) {
 	const key = `${actor.uuid}.${id}`; if (showing.has(key)) return readNotes(actor); showing.add(key);
 	try {
 		const note = (await readNotes(actor)).find((n) => n.id === id), who = playersOf(actor);
 		if (!note || note.shown || !who.length) return readNotes(actor);
-		await writeNote(actor, note.text, id); // mesmo código da nota: tentar de novo não repete a linha
-		await foundry.documents.ChatMessage.create({ speaker: { alias: "O mestre revela" }, whisper: [...who, ...[...game.users].filter((u) => u.isGM)].map((u) => u.id), content: `<p><i class="fas fa-eye" aria-hidden="true"></i> <strong>${esc(actor.name)}</strong> agora sabe:</p><p>${esc(note.text).replace(/\n/g, "<br>")}</p>` });
+		const link = await keepSecret(actor, note, who); // mesmo código da nota: tentar de novo não repete a página
+		await foundry.documents.ChatMessage.create({ speaker: { alias: "O mestre revela" }, whisper: [...who, ...[...game.users].filter((u) => u.isGM)].map((u) => u.id), content: `<p><i class="fas fa-eye" aria-hidden="true"></i> <strong>${esc(actor.name)}</strong> agora sabe:</p><p>${esc(note.text).replace(/\n/g, "<br>")}</p><p>Guardado em ${link}.</p>` });
 		return await change(actor, { [`${id}.shown`]: Date.now() });
 	} finally { showing.delete(key); }
 }

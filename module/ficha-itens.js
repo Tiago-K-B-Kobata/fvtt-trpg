@@ -7,7 +7,7 @@
 import { sightFor } from "./mapa.js";
 import { acervoIcon, acervoItemData } from "./acervo.js";
 import { SKILL_NAMES, expandClass, formulaValue, stepsUpTo, unmetRequirements } from "./livros.js";
-import { castableCircles, planState, raceOf } from "./plano-ficha.js";
+import { castableCircles, noSpells, planState, raceOf } from "./plano-ficha.js";
 
 export const ALIGNMENTS = { lg: "Leal e Bondoso", ng: "Neutro e Bondoso", cg: "Caótico e Bondoso", ln: "Leal e Neutro", tn: "Neutro", cn: "Caótico e Neutro", le: "Leal e Maligno", ne: "Neutro e Maligno", ce: "Caótico e Maligno" };
 const ENERGY_NAMES = { acid: "Ácido", lightning: "Eletricidade", fire: "Fogo", cold: "Frio", thunder: "Sônico" };
@@ -186,7 +186,9 @@ export function planItems(plan, lib, { standalone = false } = {}) {
 
 	// Magias conhecidas
 	const known = new Set();
+	const silent = noSpells(plan, lib);
 	const addSpell = (classId, id, lists) => {
+		if (silent) return;
 		const s = lib.spells?.find((x) => x.id === id);
 		const key = `spell:${classId || "talento"}/${id}`;
 		if (!s || known.has(key)) return;

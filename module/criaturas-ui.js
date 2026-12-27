@@ -99,7 +99,7 @@ export function bindBestiary(root, list, s, ctx, on) {
 	});
 	root.addEventListener("toggle", (ev) => { if (ev.target.classList?.contains("trpg-bt-tune")) s.tuneOpen = ev.target.open; }, true);
 	root.addEventListener("change", (ev) => { const d = ev.target.dataset; if ("btClass" in d) return tune({ class: ev.target.value }, "[data-bt-class]"); if ("btModel" in d) return tune({ model: ev.target.value }, "[data-bt-model]"); if ("btEnergy" in d) return tune({ energy: ev.target.value }, "[data-bt-energy]"); if ("btLevels" in d) return tune({ levels: Math.max(1, Math.min(20, Math.trunc(Number(ev.target.value)) || 1)) }, "[data-bt-levels]"); if ("btType" in d) { s.type = ev.target.value; draw(); } if ("btBand" in d) { s.band = ev.target.value; draw(); } if ("btBook" in d) { s.book = ev.target.value; draw(); } });
-	root.addEventListener("dragstart", (ev) => { const id = ev.target.closest?.("[data-bt-pick]")?.dataset.btPick; if (id) on.drag(list.find((c) => c.id === id), ev); });
+	root.addEventListener("dragstart", (ev) => { const id = ev.target.closest?.("[data-bt-pick]")?.dataset.btPick; if (id) on.drag(id === current(list, s)?.id ? chosen() : list.find((c) => c.id === id), ev); }); // a escolhida vai com os ajustes
 	draw(); tabs();
 	$('[aria-current="true"]')?.scrollIntoView({ block: "center" });
 	return { refresh: () => { draw(true); gen?.refresh(); if (!$(".trpg-en-root").contains(document.activeElement)) fight.draw(); tabs(); } };

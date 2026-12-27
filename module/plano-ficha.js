@@ -138,6 +138,8 @@ const chosenDeity = (levels) => levels.map((l) => l.picks?.devoto?.[0]).findLast
  * Raça do plano, com os modelos que transformam a criatura (meio-dragão, criatura da Tormenta…): plan.models = [ids].
  * @returns {object|null}
  */
+/** Modelo que não lança magias (Criatura da Tormenta). */
+export const noSpells = (plan, lib) => (plan.models ?? []).some((id) => lib.models?.find((m) => m.id === id)?.noSpells);
 export function raceOf(plan, lib) {
 	const race = plan.race.id ? find(lib.races, plan.race.id, "Raça") : null;
 	const models = (plan.models ?? []).map((id) => lib.models?.find((m) => m.id === id)).filter(Boolean);
@@ -255,6 +257,7 @@ export function planState(plan, lib, upTo = plan.levels.length) {
 	}
 	const pools = optionPools(plan, lib, classes, mods, upTo);
 	for (const [id, p] of Object.entries(pools)) mp[id] ??= p.total;
+	if (noSpells(plan, lib)) for (const id of Object.keys(mp)) delete mp[id];
 	const caster = Object.keys(mp)[0];
 	if (caster) mp[caster] += bonus("mp");
 	else {

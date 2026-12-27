@@ -3,7 +3,7 @@ import { factsOf, keyOf } from "./conhecimento.js";
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), icon = (n) => `<i class="fas ${n}" aria-hidden="true"></i>`;
 /** ctx: { c, known, hint: { who, text }|null, note } */
 export function bindReveal(root, ctx, on) {
-	const { c } = ctx, old = ctx.known[keyOf(c)], picked = new Set(old ? [...(old.named ? ["name"] : []), ...Object.keys(old.facts)] : []);
+	const { c } = ctx, old = ctx.known[ctx.key ?? keyOf(c)], picked = new Set(old ? [...(old.named ? ["name"] : []), ...Object.keys(old.facts)] : []);
 	const row = (id, label, text) => `<li><label><input type="checkbox" value="${esc(id)}"${picked.has(id) ? " checked" : ""}> <span><b>${esc(label)}</b> ${esc(text)}</span></label></li>`;
 	root.innerHTML = `<div class="trpg-kn-scroll"><h3>${esc(c.name)}</h3>${ctx.note ? `<p class="trpg-kn-note">${esc(ctx.note)}</p>` : ""}<p class="trpg-hz-text">Marque o que o grupo descobriu. Vale para todas as criaturas iguais a esta. Desmarcar tira do Bestiário do grupo.</p>
 		${ctx.hint ? `<div class="trpg-kn-hint"><label><span>Pista falsa para ${esc(ctx.hint.who)}</span><textarea rows="2" data-kn-fake>${esc(ctx.hint.text)}</textarea></label><button type="button" data-kn-lie>${icon("fa-user-secret")} Mandar só para ${esc(ctx.hint.who)}</button><small>Vai como lembrança do personagem, sem dizer que é falsa.</small></div>` : ""}

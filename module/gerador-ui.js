@@ -13,9 +13,9 @@ const cap = (t) => esc(t[0].toUpperCase() + t.slice(1));
 const AB = { str: "For", dex: "Des", con: "Con", int: "Int", wis: "Sab", cha: "Car" };
 const AL = Array.isArray(ALIGNMENTS) ? Object.fromEntries(ALIGNMENTS) : ALIGNMENTS;
 export const MAX_GROUP = 12;
-export const newGen = () => ({ level: "3", profile: "comum", race: "", class: "", second: "", secondAt: "2", prestige: "", prestigeAt: "5", feat: "", featAt: "1", alignment: "", deity: "", model: "", surprise: false, side: "-1", count: "1", fight: true, made: [], pick: 0, model: "" });
+export const newGen = () => ({ preset: "", force: false, level: "3", profile: "comum", race: "", class: "", second: "", secondAt: "2", prestige: "", prestigeAt: "5", feat: "", featAt: "1", alignment: "", deity: "", model: "", surprise: false, side: "-1", count: "1", fight: true, made: [], pick: 0, model: "" });
 /** O que um modelo guarda: só as escolhas do formulário. */
-const BASE = Object.keys(newGen()).filter((k) => !["made", "pick", "model", "fight"].includes(k));
+const BASE = Object.keys(newGen()).filter((k) => !["made", "pick", "preset", "force", "fight"].includes(k));
 
 const int = (v, min, max, def) => { const n = Math.trunc(Number(v)); return Number.isFinite(n) && String(v).trim() !== "" ? Math.max(min, Math.min(max, n)) : def; };
 /** O formulário vira o pedido do gerador. */
@@ -41,6 +41,7 @@ export function npcHTML(n, lib, s) {
 		<p class="trpg-bt-line">${esc(p.race)}, ${esc(p.classes.map((c) => `${c.name} ${c.n}`).join(" / "))}, ${esc(AL[n.plan.alignment] ?? "")}${n.plan.deity ? `, devoto de ${esc(named(lib.deities, n.plan.deity))}` : ""}. ${PROFILES[n.profile].name}, ND ${n.cr}</p>${n.model ? `<p class="trpg-gn-hint">Modelo ${esc(modelById(n.model).name)}: ${esc(modelById(n.model).src)}, p. ${modelById(n.model).page}</p>` : ""}
 		<div class="trpg-gn-keep"><span>Manter no próximo sorteio</span>${keep.map(([k, v, t]) => `<button type="button" data-gn-keep="${k}" data-v="${esc(v)}" aria-pressed="${s[k] === v}">${icon(s[k] === v ? "fa-lock" : "fa-lock-open")} ${esc(t)}</button>`).join("")}</div>
 		${n.unmet.length ? `<p class="trpg-gn-warn">${icon("fa-triangle-exclamation")} <span>Não coube: ${esc(n.unmet.join(", "))}. Suba o nível, solte outra escolha ou sorteie de novo.</span></p>` : ""}
+		${n.problems?.length ? `<div class="trpg-gn-check is-bad"><b>Fora da regra</b><ul>${n.problems.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>${n.uuid ? "" : `<label class="trpg-gn-c"><input type="checkbox" data-gn-force${s.force ? " checked" : ""}> <span>Criar mesmo assim</span></label>`}</div>` : ""}
 		${n.checks.length ? `<div class="trpg-gn-check"><b>Confirme com a mesa</b><ul>${n.checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>` : ""}
 		<div class="trpg-bt-nums">${[["CA", p.ac], ["PV", p.hp], ["PM", p.mp.reduce((t, m) => t + m.value, 0)], ["Fort", signed(p.saves.Fortitude)], ["Ref", signed(p.saves.Reflexos)], ["Von", signed(p.saves.Vontade)], ["Ataque", signed(p.bab)]].map(([k, v]) => `<div><span>${k}</span><strong>${v}</strong></div>`).join("")}</div>
 		<dl class="trpg-hz-facts">${fact("Modelo", n.model ? esc((lib.models.find((m) => m.id === raceModelId(n.model))?.traits ?? []).map((t, i) => (i || n.model === "meio-dragao" ? t.name : t.summary.replace(/\.$/, ""))).join(". ")) : "")}${fact("Habilidades", Object.entries(AB).map(([k, t]) => `${t} ${st.abilities[k]}`).join(", "))}${fact("Perícias", esc(st.skills.map((k) => SKILL_NAMES[k]).join(", ")))}${fact("Talentos", esc(feats.join(", ")))}${fact("Magias", esc(spells.join(", ")))}${fact("Equipamento", esc([...gear, n.gear.coins ? `${n.gear.coins} TO` : ""].filter(Boolean).join(", ")))}
@@ -56,9 +57,9 @@ export function bindGenerator(root, lib, s, ctx, on, rnd = Math.random) {
 	const plain = (l, v) => l.map(([id, t]) => `<option value="${id}"${id === v ? " selected" : ""}>${t}</option>`).join("");
 	let busy = false, naming = false;
 	const models = () => on.models?.() ?? [];
-	const modelBar = () => !on.saveModels ? "" : `<div class="trpg-gn-models">${naming ? `<label class="trpg-gn-f"><span>Nome para estas escolhas</span><input type="text" data-gn-modelname maxlength="60" value="${esc(s.model)}" placeholder="Ex.: Guarda de Valkaria"></label><div><button type="button" data-gn-modelok>${icon("fa-check")} Salvar</button><button type="button" data-gn-modelno>Cancelar</button></div>`
-		: `${models().length ? `<label class="trpg-gn-f"><span>Escolhas salvas</span><select data-gn-model><option value="">Nenhum</option>${models().map((m) => m.name).sort((a, b) => a.localeCompare(b)).map((n) => `<option${n === s.model ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>` : ""}<div><button type="button" data-gn-modelnew title="Guardar as escolhas abaixo para usar outra vez">${icon("fa-bookmark")} Salvar escolhas</button>${s.model ? `<button type="button" data-gn-modeldel>${icon("fa-trash")} Apagar</button>` : ""}</div>`}</div>`;
-	const saveModel = async (name) => { const rest = models().filter((m) => m.name.toLowerCase() !== name.toLowerCase()); await on.saveModels([...rest, { name, base: Object.fromEntries(BASE.map((k) => [k, s[k]])) }]); s.model = name; naming = false; form(); $("[data-gn-model]")?.focus(); };
+	const modelBar = () => !on.saveModels ? "" : `<div class="trpg-gn-models">${naming ? `<label class="trpg-gn-f"><span>Nome para estas escolhas</span><input type="text" data-gn-modelname maxlength="60" value="${esc(s.preset)}" placeholder="Ex.: Guarda de Valkaria"></label><div><button type="button" data-gn-modelok>${icon("fa-check")} Salvar</button><button type="button" data-gn-modelno>Cancelar</button></div>`
+		: `${models().length ? `<label class="trpg-gn-f"><span>Escolhas salvas</span><select data-gn-model><option value="">Nenhum</option>${models().map((m) => m.name).sort((a, b) => a.localeCompare(b)).map((n) => `<option${n === s.preset ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>` : ""}<div><button type="button" data-gn-modelnew title="Guardar as escolhas abaixo para usar outra vez">${icon("fa-bookmark")} Salvar escolhas</button>${s.preset ? `<button type="button" data-gn-modeldel>${icon("fa-trash")} Apagar</button>` : ""}</div>`}</div>`;
+	const saveModel = async (name) => { const rest = models().filter((m) => m.name.toLowerCase() !== name.toLowerCase()); await on.saveModels([...rest, { name, base: Object.fromEntries(BASE.map((k) => [k, s[k]])) }]); s.preset = name; naming = false; form(); $("[data-gn-model]")?.focus(); };
 	const form = () => {
 		const more = root.querySelector("details")?.open ?? Boolean(s.second || s.prestige || s.feat || s.alignment || s.deity || s.model || s.surprise);
 		$(".trpg-gn-form").innerHTML = `${modelBar()}<div class="trpg-gn-fields">${sel("profile", "Perfil", plain(Object.entries(PROFILES).map(([k, p]) => [k, p.name]), s.profile), true)}<p class="trpg-gn-hint">${PROFILES[s.profile].hint}</p>
@@ -82,16 +83,18 @@ export function bindGenerator(root, lib, s, ctx, on, rnd = Math.random) {
 		const total = int(s.count, 1, MAX_GROUP, 1), b = $("[data-gn-roll]"), made = []; b.disabled = true; s.error = "";
 		try {
 			for (let i = 0; i < total; i++) { b.innerHTML = `${icon("fa-dice")} Montando${total > 1 ? ` ${i + 1} de ${total}` : ""}…`; await paint(); made.push(makeNpc(s, lib, rnd, made.map((x) => x.name))); }
-			s.made = made; s.pick = 0;
+			s.made = made; s.pick = 0; s.force = false;
 		} catch (err) { console.error("TRPG | gerador", err); on.fail?.(); }
 		finally { busy = false; b.disabled = false; b.innerHTML = `${icon("fa-dice")} ${s.made.length ? "Sortear de novo" : "Sortear"}`; }
 		panel();
 		const body = $(".trpg-hz-body"); if (body.scrollHeight > body.clientHeight + 4) body.scrollTop += $(".trpg-gn-panel").getBoundingClientRect().top - body.getBoundingClientRect().top; // janela estreita: mostra o resultado
 	};
 	const create = async (place) => {
-		if (busy) return; busy = true;
+		if (busy) return;
+		const list = s.made.filter((x) => !x.uuid), bad = list.findIndex((x) => x.problems?.length);
+		if (bad >= 0 && !s.force) { s.pick = bad; panel(); return void $("[data-gn-force]")?.focus(); } // mostra o que está fora da regra e espera a confirmação
+		busy = true;
 		for (const b of root.querySelectorAll("footer button")) b.disabled = true;
-		const list = s.made.filter((x) => !x.uuid);
 		try { await on.create(list, { place, fight: s.fight }); } catch (err) { console.error("TRPG | gerador", err); on.fail?.(); } finally { busy = false; }
 		panel();
 	};
@@ -107,13 +110,14 @@ export function bindGenerator(root, lib, s, ctx, on, rnd = Math.random) {
 		else if ("gnModelnew" in d) { naming = true; form(); $("[data-gn-modelname]").focus(); }
 		else if ("gnModelno" in d) { naming = false; form(); $("[data-gn-modelnew]").focus(); }
 		else if ("gnModelok" in d) { const f = $("[data-gn-modelname]"), v = f.value.trim(); if (v) void saveModel(v); else f.focus(); }
-		else if ("gnModeldel" in d) void (async () => { await on.saveModels(models().filter((m) => m.name !== s.model)); s.model = ""; form(); $("[data-gn-modelnew]").focus(); })();
+		else if ("gnModeldel" in d) void (async () => { await on.saveModels(models().filter((m) => m.name !== s.preset)); s.preset = ""; form(); $("[data-gn-modelnew]").focus(); })();
 	});
+	root.addEventListener("change", (ev) => { if ("gnForce" in ev.target.dataset) s.force = ev.target.checked; });
 	root.addEventListener("input", (ev) => { if ("gnName" in ev.target.dataset) { s.made[s.pick].name = ev.target.value; const chip = root.querySelector('.trpg-gn-group [aria-current="true"]'); if (chip) chip.textContent = ev.target.value; } });
 	root.addEventListener("keydown", (ev) => { if (!("gnModelname" in ev.target.dataset)) return; if (ev.key === "Enter") { ev.preventDefault(); $("[data-gn-modelok]").click(); } if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); $("[data-gn-modelno]").click(); } });
 	root.addEventListener("change", (ev) => {
 		if ("gnModel" in ev.target.dataset) { // livro desligado ou item da casa apagado: a escolha que sumiu volta para "Sortear"
-			const m = models().find((x) => x.name === ev.target.value); s.model = m?.name ?? ""; Object.assign(s, Object.fromEntries(BASE.map((k) => [k, (m?.base ?? newGen())[k] ?? newGen()[k]])));
+			const m = models().find((x) => x.name === ev.target.value); s.preset = m?.name ?? ""; Object.assign(s, Object.fromEntries(BASE.map((k) => [k, (m?.base ?? newGen())[k] ?? newGen()[k]])));
 			for (const [k, l] of [["race", all.races], ["class", all.classes], ["second", all.classes], ["prestige", all.prestige]]) if (s[k] && !l.some((x) => x.id === s[k])) s[k] = "";
 			form(); if (s.made.length) panel(); $("[data-gn-model]")?.focus(); return;
 		}

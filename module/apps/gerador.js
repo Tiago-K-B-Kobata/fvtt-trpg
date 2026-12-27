@@ -2,13 +2,14 @@
 import { applyPlan } from "../ficha-itens.js";
 import { npcItems } from "../gerador.js";
 import { moneyFields } from "../loja.js";
+import { npcFlags } from "../modelos.js";
 
 const esc = (t) => foundry.utils.escapeHTML(String(t ?? ""));
 /** Ficha de personagem sem dono: sobe de nível como as outras e fica fora do grupo, do baú e do XP. */
 export async function createNpc(npc, lib) {
 	const folder = game.folders.find((f) => f.type === "Actor" && f.name === "NPCs") ?? (await foundry.documents.Folder.create({ name: "NPCs", type: "Actor", color: "#4a3b2a" }));
 	const name = npc.name.trim() || "NPC", img = "icons/svg/mystery-man.svg", t = npc.traits;
-	const actor = await CONFIG.Actor.documentClass.create({ name, type: "character", img, folder: folder.id, ownership: { default: 0 }, prototypeToken: { name, actorLink: true, disposition: npc.side, texture: { src: img } }, flags: { trpg: { npc: { profile: npc.profile, cr: npc.cr }, treasure: "nenhum" } } });
+	const actor = await CONFIG.Actor.documentClass.create({ name, type: "character", img, folder: folder.id, ownership: { default: 0 }, prototypeToken: { name, actorLink: true, disposition: npc.side, texture: { src: img } }, flags: { trpg: { ...npcFlags(npc.model), npc: { profile: npc.profile, cr: npc.cr }, treasure: "nenhum" } } });
 	try {
 		await applyPlan(actor, npc.plan, lib);
 		const items = npcItems(npc, lib);

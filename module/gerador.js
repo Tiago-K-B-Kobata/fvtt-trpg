@@ -3,7 +3,7 @@ import { cartEntry, cartItems, forgedId, shopCatalog, startingMoney } from "./lo
 import { crUp, modelById, raceModelId } from "./modelos.js";
 import { npcName } from "./personalidade.js";
 import { ELITE, needOptions, openNeeds, previewSheet, setDeity, setRace, suggestAll, togglePick, toggleRacePick } from "./assistente.js";
-import { classWarnings, featWarnings, levelNeeds, MAX_LEVEL, newPlan, planState, prestigeOptions, raceChoice, suggestFor } from "./plano-ficha.js";
+import { classWarnings, featWarnings, levelNeeds, MAX_LEVEL, newPlan, planState, prestigeOptions, raceChoice, suggestFor, noSpells } from "./plano-ficha.js";
 
 /** Perfis do NPC. As habilidades de Comum e Chefe são sugestão do sistema; Elite é a mesma de um personagem. */
 export const PROFILES = {
@@ -148,7 +148,7 @@ export function generateNpc(lib, base = {}, rnd = Math.random) {
 		}
 		const clash = base.alignment ? alignmentIssues(plan, lib) : [], bad = problemsIn(plan, lib).filter((x) => !clash.includes(x)), unmet = [...wish.filter((w) => !w.done).map((w) => lib.feats.find((f) => f.id === w.id)?.name ?? w.id), ...(base.prestige && !plan.levels.some((l) => l.class === base.prestige.id) ? [lib.classes.find((c) => c.id === base.prestige.id)?.name ?? base.prestige.id] : [])];
 		const score = bad.length * 100 + openNeeds(plan, lib).length * 10 + unmet.length;
-		if (!best || score < best.score) best = { plan, model: model?.id ?? "", cr: model ? crUp(model, level, level) : level, unmet, checks: [...clash, ...checksIn(plan, lib)], problems: bad, profile: PROFILES[base.profile] ? base.profile : "elite", style, score };
+		if (!best || score < best.score) best = { plan, model: model?.id ?? "", cr: model ? crUp(model, level, level) : level, unmet, checks: [...clash, ...checksIn(plan, lib), ...(noSpells(plan, lib) && plan.levels.some((l) => lib.classes.find((c) => c.id === l.class)?.magic) ? ["Este modelo não lança magias: o NPC fica sem magias e sem PM."] : [])], problems: bad, profile: PROFILES[base.profile] ? base.profile : "elite", style, score };
 		if (!score) break;
 	}
 	const { score, ...out } = best;

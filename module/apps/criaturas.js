@@ -97,7 +97,7 @@ export default class Bestiary extends ApplicationV2 {
 				fail: () => ui.notifications.error("Não foi possível terminar. Tente de novo (detalhes no console, F12)."),
 			},
 			give: giveXp,
-			drag: (c, ev) => ev.dataTransfer.setData("text/plain", JSON.stringify({ type: "trpgCreature", id: c.id })),
+			drag: (c, ev) => ev.dataTransfer.setData("text/plain", JSON.stringify({ type: "trpgCreature", id: c.id, ...(c.varied ? { varied: c } : {}) })),
 		});
 		this._hook = Hooks.on("canvasReady", () => this.view.refresh());
 		queueMicrotask(() => enhanceA11y(this.element));
@@ -107,6 +107,6 @@ export default class Bestiary extends ApplicationV2 {
 /** Arrastar da lista para o mapa. */
 export function onDropCreature(_canvas, data) {
 	if (data?.type !== "trpgCreature" || !game.user.isGM) return true;
-	loadLibrary().then((lib) => { const c = lib.creatures.find((x) => x.id === data.id); if (c) return placeCreature(c, 1, { x: data.x, y: data.y }); });
+	loadLibrary().then((lib) => { const c = data.varied ?? lib.creatures.find((x) => x.id === data.id); if (c) return placeCreature(c, 1, { x: data.x, y: data.y }); });
 	return false;
 }

@@ -66,8 +66,9 @@ export function withModel(c, id, energy = "fire") {
 
 /** O mesmo modelo no formato que a ficha de personagem usa (plan.models, como nos aliados). */
 export const RACE_MODELS = MODELS.filter((m) => !m.twice && !m.breath).map((m) => ({
-	id: `m-${m.id}`, name: m.name, source: m.src, page: m.page, npcOnly: true, ...(m.type ? { type: m.type } : {}), abilities: Object.fromEntries(Object.entries(m.ab ?? {}).map(([k, v]) => [AB[k], v])), ...(m.dark ? { senses: { darkvision: 18 } } : {}),
-	traits: [{ id: `m-${m.id}-corpo`, name: m.name, summary: summaryOf(m), ...(m.attacks ? { attacks: m.attacks.map(({ name, dice, count }) => ({ name, dice, ...(count ? { count } : {}) })) } : {}), fx: [
+	id: `m-${m.id}`, name: m.name, source: m.src, page: m.page, npcOnly: true, ...(m.noSpells ? { noSpells: true } : {}), ...(m.type ? { type: m.type } : {}), abilities: Object.fromEntries(Object.entries(m.ab ?? {}).map(([k, v]) => [AB[k], v])), ...(m.dark ? { senses: { darkvision: 18 } } : {}),
+	traits: [{ id: `m-${m.id}-corpo`, name: m.name, summary: summaryOf(m), ...(m.threat ? { threat: { plus: m.threat } } : {}), ...(m.attacks ? { attacks: m.attacks.map(({ name, dice, count }) => ({ name, dice, ...(count ? { count } : {}) })) } : {}), fx: [
+		...(m.fastHeal ? [{ target: "fastHeal", value: m.fastHeal }] : []), ...(m.rm ? [{ target: "rm", value: m.rm }] : []),
 		...(m.ac ? [{ target: "ac", value: m.ac }] : []), ...Object.entries(m.saves ?? {}).map(([k, v]) => ({ target: `save.${k}`, value: v })), ...Object.entries(m.skills ?? {}).map(([k, v]) => ({ target: `skill.${k}`, value: v })),
 		...(m.rd ? [{ target: "rd", value: typeof m.rd[0] === "function" ? "5 + 5 * min(1, floor(@nivel / 4)) + 5 * min(1, floor(@nivel / 10))" : m.rd[0], ...(m.rd[1] ? { unless: m.rd[1] } : {}) }] : []), ...Object.keys(ENERGY).filter((k) => m.re?.all ?? m.re?.[k]).map((k) => ({ target: `re.${k}`, value: typeof m.re.all === "function" ? "5 + 5 * min(1, floor(@nivel / 4)) + 5 * min(1, floor(@nivel / 10))" : m.re.all ?? m.re[k] })),
 		...(m.immune ?? []).map((k) => ({ target: `imm.${k}`, value: 1 })), ...(m.hpLevel || m.noCon ? [{ target: "hp.level", value: m.noCon ? `${m.hpLevel ?? 0} - @con` : m.hpLevel }] : []), ...(m.noCon ? [{ target: "save.fortitude", value: "0 - @con" }] : []),
@@ -81,3 +82,5 @@ function summaryOf(m) {
 	const say = [m.ac && `+${m.ac} na CA`, m.rd && `RD ${typeof m.rd[0] === "function" ? "5, 10 ou 15 pelo nível" : m.rd[0]}${m.rd[1] ? `/${m.rd[1]}` : ""}`, m.re && `resistência a ${m.re.all ? "todas as energias" : Object.keys(m.re).map((k) => ENERGY[k]).join(", ")}`, m.fastHeal && `cura acelerada ${m.fastHeal}`, m.immune && `imune a ${m.immune.map((k) => ENERGY[k] ?? IMM[k]).join(", ")}`, m.noCon && "sem Constituição", m.hpLevel && `${m.hpLevel} PV por nível`].filter(Boolean).join("; ");
 	return say ? `${say[0].toUpperCase()}${say.slice(1)}.` : m.name;
 }
+/** Marcas que o modelo põe na ficha do NPC: morto-vivo não sangra, e cura o fere. */
+export const npcFlags = (id) => (modelById(id)?.type === "mortoVivo" ? { undead: true } : {});

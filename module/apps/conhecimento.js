@@ -3,8 +3,17 @@ import { enhanceA11y } from "../a11y.js";
 import { creatureFromActor, factsOf, falseClue, identify, keyOf, learn } from "../conhecimento.js";
 import { bindBook, bindReveal } from "../conhecimento-ui.js";
 import { attackOf, damageOf } from "../roll20.js";
+import { packNow, vault } from "../notas-mestre.js";
 const { ApplicationV2 } = foundry.applications.api;
 const esc = (t) => foundry.utils.escapeHTML(String(t ?? "")), gmIds = () => game.users.filter((u) => u.isGM).map((u) => u.id);
+const MAP = "mapaDeCriaturas0";
+/** Código público da espécie, sorteado. Qual é qual fica no compêndio do mestre. */
+export async function publicKey(c) {
+	const real = keyOf(c).replace(/[^\w-]/g, "_"), pack = packNow() ?? (await vault()), doc = await pack.getDocument(MAP), had = doc?.flags?.trpg?.known?.[real]; if (had) return had;
+	const key = foundry.utils.randomID();
+	if (doc) await doc.update({ [`flags.trpg.known.${real}`]: key }); else await (CONFIG.JournalEntry?.documentClass ?? foundry.documents.JournalEntry).createDocuments([{ _id: MAP, name: "Criaturas reveladas (não apagar)", flags: { trpg: { known: { [real]: key } } } }], { pack: pack.collection, keepId: true });
+	return key;
+}
 export const known = () => game.settings.get("trpg", "knownCreatures") ?? {};
 const CLASSES = ["dnd5e", "trpg-config-app", "trpg-hazards-app"];
 
@@ -14,15 +23,15 @@ export default class Reveal extends ApplicationV2 {
 	static async open(what, o = {}) {
 		if (!game.user.isGM || !what) return null;
 		await foundry.applications.instances?.get("trpg-reveal")?.close();
-		const app = new Reveal(); app.c = what.documentName === "Actor" ? creatureFromActor(what, attackOf, damageOf) : what; app.more = o; return app.render({ force: true });
+		const app = new Reveal(); app.c = what.documentName === "Actor" ? creatureFromActor(what, attackOf, damageOf) : what; app.more = o; app.key = await publicKey(app.c); return app.render({ force: true });
 	}
 	async _renderHTML() { return ""; }
 	_replaceHTML(_r, content) { if (!content.firstElementChild) content.innerHTML = '<div class="trpg-hz trpg-kn"></div>'; }
 	_onFirstRender(context, options) {
 		super._onFirstRender?.(context, options);
 		const { c } = this, { hint = null, note = "" } = this.more;
-		bindReveal(this.element.querySelector(".trpg-kn"), { c, known: known(), hint, note }, {
-			save: async (ids, look) => { const before = known()[keyOf(c)], next = learn(known(), c, ids, { look }); await game.settings.set("trpg", "knownCreatures", next); await tell(before, next[keyOf(c)]); await this.close(); },
+		bindReveal(this.element.querySelector(".trpg-kn"), { c, key: this.key, known: known(), hint, note }, {
+			save: async (ids, look) => { const before = known()[this.key], next = learn(known(), c, ids, { look, key: this.key }); await game.settings.set("trpg", "knownCreatures", next); await tell(before, next[this.key]); await this.close(); },
 			lie: (text) => foundry.documents.ChatMessage.create({ speaker: { alias: "Conhecimento" }, whisper: [hint.userId, ...gmIds()], content: `<p><i class="fas fa-lightbulb" aria-hidden="true"></i> Você se lembra de algo:</p><p>${esc(text)}</p>` }),
 			fail: (err) => { console.error("TRPG | conhecimento", err); ui.notifications.error("Não consegui gravar. Tente de novo."); },
 		});
@@ -42,11 +51,19 @@ export class GroupBook extends ApplicationV2 {
 	_onFirstRender(context, options) { super._onFirstRender?.(context, options); this.view = bindBook(this.element.querySelector(".trpg-kb"), known); this._hook = Hooks.on("trpgKnown", () => this.view.refresh()); queueMicrotask(() => enhanceA11y(this.element)); }
 	_onClose(options) { super._onClose?.(options); Hooks.off("trpgKnown", this._hook); }
 }
+/** A criatura que este jogador tenta identificar com a rolagem, ou null. */
+function identifying(message, user) {
+	const roll = message.flags?.trpg?.roll; if (roll?.type !== "skill" || !/^con[A-Z]/.test(roll.skillId ?? "") || !user || user.isGM) return null;
+	const aimed = [...(user.targets ?? [])].map((t) => t.actor).filter((a) => a && !a.hasPlayerOwner); return aimed.length === 1 ? aimed[0] : null;
+}
+/** Antes de criar a mensagem: identificar criatura sai às cegas, senão o número entrega se a pista é falsa. */
+export function hideKnowledgeRoll(message, _data, _options, userId) {
+	if (userId === game.user.id && identifying(message, game.user)) message.updateSource({ whisper: gmIds(), blind: true });
+}
 /** Jogador rolou Conhecimento com uma criatura marcada: só o mestre recebe o resultado e o atalho. */
 export async function onKnowledgeRoll(message) {
-	const roll = message.flags?.trpg?.roll, user = message.author; if (!game.users.activeGM?.isSelf || roll?.type !== "skill" || !/^con[A-Z]/.test(roll.skillId ?? "") || !user || user.isGM) return;
-	const aimed = [...(user.targets ?? [])].map((t) => t.actor).filter((a) => a && !a.hasPlayerOwner); if (aimed.length !== 1) return;
-	const a = aimed[0], total = message.rolls?.[0]?.total, { dc, result } = identify(total, Number(a.system.details?.level) || Math.ceil(Number(a.system.details?.cr) || 0)), say = { ok: "passou. Escolha uma informação para revelar.", fail: "falhou. Não se lembra de nada.", wrong: "errou feio: tira uma conclusão errada. Mande uma pista falsa, se quiser." }[result];
+	const user = message.author, a = identifying(message, user); if (!a || !game.users.activeGM?.isSelf) return;
+	const total = message.rolls?.[0]?.total, { dc, result } = identify(total, Number(a.system.details?.level) || Math.ceil(Number(a.system.details?.cr) || 0)), say = { ok: "passou. Escolha uma informação para revelar.", fail: "falhou. Não se lembra de nada.", wrong: "errou feio: tira uma conclusão errada. Mande uma pista falsa, se quiser." }[result];
 	await foundry.documents.ChatMessage.create({ speaker: { alias: "Conhecimento (só o mestre)" }, whisper: gmIds(), content: `<p><strong>${esc(user.name)}</strong> tenta identificar <strong>${esc(a.name)}</strong>: ${total} contra CD ${dc}, ${say}</p>${result === "fail" ? "" : `<button type="button" data-trpg-known="${esc(a.uuid)}" data-user="${esc(user.id)}" data-result="${result}"><i class="fas fa-eye" aria-hidden="true"></i> ${result === "ok" ? "Escolher o que revelar" : "Preparar pista falsa"}</button>`}` });
 }
 export function bindKnown(html) {

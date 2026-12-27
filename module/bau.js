@@ -186,16 +186,23 @@ export const depositItem = (item, qty = Infinity) => locked(async () => {
 	await say(`<strong>${esc(item.actor?.name)}</strong> guarda ${n > 1 ? `${n}× ` : ""}${esc(data.name)}.`);
 });
 
+/** Outros jeitos de atacar com a mesma arma ("Pique (múltiplo)", "Arco Composto (Tiro Rápido) ×2") não são outra arma. */
+export const weaponName = (name) => String(name).replace(/\s*(\((?:múltiplo|tiro [^)]*)\)|×\s*\d+)/gi, "").trim();
+const weaponBase = (name) => weaponName(name).replace(/\s*\([^)]*\)/g, "").toLowerCase().replace(/s\b/g, "");
+/** As cópias de cada arma de uma criatura do livro: [a que vale, ...as outras formas de atacar]. */
+const sameWeapon = (actor, item) => (actor.flags?.trpg?.creature && item.type === "weapon" ? [...actor.items].filter((i) => i.type === "weapon" && i.system.weaponType !== "natural" && weaponBase(i.name) === weaponBase(item.name)) : [item]);
+export const isSpareAttack = (actor, item) => sameWeapon(actor, item)[0] !== item;
 /** Item mágico, pronto ou montado na Forja. */
 export const isEnchanted = (d) => Boolean(d?.flags?.trpg?.magic || num(d?.flags?.trpg?.forged?.sel?.bonus) > 0 || d?.flags?.trpg?.forged?.sel?.poderes?.length);
 /** Recolhe o que o mestre marcou de quem caiu: itens e moedas vão para o baú de uma vez. hide = mágicos chegam sem identificar. */
 export const collectFrom = (actor, ids, { coins = true, hide: secret = true } = {}, lib = null) => locked(async () => {
-	const items = ids.map((id) => actor.items.get(id)).filter(Boolean), purse = coins ? Object.fromEntries(Object.keys(EMPTY.coins).map((k) => [k, Math.max(0, num(actor.system.currency?.[k]))])) : EMPTY.coins;
+	const items = ids.map((id) => actor.items.get(id)).filter((i) => i && !isSpareAttack(actor, i)), gone = [...new Set(items.flatMap((i) => sameWeapon(actor, i)))], purse = coins ? Object.fromEntries(Object.keys(EMPTY.coins).map((k) => [k, Math.max(0, num(actor.system.currency?.[k]))])) : EMPTY.coins;
 	if (!items.length && !coinTotal(purse)) return false;
 	const c = chest(), before = structuredClone(c), names = [], made = [];
 	try {
 		for (const item of items) {
 			let data = item.toObject(); delete data._id;
+			if (actor.flags?.trpg?.creature && data.type === "weapon") data.name = weaponName(data.name);
 			if (data.system.equipped !== undefined) data.system.equipped = false;
 			if (secret && isEnchanted(data) && !data.flags.trpg.unknown) { data = await hide(data, lib); made.push(data.flags.trpg.unknown.id); }
 			names.push(`${num(data.system.quantity) > 1 ? `${num(data.system.quantity)}× ` : ""}${esc(data.name)}`);
@@ -205,7 +212,7 @@ export const collectFrom = (actor, ids, { coins = true, hide: secret = true } = 
 		await save(c);
 		// Moedas antes dos itens: apagar os itens é o último passo, e de uma vez só
 		if (coinTotal(purse)) await actor.update(Object.fromEntries(Object.keys(purse).map((k) => [`system.currency.${k}`, 0])));
-		try { if (items.length) await actor.deleteEmbeddedDocuments("Item", items.map((i) => i.id)); }
+		try { if (items.length) await actor.deleteEmbeddedDocuments("Item", gone.map((i) => i.id)); }
 		catch (err) {
 			if (coinTotal(purse)) await actor.update(Object.fromEntries(Object.entries(purse).map(([k, v]) => [`system.currency.${k}`, v]))).catch(() => { before.coins = addCoins(before.coins, purse); }); // não voltaram para a ficha: ficam no baú
 			throw err;

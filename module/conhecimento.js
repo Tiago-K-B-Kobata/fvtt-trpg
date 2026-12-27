@@ -33,8 +33,8 @@ export function falseClue(c, rnd = Math.random) {
 	const list = [`${c.name}: dizem que ${el} é a fraqueza dele.`, ...(all.includes("medo") ? [] : [`${c.name}: foge ao ouvir metal batendo.`]), `${c.name}: só ataca quem se mexe. Parado, você está seguro.`]; return list[Math.floor(rnd() * list.length)];
 }
 /** Junta o que foi marcado ao que o grupo já sabe; desmarcar esquece. Sem nenhuma informação, a criatura sai do livro do grupo. */
-export function learn(known, c, ids, { name = c.name, look = "", now = Date.now() } = {}) {
-	const facts = Object.fromEntries(factsOf(c).filter((f) => ids.includes(f.id)).map((f) => [f.id, { label: f.label, text: f.text }])), next = { ...known }, key = keyOf(c);
+export function learn(known, c, ids, { name = c.name, look = "", now = Date.now(), key = keyOf(c) } = {}) {
+	const facts = Object.fromEntries(factsOf(c).filter((f) => ids.includes(f.id)).map((f) => [f.id, { label: f.label, text: f.text }])), next = { ...known }; // key: código sem pista do que a criatura é, porque este ajuste chega a todos
 	if (!ids.includes("name") && !look && !Object.keys(facts).length) { delete next[key]; return next; }
 	next[key] = { name: ids.includes("name") ? name.trim() || c.name : "Criatura desconhecida", named: ids.includes("name"), ...(ids.includes("name") && c.img ? { img: c.img } : {}), look: look.trim().slice(0, 600), facts, t: now }; return next;
 }

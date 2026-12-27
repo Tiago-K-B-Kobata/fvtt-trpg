@@ -1,5 +1,5 @@
 import { enhanceA11y } from "../a11y.js";
-import { askChest, askCollect, chest, chestFree, dropItem, giveCoins, heirs, identifyInChest, isEnchanted, peek, setCoins, storeEntries } from "../bau.js";
+import { askChest, askCollect, chest, chestFree, dropItem, giveCoins, heirs, identifyInChest, isEnchanted, isSpareAttack, peek, setCoins, storeEntries, weaponName } from "../bau.js";
 import { bindTreasure, newState } from "../tesouro-ui.js";
 import { catalogOf, rerollEntry, rollTreasure } from "../tesouro.js";
 import { userTargets } from "../target-results.js";
@@ -33,7 +33,7 @@ export function fallenNow() {
 	for (const t of [...(canvas?.tokens?.placeables ?? [])]) {
 		const a = t.actor; if (!a || a.hasPlayerOwner || out.has(a.uuid)) continue;
 		if (!aimed.has(a) && !(Number(a.system.attributes?.hp?.max) > 0 && Number(a.system.attributes.hp.value) <= 0)) continue;
-		const items = a.items.filter((i) => ["weapon", "equipment", "consumable", "tool", "loot", "backpack"].includes(i.type) && i.system.weaponType !== "natural" && !i.flags?.trpg?.form).map((i) => ({ id: i.id, name: i.name, qty: Number(i.system.quantity) || 1, magic: isEnchanted(i) }));
+		const items = a.items.filter((i) => ["weapon", "equipment", "consumable", "tool", "loot", "backpack"].includes(i.type) && i.system.weaponType !== "natural" && !i.flags?.trpg?.form && !isSpareAttack(a, i)).map((i) => ({ id: i.id, name: a.flags?.trpg?.creature && i.type === "weapon" ? weaponName(i.name) : i.name, qty: Number(i.system.quantity) || 1, magic: isEnchanted(i) }));
 		const coins = Object.fromEntries(["pp", "gp", "sp", "cp"].map((k) => [k, Math.max(0, Number(a.system.currency?.[k]) || 0)]));
 		if (items.length || Object.values(coins).some(Boolean)) out.set(a.uuid, { uuid: a.uuid, name: t.document?.name ?? a.name, items, coins });
 	}

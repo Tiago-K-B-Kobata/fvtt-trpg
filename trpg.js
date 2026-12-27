@@ -9,7 +9,7 @@
  */
 
 // Import Modules
-import Reveal, { bindKnown, GroupBook, onKnowledgeRoll } from "./module/apps/conhecimento.js";
+import Reveal, { bindKnown, GroupBook, hideKnowledgeRoll, onKnowledgeRoll } from "./module/apps/conhecimento.js";
 import { forgetNotes } from "./module/notas-mestre.js";
 import Treasure from "./module/apps/tesouro.js";
 import Automations from "./module/apps/automacoes.js";
@@ -433,4 +433,5 @@ Hooks.on("renderActorDirectory", (app, html) => {
 // Esconder a vida ou mudar a permissão refaz a barra na hora
 Hooks.on("updateActor", (actor, changed) => { if (changed.ownership || "hideHp" in (changed.flags?.trpg ?? {})) for (const t of actor.getActiveTokens()) t.drawBars(); });
 Hooks.on("deleteActor", (actor) => void forgetNotes(actor).catch((err) => console.error("TRPG | notas do mestre", err)));
+Hooks.on("preCreateChatMessage", hideKnowledgeRoll);
 Hooks.on("createChatMessage", (message) => void onKnowledgeRoll(message).catch((err) => console.error("TRPG | conhecimento", err)));
