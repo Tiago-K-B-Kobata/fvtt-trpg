@@ -12,7 +12,7 @@ const money = (v) => `${(Math.round(num(v) * 100) / 100).toLocaleString("pt-BR")
 const FOUND = 40; // achados mostrados na busca
 const SIZE_LABEL = { ...SIZES, med: "Média" };
 
-export const newState = (gm = true) => ({ tab: gm ? "roll" : "chest", foes: [{ name: "", nd: 1, count: 1, kind: "padrao" }], list: [], rolled: false, hide: true, q: "", shares: {}, to: {}, put: {} });
+export const newState = (gm = true) => ({ tab: gm ? "roll" : "chest", foes: [{ name: "", nd: 1, count: 1, kind: "padrao" }], list: [], rolled: false, hide: true, q: "", shares: {}, to: {}, put: {}, loot: { who: "", off: [], hide: true } });
 
 export { isMagicRef };
 const sized = (e) => e.kind === "item" && e.ref.src === "forja";
@@ -100,13 +100,21 @@ function putHTML(s, { gm, heirs, free }) {
 	const opts = (l, v, n) => l.map((x) => `<option value="${esc(x.uuid)}"${x.uuid === v ? " selected" : ""}>${esc(n(x))}</option>`).join("");
 	return `<div class="trpg-loot-put"><span>Guardar no baú</span>${who.length > 1 ? `<select data-tr-put="who" aria-label="De quem">${opts(who, h.uuid, (x) => x.name)}</select>` : ""}<select data-tr-put="what" aria-label="Item">${opts(h.items, it.uuid, (x) => (x.qty > 1 ? `${x.name} (${x.qty})` : x.name))}</select>${it.qty > 1 ? `<input type="number" min="1" max="${it.qty}" value="${esc(s.put.qty ?? it.qty)}" data-tr-put="qty" aria-label="Quantos guardar">` : ""}<button type="button" data-tr-deposit>${icon("fa-box-open")} Guardar</button></div>`;
 }
+/** Mestre: o que carregava quem caiu (ou quem está marcado). Tudo vem marcado; tire o que quebrou. */
+function fallenHTML(s, { gm, fallen = [] }) {
+	if (!gm || !fallen.length) return "";
+	const f = fallen.find((x) => x.uuid === s.loot.who), off = new Set(s.loot.off), coins = f && coinTotal(f.coins);
+	return `<section class="trpg-loot-fallen"><h3>Recolher de quem caiu</h3><div class="trpg-loot-who">${fallen.map((x) => `<button type="button" data-tr-fallen="${esc(x.uuid)}" aria-expanded="${x === f}">${esc(x.name)} <small>${x.items.length + (coinTotal(x.coins) ? 1 : 0)}</small></button>`).join("")}</div>
+		${f ? `<ul>${f.items.map((i) => `<li><label><input type="checkbox" data-tr-loot="${esc(i.id)}"${off.has(i.id) ? "" : " checked"}> <span>${i.qty > 1 ? `${i.qty}× ` : ""}${esc(i.name)}${i.magic ? ` <em title="Item mágico">${icon("fa-wand-sparkles")}</em>` : ""}</span></label></li>`).join("")}${coins ? `<li><label><input type="checkbox" data-tr-loot="coins"${off.has("coins") ? "" : " checked"}> <span>${coinText(f.coins)}</span></label></li>` : ""}</ul>
+		<footer>${f.items.some((i) => i.magic) ? `<label><input type="checkbox" data-tr-loothide${s.loot.hide ? " checked" : ""}> <span>Mágicos vão sem identificar</span></label>` : ""}<button type="button" class="is-main" data-tr-collect${f.items.some((i) => !off.has(i.id)) || (coins && !off.has("coins")) ? "" : " disabled"}>${icon("fa-box-open")} Mandar para o baú</button></footer>` : ""}</section>`;
+}
 export function chestHTML(s, c, ctx) {
 	const { gm, heirs, free } = ctx;
 	const coins = Object.keys(COINS).map((k) => `<label><span class="coin-badge ${k}">${COINS[k][0]}</span>${gm ? `<input type="number" min="0" data-tr-coin="${k}" value="${num(c.coins[k])}">` : `<b>${num(c.coins[k]).toLocaleString("pt-BR")}</b>`}</label>`).join("");
 	const split = gm && coinTotal(c.coins) ? `<div class="trpg-loot-split">${heirs.length ? `<ul>${heirs.map((h) => `<li data-tr-heir="${esc(h.uuid)}"><span>${esc(h.name)}</span><input type="text" inputmode="decimal" data-tr-share value="${esc(s.shares[h.uuid] ?? "")}" placeholder="0" aria-label="TO para ${esc(h.name)}"><span>TO</span><button type="button" data-tr-rest title="Dar a ${esc(h.name)} tudo o que falta dividir">Resto</button></li>`).join("")}</ul>
 		<footer><p data-tr-left>${shareText(s, c, heirs)}</p><button type="button" data-tr-even>Dividir igual</button><button type="button" class="is-main" data-tr-pay${typed(s, heirs) && typed(s, heirs) <= coinTotal(c.coins) ? "" : " disabled"}>${icon("fa-coins")} Entregar as moedas</button></footer>` : `<p class="trpg-loot-empty">Nenhum personagem de jogador neste mundo ainda.</p>`}</div>` : "";
 	const items = c.items.length ? `<ul class="trpg-loot-items">${c.items.map((x) => chestRow(x, s, ctx)).join("")}</ul>` : `<p class="trpg-loot-empty">Nenhum item guardado.</p>`;
-	return `<div class="trpg-loot-chest"><section><h3>Moedas</h3><div class="trpg-loot-coins">${coins}</div>${split}</section>
+	return `<div class="trpg-loot-chest">${fallenHTML(s, ctx)}<section><h3>Moedas</h3><div class="trpg-loot-coins">${coins}</div>${split}</section>
 		<section><h3>Itens</h3>${gm ? "" : `<p class="trpg-loot-hint">${free ? "Pegue o que for seu: o chat avisa o grupo." : "O mestre entrega os itens e divide as moedas."}</p>`}${items}${putHTML(s, ctx)}</section></div>`;
 }
 
@@ -144,6 +152,8 @@ export function bindTreasure(root, s, ctx, on) {
 		else if ("trDel" in d) { s.list.splice(idx(b, "[data-tr-row]", "trRow"), 1); draw(); }
 		else if (d.trAdd) { const x = ctx().catalog.find((c) => c.id === d.trAdd); s.list.push(mark({ kind: "item", ref: structuredClone(x.ref), qty: 1, byHand: true })); draw(); $(".trpg-loot-list").lastElementChild.scrollIntoView({ block: "nearest" }); $("[data-tr-search]").focus(); }
 		else if ("trDeposit" in d) void busy(b, async () => { const box = b.closest(".trpg-loot-put"); const what = box.querySelector('[data-tr-put="what"]').value; const qty = num(box.querySelector('[data-tr-put="qty"]')?.value) || 1; s.put = { who: s.put.who }; await on.deposit(what, qty); });
+		else if (d.trFallen) { s.loot = { ...s.loot, who: s.loot.who === d.trFallen ? "" : d.trFallen, off: [] }; draw(); $(`[data-tr-fallen="${CSS.escape(d.trFallen)}"]`)?.focus(); }
+		else if ("trCollect" in d) void busy(b, async () => { const f = ctx().fallen.find((x) => x.uuid === s.loot.who), off = new Set(s.loot.off); if (await on.collect(f.uuid, f.items.map((i) => i.id).filter((id) => !off.has(id)), { coins: !off.has("coins"), hide: s.loot.hide })) s.loot = { ...s.loot, who: "", off: [] }; draw(); });
 		else if ("trStore" in d) void busy(b, async () => { if (await on.store(s)) { s.list = []; s.rolled = false; s.tab = "chest"; } draw(); });
 		else if ("trRest" in d) { const c = ctx(); const uuid = b.closest("[data-tr-heir]").dataset.trHeir; const others = typed({ shares: { ...s.shares, [uuid]: 0 } }, c.heirs); s.shares[uuid] = String(Math.max(0, Math.round((coinTotal(c.chest.coins) - others) * 100) / 100)).replace(".", ","); draw(); }
 		else if ("trEven" in d) { const c = ctx(); const { each } = splitCoins(c.chest.coins, c.heirs.length); for (const h of c.heirs) s.shares[h.uuid] = String(each).replace(".", ","); draw(); }
@@ -169,6 +179,8 @@ export function bindTreasure(root, s, ctx, on) {
 	});
 	root.addEventListener("change", (ev) => {
 		const t = ev.target;
+		if (t.dataset.trLoot) { const id = t.dataset.trLoot; s.loot.off = t.checked ? s.loot.off.filter((x) => x !== id) : [...s.loot.off, id]; draw(); $(`[data-tr-loot="${CSS.escape(id)}"]`)?.focus(); }
+		if ("trLoothide" in t.dataset) s.loot.hide = t.checked;
 		if ("trSize" in t.dataset) { s.list[idx(t, "[data-tr-row]", "trRow")].size = t.value; draw(); }
 		if (t.dataset.trPut) { s.put = t.dataset.trPut === "who" ? { who: t.value } : t.dataset.trPut === "what" ? { who: s.put.who, what: t.value } : { ...s.put, qty: t.value }; if (t.dataset.trPut !== "qty") draw(); }
 		if (t.dataset.trCoin) void on.coins({ ...ctx().chest.coins, [t.dataset.trCoin]: t.value });

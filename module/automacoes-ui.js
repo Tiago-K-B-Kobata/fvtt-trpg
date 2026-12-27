@@ -1,7 +1,7 @@
 /** Tela "Automações": tudo o que o sistema faz sozinho, com liga/desliga. Só HTML e DOM (a janela real e o preview usam). */
 export const GROUPS = [
 	["Combate", ["autoWeaponDamage", "criticalMode", "autoVersus", "autoPosition", "autoAuras", "moveColors", "trackActions", "castFlatFooted", "groupInitiative", "initiativeDexTiebreaker"]],
-	["Ferimentos", ["autoVitals", "bleeding", "dotAutoApply", "fastHealing", "fastHealingCap"]],
+	["Ferimentos", ["autoBars", "enemyHp", "autoVitals", "bleeding", "dotAutoApply", "fastHealing", "fastHealingCap"]],
 	["Regras do personagem", ["loadPenalty", "currencyWeight", "magicLimit", "actionPoints", "xpTable", "disableExperienceTracking"]],
 	["Livros da mesa", ["bookTalentos", "bookPrestigio", "bookClasses", "bookRacas", "bookBestiario2", "bookItens", "drawbacks"]],
 	["Mesa", ["lockSheets", "chestFree", "autoDiary"]],

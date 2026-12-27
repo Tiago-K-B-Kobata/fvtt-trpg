@@ -1,8 +1,18 @@
+import { healthWord, hpView } from "./vida-token.js";
+
+const setting = (key, def) => { try { return game.settings.get("trpg", key); } catch { return def; } };
+
 /**
  * Extend the base TokenDocument class to implement system-specific HP bar logic.
  * @extends {TokenDocument}
  */
 export class TokenDocument5e extends foundry.documents.TokenDocument {
+	/** Barra automática: vale na tela, inclusive para tokens antigos; nada é gravado no token. */
+	prepareBaseData() {
+		super.prepareBaseData();
+		if (this.displayBars === CONST.TOKEN_DISPLAY_MODES.NONE && setting("autoBars", true)) this.displayBars = CONST.TOKEN_DISPLAY_MODES.ALWAYS;
+	}
+
 	/** @inheritdoc */
 	getBarAttribute(barName, options={}) {
 		const data = super.getBarAttribute(barName, options);
@@ -28,8 +38,29 @@ export class TokenDocument5e extends foundry.documents.TokenDocument {
 export class Token5e extends foundry.canvas.placeables.Token {
 	/** @inheritdoc */
 	_drawBar(number, bar, data) {
-		if (data.attribute === "attributes.hp") return this._drawHPBar(number, bar, data);
-		return super._drawBar(number, bar, data);
+		const actor = this.document.actor, full = game.user.isGM || Boolean(actor?.testUserPermission(game.user, "OBSERVER"));
+		if (data.attribute !== "attributes.hp") return full ? super._drawBar(number, bar, data) : void bar.clear(); // os PM do inimigo não aparecem
+		const view = hpView({ mode: setting("enemyHp", "bar"), full, hero: actor.type === "character" && actor.hasPlayerOwner, hidden: Boolean(actor.flags?.trpg?.hideHp) });
+		if (view.bar) this._drawHPBar(number, bar, data);
+		else { bar.clear(); bar.position.set(0, number === 0 ? this.h : 0); }
+		this._drawHPLabel(number, bar, view);
+	}
+
+	/** Palavra (Ferido…) ou PV exatos junto da barra. */
+	_drawHPLabel(number, bar, view) {
+		const hp = this.document.actor.system.attributes.hp;
+		const text = view.word ? healthWord(hp) : view.number ? `${(Number(hp.value) || 0) + (Number(hp.temp) || 0)}/${(Number(hp.max) || 0) + (Number(hp.tempmax) || 0)}` : "";
+		let label = bar.trpgLabel;
+		if (!text) { if (label) label.visible = false; return; }
+		if (!label || label.destroyed) {
+			const style = CONFIG.canvasTextStyle.clone();
+			label = bar.trpgLabel = bar.addChild(new foundry.canvas.containers.PreciseText("", style));
+			label.anchor.set(0.5, number === 0 ? 1 : 0);
+		}
+		label.style.fontSize = Math.max(14, Math.round(canvas.dimensions.size / 6));
+		label.text = text;
+		label.visible = true;
+		label.position.set(this.w / 2, number === 0 ? -2 : Math.max(canvas.dimensions.size / 12, 8) + 2);
 	}
 
 	/* -------------------------------------------- */

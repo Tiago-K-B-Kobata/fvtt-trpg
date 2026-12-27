@@ -87,7 +87,7 @@ export const textOf = (e) => e.text || TEXT[e.k]?.(e) || "";
 export function foesOf(combatants) {
 	const count = new Map();
 	for (const c of combatants) {
-		if (c.hidden || !c.actor || c.actor.type === "character" || num(c.token?.disposition) > 0) continue;
+		if (c.hidden || !c.actor || (c.actor.type === "character" && !c.actor.flags?.trpg?.npc) || num(c.token?.disposition) > 0) continue;
 		const name = String(c.name ?? "").replace(/\s*\(\d+\)$/, "");
 		count.set(name, (count.get(name) ?? 0) + 1);
 	}
@@ -177,7 +177,7 @@ export function combatEnded(combat, _options, userId) {
 /* ---- O que a pessoa faz na ficha ---- */
 
 const MAX_TEXT = 2000;
-export const writeNote = (actor, text) => { const t = String(text).trim().slice(0, MAX_TEXT); return t ? actor.update({ [`flags.trpg.diary.${foundry.utils.randomID()}`]: { t: Date.now(), k: "note", text: t } }, { trpgDiary: false }) : null; };
+export const writeNote = (actor, text, id = foundry.utils.randomID()) => { const t = String(text).trim().slice(0, MAX_TEXT); return t ? actor.update({ [`flags.trpg.diary.${id}`]: { t: Date.now(), k: "note", text: t } }, { trpgDiary: false }) : null; };
 /** Texto vazio volta ao automático; nota vazia não grava. */
 export const rewrite = (actor, id, text) => { const e = actor.flags?.trpg?.diary?.[id]; const t = String(text).trim().slice(0, MAX_TEXT); return !e || (e.k === "note" && !t) ? null : actor.update({ [`flags.trpg.diary.${id}.text`]: t === textOf({ ...e, text: "" }) ? "" : t }, { trpgDiary: false }); };
 export const erase = (actor, id) => actor.update({ [`flags.trpg.diary.-=${id}`]: null }, { trpgDiary: false });

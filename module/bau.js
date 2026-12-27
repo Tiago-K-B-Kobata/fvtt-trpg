@@ -18,7 +18,8 @@ export const chestFree = () => { try { return game.settings.get("trpg", "chestFr
 /** Uma mudança por vez: dois cliques não gravam por cima um do outro. */
 const queue = {};
 const locked = (fn) => withSpendLock(queue, fn);
-const say = (content) => foundry.documents.ChatMessage.create({ speaker: { alias: "Baú do grupo" }, content: `<p><i class="fas fa-box-open" aria-hidden="true"></i> ${content}</p>` });
+/** Só avisa: a entrega já foi gravada, então falha aqui não vira erro dela. */
+const say = async (content) => foundry.documents.ChatMessage.create({ speaker: { alias: "Baú do grupo" }, content: `<p><i class="fas fa-box-open" aria-hidden="true"></i> ${content}</p>` }).catch((err) => console.error("TRPG | aviso do baú", err));
 /** Personagens que recebem: os dos jogadores. */
 export const heirs = () => [...(game.actors ?? [])].filter((a) => a.type === "character" && a.hasPlayerOwner && !a.flags?.trpg?.ally?.of).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -185,19 +186,62 @@ export const depositItem = (item, qty = Infinity) => locked(async () => {
 	await say(`<strong>${esc(item.actor?.name)}</strong> guarda ${n > 1 ? `${n}× ` : ""}${esc(data.name)}.`);
 });
 
+/** Outros jeitos de atacar com a mesma arma ("Pique (múltiplo)", "Arco Composto (Tiro Rápido) ×2") não são outra arma. */
+export const weaponName = (name) => String(name).replace(/\s*(\((?:múltiplo|tiro [^)]*)\)|×\s*\d+)/gi, "").trim();
+const weaponBase = (name) => weaponName(name).replace(/\s*\([^)]*\)/g, "").toLowerCase().replace(/s\b/g, "");
+/** As cópias de cada arma de uma criatura do livro: [a que vale, ...as outras formas de atacar]. */
+const sameWeapon = (actor, item) => (actor.flags?.trpg?.creature && item.type === "weapon" ? [...actor.items].filter((i) => i.type === "weapon" && i.system.weaponType !== "natural" && weaponBase(i.name) === weaponBase(item.name)) : [item]);
+export const isSpareAttack = (actor, item) => sameWeapon(actor, item)[0] !== item;
+/** Item mágico, pronto ou montado na Forja. */
+export const isEnchanted = (d) => Boolean(d?.flags?.trpg?.magic || num(d?.flags?.trpg?.forged?.sel?.bonus) > 0 || d?.flags?.trpg?.forged?.sel?.poderes?.length);
+/** Recolhe o que o mestre marcou de quem caiu: itens e moedas vão para o baú de uma vez. hide = mágicos chegam sem identificar. */
+export const collectFrom = (actor, ids, { coins = true, hide: secret = true } = {}, lib = null) => locked(async () => {
+	const items = ids.map((id) => actor.items.get(id)).filter((i) => i && !isSpareAttack(actor, i)), gone = [...new Set(items.flatMap((i) => sameWeapon(actor, i)))], purse = coins ? Object.fromEntries(Object.keys(EMPTY.coins).map((k) => [k, Math.max(0, num(actor.system.currency?.[k]))])) : EMPTY.coins;
+	if (!items.length && !coinTotal(purse)) return false;
+	const c = chest(), before = structuredClone(c), names = [], made = [];
+	try {
+		for (const item of items) {
+			let data = item.toObject(); delete data._id; delete data.system.proficient; // quem receber usa a própria proficiência
+			if (actor.flags?.trpg?.creature && data.type === "weapon") data.name = weaponName(data.name);
+			if (data.system.equipped !== undefined) data.system.equipped = false;
+			if (secret && isEnchanted(data) && !data.flags.trpg.unknown) { data = await hide(data, lib); made.push(data.flags.trpg.unknown.id); }
+			names.push(`${num(data.system.quantity) > 1 ? `${num(data.system.quantity)}× ` : ""}${esc(data.name)}`);
+			putItem(c, data);
+		}
+		c.coins = addCoins(c.coins, purse);
+		await save(c);
+		// Moedas antes dos itens: apagar os itens é o último passo, e de uma vez só
+		if (coinTotal(purse)) await actor.update(Object.fromEntries(Object.keys(purse).map((k) => [`system.currency.${k}`, 0])));
+		try { if (items.length) await actor.deleteEmbeddedDocuments("Item", gone.map((i) => i.id)); }
+		catch (err) {
+			if (coinTotal(purse)) await actor.update(Object.fromEntries(Object.entries(purse).map(([k, v]) => [`system.currency.${k}`, v]))).catch(() => { before.coins = addCoins(before.coins, purse); }); // não voltaram para a ficha: ficam no baú
+			throw err;
+		}
+	} catch (err) { await save(before); for (const id of made) await forget(id); throw err; } // não saiu da ficha: não fica em dobro
+	await say(`Recolhido de <strong>${esc(actor.name)}</strong>: ${[...names, ...(coinTotal(purse) ? [coinText(purse)] : [])].join(", ")}.`);
+	return true;
+});
+
 /* ---- Pedidos do jogador ---- */
 
+/** Recolher com dois mestres conectados: só o principal executa, para nada entrar em dobro. */
+export async function askCollect(actor, ids, o = {}, lib = null) {
+	const gm = game.users.activeGM; if (!gm || gm.isSelf) return collectFrom(actor, ids, o, lib);
+	game.socket.emit(SOCKET, { type: "chest", op: "collect", uuid: actor.uuid, ids, o, userId: game.user.id }, { recipients: [gm.id] });
+	return true;
+}
 /** Pegar ou guardar: o mestre faz direto; o jogador pede ao mestre conectado. */
 export async function askChest(op, data) {
-	if (game.user.isGM) return onChestSocket({ op, ...data, userId: game.user.id });
-	if (!chestFree()) return void ui.notifications.warn("Quem entrega o que está no baú é o mestre.");
+	if (game.user.isGM && (!game.users.activeGM || game.users.activeGM.isSelf)) return onChestSocket({ op, ...data, userId: game.user.id }); // com dois mestres, só o principal grava
+	if (!game.user.isGM && !chestFree()) return void ui.notifications.warn("Quem entrega o que está no baú é o mestre.");
 	const gm = game.users.activeGM;
 	if (!gm) return void ui.notifications.warn("É preciso um mestre conectado para mexer no baú.");
 	game.socket.emit(SOCKET, { type: "chest", op, ...data, userId: game.user.id }, { recipients: [gm.id] });
 }
-export async function onChestSocket({ op, id, uuid, qty, userId }) {
+export async function onChestSocket({ op, id, uuid, qty, ids, o, userId }) {
 	const user = game.users.get(userId);
 	const doc = await fromUuid(uuid);
+	if (op === "collect") return user?.isGM && doc ? collectFrom(doc, ids ?? [], o, await (await import("./apps/wizard.js")).loadLibrary()) : null;
 	const actor = op === "deposit" ? doc?.actor : doc;
 	if (!user || !actor || !(user.isGM || (chestFree() && actor.testUserPermission?.(user, "OWNER")))) return null;
 	return op === "deposit" ? depositItem(doc, qty) : giveItem(id, uuid, qty);

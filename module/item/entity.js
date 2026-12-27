@@ -156,6 +156,7 @@ export default class Item5e extends foundry.documents.Item {
 	 * @type {"prepared"|"spontaneous"}
 	 */
 	get castingMode() {
+		if (this.actor?.flags?.trpg?.npc) return "spontaneous"; // NPC do gerador: o mestre não prepara magia por magia
 		const own = this.getFlag("trpg", "castingMode");
 		const cls = classCastingMode(this.spellClass);
 		if (cls === "prepared" || cls === "spontaneous") return cls;

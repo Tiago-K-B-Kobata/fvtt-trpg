@@ -12,7 +12,7 @@ const { spells } = json("acervo-magias.json");
 const { creatures } = json("livros/basico-criaturas.json");
 const { acervoItemData } = await import("../module/acervo.js");
 
-const reg = new Map(); const chat = []; let made = []; let n = 0;
+const reg = new Map(); const chat = [], whispers = []; let made = []; let n = 0;
 const player = { id: "p", isGM: false }, gm = { id: "gm", isGM: true, isSelf: true };
 function setup() {
 	reg.clear(); chat.length = 0; made = []; notes.length = 0;
@@ -26,9 +26,9 @@ function setup() {
 	game.user = gm; game.users = Object.assign([gm, player], { activeGM: gm, get: (id) => [gm, player].find((u) => u.id === id) });
 	game.actors = Object.assign([], { get: () => caster }); game.folders = []; game.combat = null;
 	foundry.documents.Folder = { create: async (d) => ({ id: "f", ...d }) };
-	foundry.documents.ChatMessage = { create: async (d) => chat.push(d.content), getSpeaker: () => ({}) };
+	foundry.documents.ChatMessage = { create: async (d) => (whispers.push(d.whisper), chat.push(d.content)), getSpeaker: () => ({}) };
 	foundry.utils.escapeHTML ??= (s) => s; foundry.utils.deepClone ??= structuredClone;
-	const Doc = function (d) { const a = makeActor({ classes: [], items: d.items.map((i, k) => ({ ...structuredClone(i), id: `i${k}` })), flags: d.flags.trpg, level: 5 }); return a; };
+	const Doc = function (d) { const a = makeActor({ type: d.type, classes: [], items: d.items.map((i, k) => ({ ...structuredClone(i), id: `i${k}` })), flags: d.flags.trpg, level: 5 }); return a; };
 	Doc.create = async (d) => { const a = { ...d, getTokenDocument: async (o) => ({ toObject: () => o }) }; made.push(a); game.actors.push(a); return a; };
 	CONFIG.Actor = { documentClass: Doc };
 	return { scene, caster };
@@ -87,4 +87,13 @@ test("toda criatura citada nas magias e nos poderes existe", () => {
 	const ids = new Set(creatures.map((c) => c.id));
 	const all = [...spells.map((s) => s.effect?.summon), ...creatures.flatMap((c) => c.specials.map((s) => s.summon))].filter(Boolean);
 	assert.equal(all.length, 16 + 2); for (const s of all) for (const o of s.options) assert.ok(ids.has(o.id), o.id);
+});
+
+test("a GM's summon keeps HP and AC out of public chat; a player's stays public", async () => {
+	const { caster } = setup(); caster.hasPlayerOwner = true; whispers.length = 0; await I.requestSummon(item(caster, "Invocar Monstro III")); assert.equal(whispers.at(-1), undefined);
+	const foe = setup().caster; foe.hasPlayerOwner = false; await I.requestSummon(item(foe, "Invocar Monstro III")); assert.deepEqual(whispers.at(-1), ["gm"]);
+});
+test("if the duration effect fails, the summoned tokens do not stay on the map", async () => {
+	const { scene, caster } = setup(); caster.createEmbeddedDocuments = async () => { throw new Error("rede"); }; scene.deleteEmbeddedDocuments = async (_t, ids) => { scene.tokens = scene.tokens.filter((t) => !ids.includes(t.id)); };
+	await I.requestSummon(item(caster, "Invocar Monstro III")).catch(() => {}); assert.equal(scene.tokens.length, 1);
 });

@@ -59,7 +59,7 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 	/* -------------------------------------------- */
 
 	/** @override */
-	static DEFAULT_OPTIONS = { classes: ["dnd5e", "sheet", "actor", "trpg-modern"], form: { submitOnChange: true }, actions: { openRules: () => void import("../../apps/consulta.js").then((m) => m.default.open()), openLook: function () { void import("../../apps/aparencia.js").then((m) => m.default.open(this.actor)); }, editImage: onEditImage, exportSheet() { exportSheet(this.actor); }, importSheet() { return openImport(this.actor); } } };
+	static DEFAULT_OPTIONS = { classes: ["dnd5e", "sheet", "actor", "trpg-modern"], form: { submitOnChange: true }, actions: { openKnown: () => void game.trpg.openKnown(), revealCreature() { void game.trpg.reveal(this.actor); }, openRules: () => void import("../../apps/consulta.js").then((m) => m.default.open()), openLook: function () { void import("../../apps/aparencia.js").then((m) => m.default.open(this.actor)); }, editImage: onEditImage, exportSheet() { exportSheet(this.actor); }, importSheet() { return openImport(this.actor); } } };
 	static PARTS = {
 		sheet: {
 			template: "systems/trpg/templates/sheet-body.html",
@@ -83,6 +83,7 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 		const mine = !this.actor.isOwner ? [] : [
 			{ icon: "fas fa-palette", label: "Aparência e falas", action: "openLook" },
 			{ icon: "fas fa-book-open", label: "Consulta rápida", action: "openRules" },
+			...(this.actor.hasPlayerOwner ? [{ icon: "fas fa-book-skull", label: "Bestiário do grupo", action: "openKnown" }] : game.user.isGM ? [{ icon: "fas fa-eye", label: "Revelar ao grupo", action: "revealCreature" }] : []),
 			{ icon: "fas fa-file-export", label: "Exportar ficha", action: "exportSheet" },
 			...(this.actor.isToken ? [] : [{ icon: "fas fa-file-import", label: "Importar ficha", action: "importSheet" }]),
 		];
@@ -159,6 +160,7 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 			options: this.options,
 			editable: this.isEditable,
 			canBuildSpell: game.user.isGM,
+			isGeneratedNpc: game.user.isGM && Boolean(this.actor.flags?.trpg?.npc),
 			cssClass: isOwner ? "editable" : "locked",
 			isCharacter: this.actor.type === "character",
 			isNPC: this.actor.type === "npc",
@@ -1490,7 +1492,7 @@ export default class ActorSheet5e extends foundry.applications.api.HandlebarsApp
 		const book = source.flags?.trpg?.compendio ? await (await import("../../apps/compendio.js")).dropFromBook(this.actor, source) : null;
 		if (book === true) return null; // o assistente cuida, ou não cabe nesta ficha
 		const [created] = await this._onDropItemCreate(book?.item ?? source, event);
-		if (created) await book?.after?.();
+		if (created) await book?.after?.(created);
 		return created ?? null;
 	}
 

@@ -118,9 +118,9 @@ for (const mode of [undefined, "gm", "blind", "self"]) test(`jogador que ataca n
 	created.length = 0; sent.length = 0;
 	game.user.targets = new Set([tgt("Goblin", 17)]);
 	await T.postAttackTargets(sword, roll({ messageMode: mode }), 20);
-	assert.ok(created.length >= 1);
+	assert.equal(created.length >= 1, mode !== "blind", "às cegas, quem publica o resultado é o mestre"); // o autor leria o próprio cartão
 	assert.ok(!created.some((m) => m.author === "p1" && m.content.includes("CA 17")), "o autor do sussurro vê a CA");
-	assert.equal(sent.length, mode === "self" ? 0 : 1, "só eu: nem o mestre recebe");
+	assert.equal(sent.length, { self: 0, blind: 2 }[mode] ?? 1, "só eu: nem o mestre recebe");
 	if (sent.length) assert.equal(sent[0][0], "system.trpg");
 });
 

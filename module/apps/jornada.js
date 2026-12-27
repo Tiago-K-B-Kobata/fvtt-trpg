@@ -7,8 +7,14 @@ import { DEFAULT_EVENTS, LIVING, WEATHER, payFrom, readEvents, rollEvent, rollWe
 const { ApplicationV2 } = foundry.applications.api;
 const ID = "trpg-journey";
 const esc = (t) => foundry.utils.escapeHTML(String(t ?? ""));
-const load = () => ({ ...emptyJourney(), ...(game.settings.get("trpg", "journey") ?? {}) });
-const save = (j) => game.settings.set("trpg", "journey", j);
+/** O ajuste do mundo chega a todos: nele só vai o que a ficha usa. Eventos, resultados e testes ficam no usuário do mestre. */
+const SHARED = ["weather", "active", "region", "km", "done", "rough", "road", "run", "lost", "day"];
+export const load = () => ({ ...emptyJourney(), ...(game.settings.get("trpg", "journey") ?? {}), ...(game.settings.get("trpg", "journeyNotes") ?? {}) });
+export async function save(j) {
+	const shared = Object.fromEntries(Object.entries(j).filter(([k]) => SHARED.includes(k))), mine = Object.fromEntries(Object.entries(j).filter(([k]) => !SHARED.includes(k)));
+	await game.settings.set("trpg", "journeyNotes", mine);
+	return game.settings.set("trpg", "journey", shared);
+}
 const say = (content, whisper = false) => foundry.documents.ChatMessage.create({ speaker: { alias: "Jornada" }, content, ...(whisper ? { whisper: game.users.filter((u) => u.isGM).map((u) => u.id) } : {}) });
 const d100 = async () => (await new foundry.dice.Roll("1d100").evaluate()).total;
 const worth = (c = {}) => (Number(c.pp) || 0) * 1000 + (Number(c.gp) || 0) * 100 + (Number(c.sp) || 0) * 10 + (Number(c.cp) || 0);

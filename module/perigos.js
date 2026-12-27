@@ -119,11 +119,15 @@ async function saveFor(actor, { type, dc, against = [], bonus = 0 }) {
 	return { success: o.success, text: `${SAVES[type]} ${r.total} (${r.formula}; d20: ${d20})`, vs: `contra CD ${dc}`, label: SAVES[type] };
 }
 
-const rowOf = (t, o) => ({ name: t.name, img: t.document?.texture?.src || t.actor.img, outcomeIcon: o.good ? "fa-shield-halved" : "fa-xmark", cls: o.good ? "is-good" : "is-bad", rollText: "", ...o });
+const rowOf = (t, o) => ({ veiled: t.document?.hidden ? t.actor.uuid : "", name: t.name, img: t.document?.texture?.src || t.actor.img, outcomeIcon: o.good ? "fa-shield-halved" : "fa-xmark", cls: o.good ? "is-good" : "is-bad", rollText: "", ...o });
 
 /** Publica as linhas. O que o NPC rolou vai só no cartão do mestre. */
-async function publish(title, icon, rows, undo) {
-	if (!rows.length) return null;
+async function publish(title, icon, all, undoAll) {
+	if (!all.length) return null;
+	// Token escondido: a linha e o desfazer dele vão num cartão só do mestre
+	const veil = all.filter((r) => r.veiled).map((r) => r.veiled), his = (e) => veil.some((u) => String(e.actor ?? e.uuid).startsWith(u)), clean = (l) => l.map(({ veiled: _v, ...r }) => r);
+	const rows = clean(all.filter((r) => !r.veiled)), undo = undoAll.filter((e) => !his(e));
+	if (veil.length) { const own = undoAll.filter(his), m = await postResults({ speaker: {}, data: { kind: "save", icon: "fa-user-secret", title: `${title}: escondidos (só o mestre)`, rows: clean(all.filter((r) => r.veiled)).map(({ test, secret: _s, ...r }) => ({ ...r, ...(test?.text ? { rollText: test.text, vsText: test.vs } : {}) })), undo: own.length > 0 }, flags: { targetResults: { type: "hazard", undo: own } }, whisperGM: true }); if (!rows.length) return m; }
 	const secret = rows.filter((r) => r.secret && r.test?.text);
 	const open = rows.map(({ secret: hidden, test, ...r }) => ({ ...r, ...(test?.text ? { rollText: hidden ? test.label : test.text, vsText: hidden ? "" : test.vs } : {}) }));
 	const m = await postResults({ speaker: {}, data: { kind: "save", icon, title, rows: open, undo: undo.length > 0 }, flags: { targetResults: { type: "hazard", undo } } });
@@ -407,7 +411,7 @@ export async function cleanse(tokens, c) {
 		const kinds = [c.poison ? "veneno" : "", c.disease ? "doenca" : ""].filter(Boolean);
 		for (const fx of ailments(a).filter((e) => kinds.includes(e.flags.trpg.hazard.kind))) { undo.push(stateUndo(fx, a)); texts.push(`curado de ${fx.flags.trpg.hazard.name}`); await fx.delete(); }
 		for (const fx of [...a.effects].filter((e) => (c.poison && e.flags?.trpg?.fromKind === "veneno") || [...(e.statuses ?? [])].some((s) => c.cond?.includes(s)))) { undo.push(stateUndo(fx, a)); texts.push(`sem ${fx.name ?? "condição"}`); await fx.delete(); }
-		if (c.poison && a.flags?.trpg?.poisonHarm) { await give(structuredClone(a.flags.trpg.poisonHarm), false); await a.unsetFlag("trpg", "poisonHarm"); }
+		if (c.poison && a.flags?.trpg?.poisonHarm) { undo.push({ uuid: a.uuid, set: { "flags.trpg.poisonHarm": structuredClone(a.flags.trpg.poisonHarm) } }); await give(structuredClone(a.flags.trpg.poisonHarm), false); await a.unsetFlag("trpg", "poisonHarm"); }
 		if (c.rest) {
 			const tired = [...a.effects].find((e) => e.statuses?.has?.("exausto")) ?? [...a.effects].find((e) => e.statuses?.has?.("fatigado"));
 			if (tired) {

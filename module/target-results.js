@@ -37,6 +37,8 @@ export function naturalD20(roll) {
 
 export async function postResults({ speaker, data, flags, whisperGM = false, source = null, mode = null }) {
 	if (flags?.targetResults?.undo) await sealUndo(flags.targetResults.undo);
+	// Rolagem às cegas de um jogador: o Foundry só esconde os dados, e o autor leria este cartão. Quem publica é o mestre
+	if (!game.user.isGM && !whisperGM && game.users.activeGM && (source ? source.blind : /^blind/.test(getMessageMode(mode ?? undefined) ?? ""))) { game.socket.emit(GM_SOCKET, { type: "gmCard", speaker, data, flags }, { recipients: [game.users.activeGM.id] }); return null; }
 	const content = await foundry.applications.handlebars.renderTemplate(TEMPLATE, data);
 	const chatData = { speaker, content, flags: { trpg: flags } };
 	// Não revela rolagem privada: copia os destinatários da mensagem original ou segue o modo da rolagem
@@ -94,7 +96,7 @@ export async function onSocket(msg, sender) {
 	if (msg?.type === "summon") return (await import("./invocar.js")).onSummonSocket(msg);
 	if (msg?.type === "undo") return onUndoSocket(msg);
 	if (msg?.type === "missedRd") return applyMissedRd(game.messages.get(msg.messageId), msg);
-	if (msg?.type === "dotTick") return applyDotTick(game.messages.get(msg.messageId), msg.mult);
+	if (msg?.type === "dotTick") return !game.users.get(msg.userId)?.isGM || ![0, 0.5, 1].includes(Number(msg.mult)) ? null : applyDotTick(game.messages.get(msg.messageId), msg.mult);
 	if (msg?.type !== "gmCard") return;
 	return postResults({ speaker: msg.speaker, data: msg.data, flags: msg.flags, whisperGM: true });
 }
@@ -391,12 +393,19 @@ export function softDamage(final, { value = 0, temp = 0, deathAt = 0 } = {}) {
  * metade para quem passou no teste deste item. Cura (multiplicador negativo) não sofre redução.
  * `collect: { rows, gmRows, undo }` recebe o resultado em vez de publicar o cartão (armadilhas).
  */
-export async function applyDamageMessage(message, multiplier = 1, { tokens: only = null, collect = null } = {}) {
+export async function applyDamageMessage(message, multiplier = 1, { tokens: only = null, collect = null, many = false } = {}) {
 	const roll = message.rolls?.[0];
 	if (!roll) return;
 	const marked = userTargets();
 	const tokens = only ?? (marked.length ? marked : canvas.tokens.controlled.filter((t) => t.actor));
 	if (!tokens.length) return ui.notifications.warn("Marque um alvo (T) ou selecione um token.");
+	// Visíveis e escondidos juntos: um cartão para cada grupo, e o dos escondidos fica com o mestre
+	const veiled = tokens.filter((t) => t.document?.hidden);
+	if (!collect && veiled.length && veiled.length < tokens.length) {
+		const shown = await applyDamageMessage(message, multiplier, { tokens: tokens.filter((t) => !t.document?.hidden), many: true });
+		await applyDamageMessage(message, multiplier, { tokens: veiled, many: true });
+		return shown;
+	}
 	const f = message.flags?.trpg ?? {};
 	// Só a mensagem de dano tem dano: no cartão de ataque/teste o total não é dano
 	if (f.roll?.type && f.roll.type !== "damage") {
@@ -422,7 +431,7 @@ export async function applyDamageMessage(message, multiplier = 1, { tokens: only
 		const a = t.actor;
 		const aim = struck.find((r) => r.tokenUuid === t.document?.uuid);
 		// Vários marcados: quem o ataque errou não leva o dano de quem foi acertado. Marcado sozinho, vale a decisão de quem clicou
-		if (aim?.hit === false && tokens.length > 1) {
+		if (aim?.hit === false && (many || tokens.length > 1)) {
 			rows.push({ name: t.name, img: t.document.texture?.src ?? a.img, rollText: "O ataque errou", outcome: "Sem dano", outcomeIcon: "fa-shield-halved", cls: "is-good", note: "Para aplicar assim mesmo, marque só este alvo." });
 			continue;
 		}
@@ -546,6 +555,7 @@ export async function applyDamageMessage(message, multiplier = 1, { tokens: only
 		speaker: message.speaker,
 		data: { kind: "damage", icon: "fa-heart-crack", title: multiplier < 0 ? "Cura aplicada" : "Dano aplicado", rows, undo: undo.length > 0 },
 		flags: { targetResults: { type: "damage", itemId, undo } },
+		whisperGM: tokens.length > 0 && tokens.every((t) => t.document?.hidden), // alvo escondido não aparece no chat
 		source: message,
 	});
 	if (dotRows.length) {

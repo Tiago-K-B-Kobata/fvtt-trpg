@@ -1,5 +1,6 @@
 /** Soltar na ficha algo dos compêndios dos livros: classe e raça abrem o assistente; talento pergunta a escolha e dá o que promete. */
-import { choicesFor, featGrants, featItem, learnedSpell, raceItems } from "../compendio.js";
+import { choicesFor, featGrants, featItem, learnedSpell, raceItems, revokeGrants } from "../compendio.js";
+import { planActor, readPlan } from "../ficha-itens.js";
 import { raceChoice } from "../plano-ficha.js";
 import { levelStatus, loadLibrary, openWizard } from "./wizard.js";
 
@@ -45,13 +46,14 @@ export async function dropFromBook(actor, data) {
 		await openWizard(actor, "create", { race: from.id }); return true;
 	}
 	if (from.kind === "class") {
-		if (!pc) return null;
+		if (!pc && !readPlan(actor)?.levels?.length) return null; // NPC do gerador tem plano: sobe pelo assistente
 		const s = levelStatus(actor);
 		if (!entry || s.byHand) return null; // ficha montada à mão continua à mão
 		if (s.empty) { if (entry.prestige) return warn(`${entry.name} é classe de prestígio: crie o personagem com outra classe e entre nela ao subir de nível.`); await openWizard(actor, "create", { class: from.id }); return true; }
 		await openWizard(actor, "levelup", { class: from.id }); return true;
 	}
 	if (!entry) return null;
+	if (pc && levelStatus(actor).empty) return warn(`Crie o personagem primeiro. ${entry.name} pode ser escolhido no próprio assistente, no passo Escolhas.`);
 	const options = choicesFor(entry, lib, skillsOf(actor)); let choice = "";
 	if (options.length) {
 		choice = await ask(entry.name, entry.summary, options);
@@ -60,7 +62,19 @@ export async function dropFromBook(actor, data) {
 	const item = { ...featItem(entry, lib, choice), ...(data._stats ? { _stats: data._stats } : {}) };
 	item.flags.trpg.vez = 1 + [...actor.items].filter((i) => i.flags?.trpg?.livro?.id === entry.id && i.type === "feat").length; // Poder Mágico dá mais a cada vez
 	if (entry.pick) ui.notifications.info(`${entry.name} tem mais escolhas. O assistente faz sozinho; aqui, marque à mão: ${entry.summary}`);
-	const { updates, texts } = featGrants(entry, choice, actor, lib);
+	const { updates, texts, gave } = featGrants(entry, choice, actor, lib);
+	if (Object.keys(gave).length) item.flags.trpg.gave = gave;
 	const spell = learnedSpell(entry, choice, lib);
-	return { item, after: async () => { if (spell) await actor.createEmbeddedDocuments("Item", [spell]); if (!texts.length) return; await actor.update(updates); ui.notifications.info(`${entry.name}: ${texts.join(", ")}.`); } };
+	return { item, after: async (made) => { if (spell) { spell.flags.trpg.from = made?.id ?? ""; await actor.createEmbeddedDocuments("Item", [spell]); } if (!texts.length) return; await actor.update(updates); ui.notifications.info(`${entry.name}: ${texts.join(", ")}.`); } };
+}
+
+/** Hook deleteItem: o talento avulso leva junto a perícia, a proficiência e a magia que deu. */
+export async function takeBack(item, userId) {
+	const actor = item.parent, gave = item.flags?.trpg?.gave; if (userId !== game.user.id || actor?.documentName !== "Actor") return;
+	const taught = [...actor.items].filter((i) => i.flags?.trpg?.from && i.flags.trpg.from === item.id).map((i) => i.id);
+	if (taught.length) await actor.deleteEmbeddedDocuments("Item", taught);
+	if (!gave) return;
+	const plan = readPlan(actor), f = plan?.levels?.length ? planActor(plan, await loadLibrary()) : null;
+	const updates = revokeGrants(gave, actor, f ? { skills: f.skills, armorProf: f.lists["system.traits.armorProf.value"], weaponProf: f.lists["system.traits.weaponProf.value"] } : {});
+	if (Object.keys(updates).length) await actor.update(updates);
 }
