@@ -28,18 +28,36 @@ export function featItem(feat, lib, choice = "") {
 	return out;
 }
 const ARMOR = { leve: "lgt", media: "med", pesada: "hvy", escudo: "shl" }, WEAPON = { simples: "sim", marcial: "mar" };
-/** O que o talento dá e mora na ficha, não no item: perícia treinada e proficiências. @returns {{updates: object, texts: string[]}} */
+/** Soma do que os itens avulsos da ficha já deram: { skills, armorProf, weaponProf, armorProfText, weaponProfText }. */
+const givenBy = (items) => { const out = {}; for (const i of items) for (const [k, l] of Object.entries(i.flags?.trpg?.gave ?? {})) out[k] = [...(out[k] ?? []), ...l]; return out; };
+const words = (t) => String(t ?? "").split(/[;,]\s*/).filter(Boolean);
+/**
+ * O que o talento dá e mora na ficha, não no item: perícia treinada e proficiências.
+ * gave fica no item, para sair junto quando ele for apagado; o que a pessoa já tinha por conta própria não entra nele.
+ * @returns {{updates: object, texts: string[], gave: object}}
+ */
 export function featGrants(feat, choice, actor, lib) {
-	const g = feat.grants ?? {}, updates = {}, texts = [], traits = actor.system.traits ?? {}, god = lib.deities.find((d) => d.name === actor.flags?.trpg?.deity || d.id === actor.flags?.trpg?.deity)?.weapon;
-	for (const s of g.skill ?? []) { const id = s === "choice" ? choice : s, now = actor.system.skills?.[id]; if (now && !(Number(now.value) > 0)) { updates[`system.skills.${id}.value`] = 1; texts.push(`treinado em ${SKILL_NAMES[id] ?? id}`); } }
+	const g = feat.grants ?? {}, updates = {}, texts = [], gave = {}, traits = actor.system.traits ?? {}, others = givenBy([...actor.items]), god = lib.deities.find((d) => d.name === actor.flags?.trpg?.deity || d.id === actor.flags?.trpg?.deity)?.weapon;
+	const take = (key, id, have) => { if (!have || others[key]?.includes(id)) (gave[key] ??= []).push(id); return !have; };
+	for (const s of g.skill ?? []) { const id = s === "choice" ? choice : s, now = actor.system.skills?.[id]; if (now && take("skills", id, Number(now.value) > 0)) { updates[`system.skills.${id}.value`] = 1; texts.push(`treinado em ${SKILL_NAMES[id] ?? id}`); } }
 	const add = (key, ids, own) => {
-		const have = [...(traits[key]?.value ?? [])], custom = String(traits[key]?.custom ?? "").split(/[;,]\s*/).filter(Boolean), v = [...have], c = [...custom];
-		for (const x of ids) { const code = own[x], name = x === "choice" ? choice : x === "deity" ? god : ""; if (code && !v.includes(code)) v.push(code); else if (!code && name && !c.includes(name)) c.push(name); }
-		if (v.length !== have.length) updates[`system.traits.${key}.value`] = v; if (c.length !== custom.length) updates[`system.traits.${key}.custom`] = c.join("; ");
-		if (v.length !== have.length || c.length !== custom.length) texts.push(key === "armorProf" ? "nova proficiência em armadura" : "nova proficiência em arma");
+		const v = [...(traits[key]?.value ?? [])], c = words(traits[key]?.custom); let more = false;
+		for (const x of ids) { const code = own[x], name = x === "choice" ? choice : x === "deity" ? god : ""; if (code && take(key, code, v.includes(code))) { v.push(code); updates[`system.traits.${key}.value`] = v; more = true; } else if (!code && name && take(`${key}Text`, name, c.includes(name))) { c.push(name); updates[`system.traits.${key}.custom`] = c.join("; "); more = true; } }
+		if (more) texts.push(key === "armorProf" ? "nova proficiência em armadura" : "nova proficiência em arma");
 	};
 	add("armorProf", g.armor ?? [], ARMOR); add("weaponProf", g.weapon ?? [], WEAPON);
-	return { updates, texts };
+	return { updates, texts, gave };
+}
+/** Item avulso apagado: tira da ficha o que ele deu, menos o que outro item avulso ou o plano (planned) também dá. */
+export function revokeGrants(gave, actor, planned = {}) {
+	const updates = {}, still = givenBy([...actor.items]), out = (key) => (gave[key] ?? []).filter((x) => !still[key]?.includes(x) && !planned[key]?.includes(x));
+	for (const id of out("skills")) if (Number(actor.system.skills?.[id]?.value) === 1) updates[`system.skills.${id}.value`] = 0;
+	for (const key of ["armorProf", "weaponProf"]) {
+		const t = actor.system.traits?.[key] ?? {}, codes = out(key), names = out(`${key}Text`), have = [...(t.value ?? [])];
+		if (codes.some((x) => have.includes(x))) updates[`system.traits.${key}.value`] = have.filter((x) => !codes.includes(x));
+		if (names.some((x) => words(t.custom).includes(x))) updates[`system.traits.${key}.custom`] = words(t.custom).filter((x) => !names.includes(x)).join("; ");
+	}
+	return updates;
 }
 
 /** A magia que o talento ensina (Estudioso Arcano), pronta para a ficha. */

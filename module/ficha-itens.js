@@ -295,6 +295,7 @@ export function planChanges(doc, plan, lib) {
 	const now = planActor(plan, lib);
 	const was = old ? planActor(old, lib) : null;
 	const actor = { "flags.trpg.plano": JSON.stringify(plan) };
+	const byHand = structuredClone(at(doc, "flags.trpg.byHand") ?? {}); // o que a pessoa já tinha antes de o plano dar: desfazer o nível não tira
 
 	// Números: soma a diferença. Sem plano anterior (ficha nova), o valor é o do plano.
 	for (const path of new Set([...Object.keys(now.add), ...Object.keys(was?.add ?? {})])) {
@@ -317,10 +318,18 @@ export function planChanges(doc, plan, lib) {
 		const before = was?.lists[path] ?? [];
 		if (was && same(v, before)) continue;
 		const cur = list(at(doc, path));
-		actor[path] = [...new Set([...cur.filter((x) => v.includes(x) || !before.includes(x)), ...v.filter((x) => !before.includes(x))])];
+		const key = path.split(".").at(-2), mine = (byHand[key] ?? []).filter((x) => v.includes(x) || before.includes(x));
+		for (const x of was ? v : []) if (!before.includes(x) && cur.includes(x) && !mine.includes(x)) mine.push(x);
+		actor[path] = [...new Set([...cur.filter((x) => v.includes(x) || !before.includes(x) || mine.includes(x)), ...v.filter((x) => !before.includes(x))])];
+		byHand[key] = mine.filter((x) => v.includes(x));
 	}
-	for (const id of now.skills) if (!was?.skills.includes(id)) actor[`system.skills.${id}.value`] = 1;
-	for (const id of was?.skills ?? []) if (!now.skills.includes(id) && Number(at(doc, `system.skills.${id}.value`) ?? 1) === 1) actor[`system.skills.${id}.value`] = 0; // mudou à mão: fica
+	const trained = new Set(byHand.skills ?? []);
+	for (const id of now.skills) if (!was?.skills.includes(id)) { if (was && Number(at(doc, `system.skills.${id}.value`)) > 0) trained.add(id); actor[`system.skills.${id}.value`] = 1; }
+	for (const id of was?.skills ?? []) if (!now.skills.includes(id) && trained.has(id)) trained.delete(id); // já era treinada antes do nível: fica
+	else if (!now.skills.includes(id) && Number(at(doc, `system.skills.${id}.value`) ?? 1) === 1) actor[`system.skills.${id}.value`] = 0; // mudou à mão: fica
+
+	byHand.skills = [...trained];
+	if (!same(byHand, at(doc, "flags.trpg.byHand") ?? {}) && Object.values(byHand).some((l) => l.length) || at(doc, "flags.trpg.byHand")) actor["flags.trpg.byHand"] = byHand;
 
 	// Itens
 	const before = new Map((old ? planItems(old, lib) : []).map((i) => [i.flags.trpg.plan, i]));

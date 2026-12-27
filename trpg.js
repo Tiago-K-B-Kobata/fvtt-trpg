@@ -435,3 +435,4 @@ Hooks.on("updateActor", (actor, changed) => { if (changed.ownership || "hideHp" 
 Hooks.on("deleteActor", (actor) => void forgetNotes(actor).catch((err) => console.error("TRPG | notas do mestre", err)));
 Hooks.on("preCreateChatMessage", hideKnowledgeRoll);
 Hooks.on("createChatMessage", (message) => void onKnowledgeRoll(message).catch((err) => console.error("TRPG | conhecimento", err)));
+Hooks.on("deleteItem", (item, _options, userId) => item.type === "feat" && void import("./module/apps/compendio.js").then((m) => m.takeBack(item, userId)).catch((err) => console.error("TRPG | talento apagado", err)));
