@@ -273,7 +273,7 @@ test("dois mestres: quem não é o ativo pede ao ativo, que aplica uma vez", asy
 	const t = target("Alvo2M");
 	const m = mkMessage({ rolls: [{ total: 5 }], speaker: {}, flags: { trpg: { roll: { type: "damage" }, damageParts: [{ type: "", total: 5 }], dotTick: { tokenUuid: t.document.uuid, actorUuid: t.actor.uuid } } } });
 	m.id = "msg"; game.messages.get = () => m;
-	gmUser.isSelf = false;
+	gmUser.isSelf = false; game.users.get = () => ({ isGM: true });
 	await D.applyDotTick(m);
 	assert.equal(t.actor.hp, 50);
 	assert.equal(sent[0][1].type, "dotTick");

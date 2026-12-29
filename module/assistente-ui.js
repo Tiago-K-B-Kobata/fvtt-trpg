@@ -2,6 +2,7 @@
  * Tela dos assistentes (criar personagem, subir de nível, completar escolhas). Só DOM: a ficha real e o preview usam a
  * mesma função. As regras ficam em module/assistente.js e module/plano-ficha.js.
  */
+import { surpriseMe } from "./gerador.js";
 import {
 	ABILITIES, ELITE, POINT_BUDGET, dropLowest, getPicks, isWeakSet, needOptions, openNeeds, pointCost, previewSheet, racePicksMissing,
 	setAbilities, setDeity, setLevelClass, setLevelCount, setPickChoice, setRace, suggestAll, summarize, togglePick, toggleRacePick,
@@ -387,10 +388,12 @@ export function renderWizard(ui, lib) {
 	const last = at === steps.length - 1;
 	const blocked = Object.values(issues).some((l) => l.length);
 	const finish = { create: "Criar personagem", levelup: "Confirmar nível", complete: "Gravar escolhas" }[ui.mode];
+	const lucky = ui.lucky?.plan === ui.plan, canSurprise = ui.mode === "create" && !ui.plan.ally && (lucky || ["abilities", "race", "class"].includes(ui.step));
 	const canSuggest = ["picks", "review"].includes(ui.step) && issues.picks.length > 0;
 	return `<nav class="trpg-wz-steps" aria-label="Passos"><ol>${steps.map(([id, name], i) => `<li><button type="button" data-wz="step" data-id="${id}" class="${id === ui.step ? "is-on" : ""}${ui.seen?.[id] && issues[id].length ? " has-issue" : ui.seen?.[id] ? " is-done" : ""}"${id === ui.step ? ' aria-current="step"' : ""}><b>${ui.seen?.[id] && !issues[id].length && id !== ui.step ? '<i class="fas fa-check" aria-label="pronto"></i>' : i + 1}</b><span>${name}</span></button></li>`).join("")}</ol></nav>
 		<div class="trpg-wz-body"><main class="trpg-wz-main is-${ui.step}" data-scroll="main">${BODY[ui.step](ui, lib)}</main><aside class="trpg-wz-side" data-scroll="side" aria-label="Ficha até agora">${side(ui, lib)}</aside></div>
 		<footer class="trpg-wz-foot">${btn("back", "Voltar", { disabled: at === 0, icon: "fa-arrow-left" })}<span class="trpg-wz-foot-msg">${issues[ui.step].length ? esc(ui.step === "picks" ? `${plural(issues.picks.length, "escolha pendente", "escolhas pendentes")}` : issues[ui.step][0]) : ""}</span>
+		${lucky ? btn("unsurprise", "Desfazer sorteio", { icon: "fa-rotate-left", disabled: ui.busy }) : ""}${canSurprise ? btn("surprise", ui.busy ? "Sorteando…" : lucky ? "Sortear de novo" : "Me surpreenda", { icon: "fa-dice", disabled: ui.busy, title: "Sorteia o que você ainda não escolheu e mostra o resumo. Dá para trocar tudo depois" }) : ""}
 		${canSuggest ? btn("suggest", "Sugerir o que falta", { icon: "fa-wand-magic-sparkles", title: "Preenche só o que está vazio; você pode trocar depois" }) : ""}
 		${last ? btn("finish", finish, { cls: "is-main", icon: "fa-check", disabled: blocked || ui.busy }) : btn("next", "Continuar", { cls: "is-main" })}</footer>`;
 }
@@ -498,6 +501,16 @@ export function bindWizard(root, { lib, mode, plan, name, pick = null, start = {
 			case "forgecancel": return go({ forge: null }, { top: true });
 			case "forgeadd": { const key = forgedId(ui.forge); return go({ forge: null, shopGroup: "cart", cart: { ...ui.cart, [key]: (ui.cart[key] ?? 0) + 1 } }, { top: true }); }
 			case "suggest": return setPlan(suggestAll(ui.plan, lib, mode === "levelup" ? ui.plan.levels.length - 1 : null), { need: null });
+			case "surprise": {
+				if (ui.busy) return;
+				const before = ui.lucky?.plan === ui.plan ? ui.lucky.before : { ...ui, lucky: null }; // de novo: parte do que ele tinha antes do sorteio
+				go({ busy: true });
+				await new Promise((r) => setTimeout(r, 30)); // a tela mostra "Sorteando…" antes do cálculo
+				try { const out = surpriseMe(before, lib); go({ ...out, busy: false, step: "review", need: null, forge: null, seen: Object.fromEntries(steps.map((x) => [x, true])), lucky: { plan: out.plan, before } }, { top: true }); }
+				catch (err) { console.error("TRPG | sorteio", err); go({ busy: false }); }
+				return;
+			}
+			case "unsurprise": return go({ ...ui.lucky.before, busy: false, lucky: null }, { top: true });
 			case "finish": {
 				if (ui.busy) return;
 				go({ busy: true });

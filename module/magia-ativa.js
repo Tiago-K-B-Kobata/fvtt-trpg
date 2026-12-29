@@ -268,10 +268,12 @@ export async function usePools(actor, r) {
 	return used;
 }
 
+const IN_ROUNDS = { seconds: 1 / 6, minutes: 10, hours: 600, days: UNITS.day, weeks: UNITS.week, months: UNITS.month, years: UNITS.year };
 /** Descanso: magia que dura menos de um dia já acabou. */
 export async function clearShortMagic(actor) {
 	for (const fx of [...(actor.effects ?? [])]) {
-		const n = Number(fx.duration?.value ?? 0);
+		if (fx.flags?.trpg?.concentration) { await fx.delete(); continue; } // ninguém se concentra dormindo
+		const n = Number(fx.duration?.value ?? 0) * (IN_ROUNDS[fx.duration?.units] ?? 1);
 		if ((magicOf(fx) || fx.flags?.trpg?.concentration) && n > 0 && n < UNITS.day) await fx.delete();
 	}
 }

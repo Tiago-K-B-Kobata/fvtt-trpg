@@ -88,13 +88,16 @@ export async function onSummonSocket(msg, sender = msg.userId) {
 	const side = Math.max(1, num(actor.prototypeToken.width) || 1);
 	const at = spots(box(token.document), count, side, grid, [...scene.tokens].filter((t) => t.id !== token.document.id).map(box));
 	const docs = [];
-	for (const [i, p] of at.entries()) docs.push((await actor.getTokenDocument({ ...p, actorLink: false, disposition: token.document.disposition, name: count > 1 ? `${c.name} ${i + 1}` : c.name, ...(token.document.level !== undefined ? { level: token.document.level } : {}), flags: { trpg: { summoned: { vanish: msg.vanish } } } })).toObject());
+	for (const [i, p] of at.entries()) docs.push((await actor.getTokenDocument({ ...p, actorLink: false, hidden: Boolean(token.document.hidden), disposition: token.document.disposition, name: count > 1 ? `${c.name} ${i + 1}` : c.name, ...(token.document.level !== undefined ? { level: token.document.level } : {}), flags: { trpg: { summoned: { vanish: msg.vanish } } } })).toObject());
 	const made = await scene.createEmbeddedDocuments("Token", docs);
-	if (msg.rounds > 0) await caster.createEmbeddedDocuments("ActiveEffect", [{
-		name: `Invocação: ${c.name}${count > 1 ? ` ×${count}` : ""}`, img: "icons/svg/pawprint.svg", description: "<p>Quando este efeito sai, as criaturas invocadas desaparecem.</p>", ...durationData(msg.rounds, game.combat),
-		flags: { trpg: { fx: [], spell: true, summon: { tokens: made.map((t) => t.uuid), conc: msg.conc }, magic: { name: msg.name, level: msg.level, dc: 0, caster: caster.uuid, cancels: [] } } },
-	}]);
-	await foundry.documents.ChatMessage.create({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor: caster }), content: `<p><i class="fas fa-dragon" aria-hidden="true"></i> <strong>${esc(caster.name)}</strong> traz ${count > 1 ? `${count}× ` : ""}<strong>${esc(c.name)}</strong> com ${esc(msg.name)}. ${c.hp} PV, CA ${c.ac}.</p>` });
+	try {
+		if (msg.rounds > 0) await caster.createEmbeddedDocuments("ActiveEffect", [{
+			name: `Invocação: ${c.name}${count > 1 ? ` ×${count}` : ""}`, img: "icons/svg/pawprint.svg", description: "<p>Quando este efeito sai, as criaturas invocadas desaparecem.</p>", ...durationData(msg.rounds, game.combat),
+			flags: { trpg: { fx: [], spell: true, summon: { tokens: made.map((t) => t.uuid), conc: msg.conc }, magic: { name: msg.name, level: msg.level, dc: 0, caster: caster.uuid, cancels: [] } } },
+		}]);
+	} catch (err) { await scene.deleteEmbeddedDocuments("Token", made.map((t) => t.id)); throw err; } // sem o efeito, ninguém as tiraria do mapa depois
+	const secret = !caster.hasPlayerOwner || token.document.hidden; // invocação do mestre: PV e CA não vão para o chat aberto
+	await foundry.documents.ChatMessage.create({ ...(secret ? { whisper: game.users.filter((u) => u.isGM).map((u) => u.id) } : {}), speaker: foundry.documents.ChatMessage.getSpeaker({ actor: caster }), content: `<p><i class="fas fa-dragon" aria-hidden="true"></i> <strong>${esc(caster.name)}</strong> traz ${count > 1 ? `${count}× ` : ""}<strong>${esc(c.name)}</strong> com ${esc(msg.name)}. ${c.hp} PV, CA ${c.ac}.</p>` });
 	return made;
 }
 

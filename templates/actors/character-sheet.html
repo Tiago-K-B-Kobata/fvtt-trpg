@@ -463,6 +463,8 @@
 
 		{{!-- TAB 7: História & Blocos Dinâmicos de Notas --}}
 		<div class="tab biography-pane trpg-bio-stacked flexcol" data-group="primary" data-tab="biography">
+			{{#if isGeneratedNpc}}<label class="trpg-npc-treasure"><span>Esconder a vida dos jogadores</span><input type="checkbox" name="flags.trpg.hideHp" title="No token, os jogadores não veem barra, palavra nem PV deste NPC" {{checked actor.flags.trpg.hideHp}}></label>{{/if}}
+			{{#if gmNotes}}<div data-gmnotes-box></div>{{/if}}
 			<div data-diary-box>{{{diary}}}</div>
 			<div class="trpg-notes-toolbar flexrow">
 				<span class="trpg-notes-hint"><i class="fas fa-book-open"></i> Clique em qualquer bloco para abrir/recolher ou puxe o canto inferior para aumentar a caixa.</span>

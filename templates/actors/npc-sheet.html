@@ -308,6 +308,7 @@
 		<div class="tab effects flexcol" data-group="primary" data-tab="effects">{{> "systems/trpg/templates/actors/parts/active-effects.html"}}</div>
 
 		<div class="tab biography trpg-bio-single flexcol" data-group="primary" data-tab="biography">
+			<label class="trpg-npc-treasure"><span>Esconder a vida dos jogadores</span><input type="checkbox" name="flags.trpg.hideHp" title="No token, os jogadores não veem barra, palavra nem PV desta criatura" {{checked actor.flags.trpg.hideHp}}></label>
 			<label class="trpg-npc-treasure"><span>Tesouro desta criatura</span><select name="flags.trpg.treasure" title="Quanto ela rende no sorteio de tesouro (Atores → Tesouro)">{{selectOptions treasureKinds selected=treasureKind}}</select></label>
 			<div class="trpg-section-bar">{{ localize "TRPG.TabNotes" }} &amp; Descrição <small>só o mestre</small></div>
 			<div class="trpg-bio-editor-wrap">

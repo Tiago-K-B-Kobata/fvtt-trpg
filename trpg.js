@@ -9,6 +9,8 @@
  */
 
 // Import Modules
+import Reveal, { bindKnown, GroupBook, hideKnowledgeRoll, onKnowledgeRoll } from "./module/apps/conhecimento.js";
+import { forgetNotes } from "./module/notas-mestre.js";
 import Treasure from "./module/apps/tesouro.js";
 import Automations from "./module/apps/automacoes.js";
 import HouseBook from "./module/apps/casa.js";
@@ -99,6 +101,8 @@ Hooks.once("init", function () {
 		openRules: (q) => Lookup.open(q), // macro: game.trpg.openRules()
 		openJourney: () => Journey.open(), // macro: game.trpg.openJourney()
 		openAutomations: () => Automations.open(), // macro: game.trpg.openAutomations()
+		openKnown: () => GroupBook.open(), // macro: game.trpg.openKnown() (Bestiário do grupo)
+		reveal: (actor) => Reveal.open(actor),
 		openBestiary: () => Bestiary.open(), // macro: game.trpg.openBestiary()
 		openTreasure: () => Treasure.open(), // macro: game.trpg.openTreasure() (jogador: baú do grupo)
 		openHazards: () => Hazards.open(), // macro: game.trpg.openHazards()
@@ -295,6 +299,7 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
 	bindTargetResults(html, message);
 	bindDotTick(html, message);
 	bindActiveSpell(html);
+	bindKnown(html);
 	bindVitals(html);
 	bindUndo(html, message);
 	bindReroll(html, message);
@@ -424,3 +429,10 @@ Hooks.on("renderActorDirectory", (app, html) => {
 	load.addEventListener("click", () => openImport());
 	where.append(load);
 });
+
+// Esconder a vida ou mudar a permissão refaz a barra na hora
+Hooks.on("updateActor", (actor, changed) => { if (changed.ownership || "hideHp" in (changed.flags?.trpg ?? {})) for (const t of actor.getActiveTokens()) t.drawBars(); });
+Hooks.on("deleteActor", (actor) => void forgetNotes(actor).catch((err) => console.error("TRPG | notas do mestre", err)));
+Hooks.on("preCreateChatMessage", hideKnowledgeRoll);
+Hooks.on("createChatMessage", (message) => void onKnowledgeRoll(message).catch((err) => console.error("TRPG | conhecimento", err)));
+Hooks.on("deleteItem", (item, _options, userId) => item.type === "feat" && void import("./module/apps/compendio.js").then((m) => m.takeBack(item, userId)).catch((err) => console.error("TRPG | talento apagado", err)));

@@ -3,12 +3,24 @@ import { heirs } from "../bau.js";
 import { moneyText } from "../diario.js";
 import { bindJourney, emptyJourney } from "../jornada-ui.js";
 import { DEFAULT_EVENTS, LIVING, WEATHER, payFrom, readEvents, rollEvent, rollWeather, travel } from "../jornada.js";
+import { packNow, vault } from "../notas-mestre.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 const ID = "trpg-journey";
 const esc = (t) => foundry.utils.escapeHTML(String(t ?? ""));
-const load = () => ({ ...emptyJourney(), ...(game.settings.get("trpg", "journey") ?? {}) });
-const save = (j) => game.settings.set("trpg", "journey", j);
+/** O ajuste do mundo chega a todos: nele só vai o que a ficha usa. Eventos, resultados e testes ficam no compêndio do mestre. */
+const SHARED = ["weather", "active", "region", "km", "done", "rough", "road", "run", "lost", "day"], VAULT = "jornadaDoMestre0";
+let secret = {}; // o que o compêndio do mestre tinha na última leitura
+export const load = () => ({ ...emptyJourney(), ...(game.settings.get("trpg", "journey") ?? {}), ...(game.settings.get("trpg", "journeyNotes") ?? {}), ...secret });
+/** Lê do compêndio, que é o mesmo para todos os mestres. */
+export async function refresh() { const raw = (await packNow()?.getDocument(VAULT))?.flags?.trpg?.journey; secret = raw ? JSON.parse(raw) : {}; }
+export async function save(j) {
+	const shared = Object.fromEntries(Object.entries(j).filter(([k]) => SHARED.includes(k))), mine = Object.fromEntries(Object.entries(j).filter(([k]) => !SHARED.includes(k)));
+	const pack = packNow() ?? (await vault()), doc = await pack.getDocument(VAULT), journey = JSON.stringify(mine);
+	if (doc) await doc.update({ "flags.trpg.journey": journey }); else await (CONFIG.JournalEntry?.documentClass ?? foundry.documents.JournalEntry).createDocuments([{ _id: VAULT, name: "Jornada (não apagar)", flags: { trpg: { journey } } }], { pack: pack.collection, keepId: true });
+	secret = mine;
+	return game.settings.set("trpg", "journey", shared); // por último: se o compêndio falhar, nada se perde
+}
 const say = (content, whisper = false) => foundry.documents.ChatMessage.create({ speaker: { alias: "Jornada" }, content, ...(whisper ? { whisper: game.users.filter((u) => u.isGM).map((u) => u.id) } : {}) });
 const d100 = async () => (await new foundry.dice.Roll("1d100").evaluate()).total;
 const worth = (c = {}) => (Number(c.pp) || 0) * 1000 + (Number(c.gp) || 0) * 100 + (Number(c.sp) || 0) * 10 + (Number(c.cp) || 0);
@@ -17,7 +29,7 @@ const speedOf = (a) => Number(a.system.attributes.movement?.walk) || 9;
 /** Jornada (só o mestre): game.trpg.openJourney() ou o botão na aba Atores. */
 export default class Journey extends ApplicationV2 {
 	static DEFAULT_OPTIONS = { id: ID, classes: ["dnd5e", "trpg-config-app", "trpg-hazards-app", "trpg-journey-app"], window: { title: "Jornada", icon: "fas fa-route", resizable: true }, position: { width: 640, height: 660 } };
-	static open() { return game.user.isGM ? (foundry.applications.instances?.get(ID) ?? new Journey()).render({ force: true }) : null; }
+	static async open() { if (!game.user.isGM) return null; await refresh(); return (foundry.applications.instances?.get(ID) ?? new Journey()).render({ force: true }); }
 	async _renderHTML() { return ""; }
 	_replaceHTML(_r, content) { if (!content.firstElementChild) content.innerHTML = '<div class="trpg-hz trpg-jo"></div>'; }
 	_onFirstRender(context, options) {

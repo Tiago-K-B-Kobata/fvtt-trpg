@@ -930,7 +930,7 @@ export default class Actor5e extends foundry.documents.Actor {
 		// Token size category
 		const s = CONFIG.TRPG.tokenSizes[this.system.traits.size || "med"];
 		const prototypeToken = { width: s, height: s };
-		if (this.type === "character") Object.assign(prototypeToken, { sight: { enabled: true }, actorLink: true, disposition: 1 });
+		if (this.type === "character") Object.assign(prototypeToken, { sight: { enabled: true }, actorLink: true, disposition: data.prototypeToken?.disposition ?? 1 });
 		this.updateSource({ prototypeToken });
 	}
 

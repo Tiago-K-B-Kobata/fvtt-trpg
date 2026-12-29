@@ -1,3 +1,4 @@
+import { HP_MODES } from "./vida-token.js";
 export function applyTrpgThemeSettings() {
 	if (typeof document === "undefined" || !document.body) return;
 	const theme = game.settings?.settings?.has("trpg.sheetTheme") ? game.settings.get("trpg", "sheetTheme") : "auto";
@@ -155,6 +156,11 @@ export const registerSystemSettings = function () {
 	game.settings.register("trpg", "groupChest", { scope: "world", config: false, type: Object, default: {}, onChange: () => Hooks.callAll("trpgChest") });
 	world("chestFree", "Jogadores mexem no baú do grupo", "Ligado, cada jogador pega e guarda itens do baú sozinho, e o chat avisa. Desligado, eles só veem, e o mestre entrega.", false);
 	world("magicLimit", "Limite de quatro itens mágicos", "Regra do livro (p. 251): entre armaduras, escudos e acessórios, o quinto item mágico em uso não faz efeito. Desligado, todos valem.");
+	const redraw = () => { for (const t of canvas?.tokens?.placeables ?? []) { t.document.reset(); t.drawBars(); t.renderFlags?.set({ refreshState: true }); } };
+	game.settings.register("trpg", "npcModels", { scope: "world", config: false, type: Object, default: { list: [] } }); // bases salvas do gerador de NPC
+	game.settings.register("trpg", "knownCreatures", { scope: "world", config: false, type: Object, default: {}, onChange: () => Hooks.callAll("trpgKnown") }); // só o que já foi revelado
+	world("autoBars", "Barra de vida nos tokens", "Todo token já nasce com a barra de PV à vista. Os heróis mostram a barra para o grupo todo. Desligado, vale o que está em cada token.", true, { onChange: redraw });
+	world("enemyHp", "Vida dos inimigos para os jogadores", "O que os jogadores veem no token de criaturas e NPCs. A palavra é Ileso, Ferido, Muito ferido, Quase caindo ou Caído. O mestre sempre vê os PV. Para esconder uma só, abra a ficha dela, aba Notas.", "bar", { choices: HP_MODES, onChange: redraw });
 	world("autoPosition", "Flanco e distância pela posição", "Com um alvo marcado, a janela de ataque já vem com Flanqueando, Alvo em corpo a corpo e a penalidade de distância conforme os tokens no mapa. Dá para desmarcar.");
 	world("bookTalentos", "Compilado de Talentos", "Talentos de todos os livros (Combate, Devoto, Arcano, Malandro, Raças, Trilogia, regionais…) aparecem na criação e ao subir de nível. Desligado, só os do Módulo Básico; quem já tem não perde.");
 	world("bookPrestigio", "Classes de Prestígio", "As classes de prestígio de todos os livros aparecem ao subir de nível, com os pré-requisitos conferidos. Desligado, elas somem da lista; quem já tem não perde.");
@@ -169,6 +175,7 @@ export const registerSystemSettings = function () {
 	world("moveColors", "Cores do movimento na régua", "Ao arrastar o próprio token: verde até o deslocamento, amarelo até o dobro, laranja correndo, vermelho além disso.");
 	game.settings.register("trpg", "effects", { name: "Animações neste computador", hint: "Completo: projéteis e impactos no mapa. Equilibrado: só o impacto. Leve: nada no mapa, para computador mais fraco. Só muda para você.", scope: "client", config: true, default: "completo", type: String, choices: { completo: "Completo", equilibrado: "Equilibrado", leve: "Leve" }, onChange: (v) => { document.body.dataset.trpgFx = v; } });
 	game.settings.register("trpg", "itemSounds", { name: "Sons das armas, magias e poderes", hint: "Toca o som que alguém pôs num item quando ele é usado. Só muda para você.", scope: "client", config: true, default: true, type: Boolean });
+	game.settings.register("trpg", "journeyNotes", { scope: "user", config: false, type: Object, default: {} }); // só leitura: uma prévia guardou os eventos aqui
 	game.settings.register("trpg", "journey", { scope: "world", config: false, type: Object, default: {}, onChange: () => {
 		// Clima mudou: refaz as contas só de quem está em jogo
 		const now = new Set([...(game.actors ?? []).filter((a) => a.hasPlayerOwner), ...(canvas?.tokens?.placeables ?? []).map((t) => t.actor)].filter(Boolean));
